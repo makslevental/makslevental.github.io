@@ -26,9 +26,14 @@ Section 7 reuses `dominators` and `dominance_frontiers` from [the previous post]
 
 ```python
 from collections import defaultdict
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from functools import cache
+from typing import TypeVar
 
 # dominators() and dominance_frontiers() are from the previous post
+
+T = TypeVar("T", bound=Hashable)
+Graph = Sequence[Sequence[int]]  # succ[b] = successors of block b
 ```
 
 ```cpp
@@ -64,28 +69,28 @@ The algorithm works from the leaves:
 - When only cycles are left, save one location in a temporary, point its reader at the temporary, and continue.
 
 ```python
-def sequentialize(copies, tmp="tmp"):
-    # copies = {dst: src}, all executed at once. Returns an equivalent list of (dst, src) moves.
-    copies = {d: s for d, s in copies.items() if d != s}
-    readers = defaultdict(int)  # number of pending copies that still read each location
-    for s in copies.values():
+# copies = {dst: src}, all executed at once. Returns an equivalent list of (dst, src) moves.
+def sequentialize(copies: Mapping[str, str], tmp: str = "tmp") -> list[tuple[str, str]]:
+    pending = {d: s for d, s in copies.items() if d != s}
+    readers: defaultdict[str, int] = defaultdict(int)  # pending copies that still read each loc
+    for s in pending.values():
         readers[s] += 1
-    ready = [d for d in copies if readers[d] == 0]  # safe to overwrite: nobody reads them
+    ready = [d for d in pending if readers[d] == 0]  # safe to overwrite: nobody reads them
     moves = []
-    while copies:
+    while pending:
         while ready:
             d = ready.pop()
-            s = copies.pop(d)
+            s = pending.pop(d)
             moves.append((d, s))
             readers[s] -= 1
-            if readers[s] == 0 and s in copies:  # s has been read: now it can be overwritten
+            if readers[s] == 0 and s in pending:  # s has been read: now it can be overwritten
                 ready.append(s)
-        if copies:  # only disjoint cycles are left: save one location to break its cycle
-            d = next(iter(copies))
+        if pending:  # only disjoint cycles are left: save one location to break its cycle
+            d = next(iter(pending))
             moves.append((tmp, d))
-            for x in copies:
-                if copies[x] == d:
-                    copies[x] = tmp
+            for x in pending:
+                if pending[x] == d:
+                    pending[x] = tmp
             readers[tmp], readers[d] = readers[d], 0
             ready.append(d)
     return moves
@@ -153,15 +158,19 @@ For an operator whose children need `l` and `r` registers:
 Code generation follows the same rule, evaluating the needier child first:
 
 ```python
+Expr = tuple[str, str] | tuple[str, "Expr", "Expr"]  # ("leaf", name) | (op, left, right)
+
 @cache
-def need(tree):  # tree = ("leaf", name) | (op, left, right)
-    if tree[0] == "leaf":
+def need(tree: Expr) -> int:
+    if len(tree) == 2:  # a leaf
         return 1
-    l, r = need(tree[1]), need(tree[2])
+    _, left, right = tree
+    l, r = need(left), need(right)
     return max(l, r) if l != r else l + 1
 
-def gen(tree, regs, code):  # evaluate tree into regs[0], using only regs; len(regs) >= need(tree)
-    if tree[0] == "leaf":
+# Evaluate tree into regs[0], using only regs; needs len(regs) >= need(tree).
+def gen(tree: Expr, regs: Sequence[str], code: list[tuple[str, ...]]) -> None:
+    if len(tree) == 2:
         code.append(("load", regs[0], tree[1]))
         return
     op, left, right = tree
@@ -240,23 +249,27 @@ That's the classic congruence closure problem (Downey, Sethi and Tarjan; Nelson 
 The insight of [egg](https://egraphs-good.github.io/) is to do many merges first and repair congruence once, in a `rebuild` step:
 
 ```python
-class EGraph:
-    def __init__(self):
-        self.parent = []  # union-find over e-class ids
-        self.memo = {}  # hashcons: canonical e-node (op, child classes...) -> e-class
-        self.parents = defaultdict(list)  # e-class -> [(e-node, e-class)] using it as a child
-        self.dirty = []  # merged classes whose parents need repairing
+ENode = tuple[str, *tuple[int, ...]]  # (op, child e-classes...)
+Term = tuple[str, *tuple["Term", ...]]  # e.g. ("+", ("x",), ("y",))
 
-    def find(self, a):
+class EGraph:
+    def __init__(self) -> None:
+        self.parent: list[int] = []  # union-find over e-class ids
+        self.memo: dict[ENode, int] = {}  # hashcons: canonical e-node -> e-class
+        # e-class -> [(e-node, e-class)] that use it as a child
+        self.parents: defaultdict[int, list[tuple[ENode, int]]] = defaultdict(list)
+        self.dirty: list[int] = []  # merged classes whose parents need repairing
+
+    def find(self, a: int) -> int:
         while self.parent[a] != a:
             self.parent[a] = self.parent[self.parent[a]]
             a = self.parent[a]
         return a
 
-    def canon(self, node):
+    def canon(self, node: ENode) -> ENode:
         return (node[0], *(self.find(c) for c in node[1:]))
 
-    def add(self, node):  # node = (op, child e-classes...)
+    def add(self, node: ENode) -> int:
         node = self.canon(node)
         if node in self.memo:
             return self.find(self.memo[node])
@@ -267,10 +280,10 @@ class EGraph:
             self.parents[child].append((node, c))
         return c
 
-    def add_expr(self, e):  # e = nested tuples, e.g. ("+", ("x",), ("y",))
+    def add_expr(self, e: Term) -> int:
         return self.add((e[0], *(self.add_expr(k) for k in e[1:])))
 
-    def merge(self, a, b):
+    def merge(self, a: int, b: int) -> int:
         a, b = self.find(a), self.find(b)
         if a != b:
             self.parent[b] = a
@@ -278,7 +291,7 @@ class EGraph:
             self.dirty.append(a)
         return a
 
-    def rebuild(self):  # restore congruence: same op + equal children => equal classes
+    def rebuild(self) -> None:  # restore congruence: same op + equal children => equal classes
         while self.dirty:
             todo, self.dirty = self.dirty, []
             for c in {self.find(c) for c in todo}:
@@ -286,7 +299,7 @@ class EGraph:
                 for node, cls in parents:  # re-canonicalize the parents in the hashcons
                     self.memo.pop(node, None)
                     self.memo[self.canon(node)] = self.find(cls)
-                fresh = {}
+                fresh: dict[ENode, int] = {}
                 for node, cls in parents:
                     node = self.canon(node)
                     if node in fresh:  # two parents became identical: merge their classes
@@ -391,8 +404,9 @@ The system is infeasible exactly when that graph has a negative cycle: adding up
 So Bellman-Ford both solves the system and detects infeasibility:
 
 ```python
-def solve_difference_constraints(n, constraints):
-    # constraints = [(i, j, c)] meaning x[j] - x[i] <= c. Returns a feasible x, or None.
+# constraints = [(i, j, c)] meaning x[j] - x[i] <= c. Returns a feasible x, or None.
+def solve_difference_constraints(n: int,
+                                 constraints: Sequence[tuple[int, int, int]]) -> list[int] | None:
     dist = [0] * n  # = a virtual source with a 0-weight edge to every variable
     for _ in range(n + 1):
         changed = False
@@ -404,9 +418,9 @@ def solve_difference_constraints(n, constraints):
             return dist
     return None  # still relaxing after n + 1 rounds: a negative cycle, so infeasible
 
-def rec_mii(n, deps):
-    # deps = [(u, v, latency, distance)]: v in iteration i + distance waits for u in iteration i.
-    def feasible(ii):  # start[u] + latency <= start[v] + ii * distance
+# deps = [(u, v, latency, distance)]: v in iteration i + distance waits for u in iteration i.
+def rec_mii(n: int, deps: Sequence[tuple[int, int, int, int]]) -> int | None:
+    def feasible(ii: int) -> bool:  # start[u] + latency <= start[v] + ii * distance
         cons = [(v, u, ii * dist - lat) for u, v, lat, dist in deps]
         return solve_difference_constraints(n, cons) is not None
 
@@ -500,12 +514,12 @@ And since every counter costs time when it executes, you want the tree to contai
 Afterwards, recover the missing counts by repeatedly finding a block with only one unknown edge:
 
 ```python
-def place_counters(n, edges, weight):
-    # edges = [(u, v)], including a virtual exit -> entry edge; weight = estimated frequency.
-    # Returns the edges to instrument: those not in a maximum spanning tree.
+# edges = [(u, v)], including a virtual exit -> entry edge; weight = estimated frequency.
+# Returns the edges to instrument: those not in a maximum spanning tree.
+def place_counters(n: int, edges: Sequence[tuple[int, int]], weight: Sequence[int]) -> list[int]:
     parent = list(range(n))
 
-    def find(x):
+    def find(x: int) -> int:
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]
@@ -520,7 +534,9 @@ def place_counters(n, edges, weight):
             parent[u] = v
     return sorted(instrument)
 
-def recover_counts(n, edges, counted):  # counted = {edge: count} for instrumented edges
+# counted = {edge: count} for the instrumented edges
+def recover_counts(n: int, edges: Sequence[tuple[int, int]],
+                   counted: Mapping[int, int]) -> dict[int, int]:
     count = dict(counted)
     while len(count) < len(edges):
         for b in range(n):  # a block with one unknown incident edge: conservation gives it
@@ -594,10 +610,13 @@ The edge to `v`'s `i`-th successor gets the increment "number of paths through t
 At runtime, one register accumulates the increments along the path taken, and at the exit you bump `count[r]`:
 
 ```python
-def ball_larus(succ, entry, exit_block):
-    # succ = a DAG with one entry and one exit. Returns (number of paths, increment per edge):
-    # summing the increments along any entry -> exit path gives a unique id in [0, num_paths).
-    order, seen, stack = [], {entry}, [(entry, iter(succ[entry]))]
+# succ = a DAG with one entry and one exit. Returns (number of paths, increment per edge):
+# summing the increments along any entry -> exit path gives a unique id in [0, num_paths).
+def ball_larus(succ: Graph, entry: int,
+               exit_block: int) -> tuple[int, dict[tuple[int, int], int]]:
+    order: list[int] = []
+    seen = {entry}
+    stack: list[tuple[int, Iterator[int]]] = [(entry, iter(succ[entry]))]
     while stack:  # postorder: successors before predecessors
         u, it = stack[-1]
         v = next(it, None)
@@ -607,7 +626,8 @@ def ball_larus(succ, entry, exit_block):
         elif v not in seen:
             seen.add(v)
             stack.append((v, iter(succ[v])))
-    num_paths, inc = {}, {}
+    num_paths: dict[int, int] = {}
+    inc: dict[tuple[int, int], int] = {}
     for v in order:
         if v == exit_block:
             num_paths[v] = 1
@@ -682,8 +702,8 @@ The classic heuristic is **Pettis and Hansen's** greedy chain merging:
 3. Lay out the entry's chain first, then the rest, hottest first.
 
 ```python
-def chain_layout(n, freq, entry=0):
-    # freq = {(u, v): how often the edge is taken}. Greedy (Pettis-Hansen style) chain merging.
+# freq = {(u, v): how often the edge is taken}. Greedy (Pettis-Hansen style) chain merging.
+def chain_layout(n: int, freq: Mapping[tuple[int, int], int], entry: int = 0) -> list[int]:
     chain_of = list(range(n))
     chains = {b: [b] for b in range(n)}
     for (u, v), _ in sorted(freq.items(), key=lambda kv: -kv[1]):
@@ -760,10 +780,10 @@ In words: going one way out of X guarantees Y runs, going another way doesn't, s
 Computing it is one line on top of the previous post: control dependences are dominance frontiers in the *reversed* CFG.
 
 ```python
-def control_dependence(succ):
-    # cd[b] = blocks whose branch decides whether b executes (post-dominance frontier of b).
+# cd[b] = blocks whose branch decides whether b executes (post-dominance frontier of b).
+def control_dependence(succ: Graph) -> dict[int, set[int]]:
     n = len(succ)
-    rev = [[] for _ in range(n + 1)]  # reversed CFG; node n is a virtual exit
+    rev: list[list[int]] = [[] for _ in range(n + 1)]  # reversed CFG; node n is a virtual exit
     for u in range(n):
         for v in succ[u]:
             rev[v].append(u)
@@ -773,7 +793,8 @@ def control_dependence(succ):
     df = dominance_frontiers(rev, ipdom)
     return {b: df[b] for b in range(n)}
 
-def backward_slice(criterion, deps):  # deps[s] = statements s depends on (data or control)
+# deps[s] = statements s depends on (data or control)
+def backward_slice(criterion: T, deps: Mapping[T, Iterable[T]]) -> set[T]:
     seen, work = {criterion}, [criterion]
     while work:
         for t in deps.get(work.pop(), ()):
@@ -847,18 +868,29 @@ The tabulation algorithm handles this with:
 - **summaries**: a callee's start fact → exit fact pairs, computed once and reused at every call site that enters the callee with that fact.
 
 ```python
-def ifds(succ, calls, procs, proc_of, main, normal, call, ret, call_to_ret, zero="0"):
-    # succ[n]: intraprocedural successors. calls[c] = (callee, return site) for call nodes.
-    # procs[p] = (start, exit). Flow functions map one fact to a set of facts.
-    path_edges, work = set(), []
+Fact = Hashable
+PathEdge = tuple[Fact, int, Fact]  # (d1, n, d2): d2 holds at n if d1 held at the proc's start
 
-    def propagate(edge):  # (d1, n, d2): d2 holds at n if d1 held at the start of n's procedure
+# succ[n]: intraprocedural successors. calls[c] = (callee, return site) for call nodes.
+# procs[p] = (start, exit). Flow functions map one fact to a set of facts.
+def ifds(succ: Mapping[int, Sequence[int]], calls: Mapping[int, tuple[int, int]],
+         procs: Mapping[int, tuple[int, int]], proc_of: Mapping[int, int], main: int,
+         normal: Callable[[int, int, Fact], Iterable[Fact]],
+         call: Callable[[int, Fact], Iterable[Fact]], ret: Callable[[int, Fact], Iterable[Fact]],
+         call_to_ret: Callable[[int, Fact], Iterable[Fact]],
+         zero: Fact = "0") -> defaultdict[int, set[Fact]]:
+    path_edges: set[PathEdge] = set()
+    work: list[PathEdge] = []
+
+    def propagate(edge: PathEdge) -> None:
         if edge not in path_edges:
             path_edges.add(edge)
             work.append(edge)
 
-    callers = defaultdict(set)  # (callee start, d) -> {(call, caller's d1, d at the call)}
-    summaries = defaultdict(set)  # (callee start, d at start) -> {d at callee exit}
+    # (callee start, d) -> {(call, caller's d1, d at the call)}
+    callers: defaultdict[tuple[int, Fact], set[tuple[int, Fact, Fact]]] = defaultdict(set)
+    # (callee start, d at start) -> {d at callee exit}
+    summaries: defaultdict[tuple[int, Fact], set[Fact]] = defaultdict(set)
     propagate((zero, procs[main][0], zero))
     while work:
         d1, n, d2 = work.pop()
@@ -884,7 +916,7 @@ def ifds(succ, calls, procs, proc_of, main, normal, call, ret, call_to_ret, zero
             for m in succ[n]:
                 for d3 in normal(n, m, d2):
                     propagate((d1, m, d3))
-    facts = defaultdict(set)
+    facts: defaultdict[int, set[Fact]] = defaultdict(set)
     for _, n, d in path_edges:
         facts[n].add(d)
     return facts
@@ -966,14 +998,14 @@ The basic analysis is reachability on top of points-to analysis: compute what ea
 Whatever isn't marked doesn't escape:
 
 ```python
-def escape_analysis(stmts, roots):
-    # stmts: ("new", p, site) | ("copy", p, q) | ("store", p, f, q) [p.f = q] | ("load", p, q, f)
-    # [p = q.f]. roots = variables that outlive the function (globals, the return value).
-    pts = defaultdict(set)  # variable -> allocation sites it may point to
-    heap = defaultdict(set)  # (site, field) -> allocation sites
+# stmts: ("new", p, site) | ("copy", p, q) | ("store", p, f, q) [p.f = q] | ("load", p, q, f)
+# [p = q.f]. roots = variables that outlive the function (globals, the return value).
+def escape_analysis(stmts: Sequence[tuple[str, ...]], roots: Iterable[str]) -> set[str]:
+    pts: defaultdict[str, set[str]] = defaultdict(set)  # variable -> allocation sites
+    heap: defaultdict[tuple[str, str], set[str]] = defaultdict(set)  # (site, field) -> sites
     changed = True
 
-    def add(dst, src):
+    def add(dst: set[str], src: set[str]) -> None:
         nonlocal changed
         if not src <= dst:
             dst |= src
@@ -994,7 +1026,7 @@ def escape_analysis(stmts, roots):
                 p, q, f = args
                 for o in list(pts[q]):
                     add(pts[p], heap[o, f])
-    fields = defaultdict(set)  # site -> sites reachable through one field
+    fields: defaultdict[str, set[str]] = defaultdict(set)  # site -> sites one field away
     for (o, _), targets in heap.items():
         fields[o] |= targets
     escaped = {o for r in roots for o in pts[r]}
@@ -1080,10 +1112,11 @@ For each use, walk backwards through predecessors, marking the variable live-in,
 No fixpoint iteration is needed, and the total work is proportional to the total size of the live sets:
 
 ```python
-def ssa_liveness(preds, def_block, uses):
-    # SSA: variable v is defined once, in def_block[v]. uses[v] = blocks that use v (for a phi
-    # operand, the corresponding predecessor block). Returns live_in[b].
-    live_in = defaultdict(set)
+# SSA: variable v is defined once, in def_block[v]. uses[v] = blocks that use v (for a phi
+# operand, the corresponding predecessor block). Returns live_in[b].
+def ssa_liveness(preds: Graph, def_block: Mapping[T, int],
+                 uses: Mapping[T, Iterable[int]]) -> defaultdict[int, set[T]]:
+    live_in: defaultdict[int, set[T]] = defaultdict(set)
     for v, blocks in uses.items():
         work = [b for b in blocks if b != def_block[v]]
         while work:  # walk backwards from each use until reaching the definition
