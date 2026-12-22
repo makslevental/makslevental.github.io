@@ -187,6 +187,44 @@ main {
   }
 }
 
+// Unpublished posts are built (`unpublished: true`) but hidden unless the toggle is on.
+.feed-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.unpublished-toggle {
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: 13px/1.6 var(--font-sans);
+  cursor: pointer;
+
+  &:hover { color: var(--fg); }
+
+  &[aria-pressed="true"] {
+    color: var(--fg);
+    border-color: var(--accent);
+  }
+}
+
+.unpublished-badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font: 12px/1.6 var(--font-sans);
+  vertical-align: middle;
+}
+
+.feed:not(.show-unpublished) .feed-item-unpublished {
+  display: none;
+}
+
 .feed-excerpt {
   color: var(--muted);
   font-size: 15.5px;

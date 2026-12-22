@@ -83,3 +83,7 @@ exclude:
   - CNAME
   - docs
   - assets/gpu-latency-hiding  # figure-generating scripts, not site content
+
+# Build posts marked `published: false` too. They're hidden on the home page behind the
+# "Show unpublished" toggle, but still reachable by URL, in the feed, and on the tags page.
+unpublished: true

@@ -2,12 +2,25 @@
 layout: default
 ---
 
+{%- assign unpublished = site.posts | where: "published", false -%}
 <div class="container container-narrow">
+  {%- comment -%}
+    Unpublished posts are built too (`unpublished: true` in _config.yml) but hidden on the home page
+    until the toggle is switched on.
+  {%- endcomment -%}
+  {%- if unpublished.size > 0 %}
+  <div class="feed-controls">
+    <button class="unpublished-toggle" type="button" aria-pressed="false" hidden
+            data-count="{{ unpublished.size }}">Show unpublished ({{ unpublished.size }})</button>
+  </div>
+  <script src="{{ site.baseurl }}/assets/js/unpublished-toggle.js" defer></script>
+  {%- endif %}
   <ul class="feed">
     {%- for post in site.posts %}
-    <li class="feed-item">
+    <li class="feed-item{% if post.published == false %} feed-item-unpublished{% endif %}">
       {% include post-meta.html post=post %}
-      <h2><a href="{{ site.baseurl }}{{ post.url }}">{{ post.title }}</a></h2>
+      <h2><a href="{{ site.baseurl }}{{ post.url }}">{{ post.title }}</a>
+        {%- if post.published == false %} <span class="unpublished-badge">unpublished</span>{% endif %}</h2>
       <div class="feed-excerpt">{% include feed-excerpt.html post=post %}</div>
       {% include post-tags.html tags=post.tags %}
     </li>
