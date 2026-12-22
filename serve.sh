@@ -3,4 +3,4 @@
 export PATH=/opt/homebrew/opt/ruby/bin:$PATH
 bundle config set --local path vendor/bundle
 bundle install
-bundle exec jekyll serve -w -l
+bundle exec jekyll serve -w -l --unpublished
