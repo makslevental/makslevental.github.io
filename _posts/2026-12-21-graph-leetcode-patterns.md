@@ -22,7 +22,8 @@ Most LeetCode graph problems hand you the graph in one of three forms:
 3. **A grid**: `grid[r][c]`, where each cell is a vertex and edges go to the 4 (sometimes 8) adjacent cells.
 
 There's a fourth form which shows up in difficult DP problems: **no graph at all**, where the vertices are "states" and the edges are "moves" (more on that in [pattern 6](#state-space-bfs)).
-Helpers for building the graph and getting grid neighbors:
+
+Here are some helpers for building the graph and getting grid neighbors:
 
 ```python
 import heapq
@@ -1286,8 +1287,12 @@ std::vector<std::vector<int>> bridges(const std::vector<std::vector<int>>& g) {
 ```
 
 (For articulation *points*, the condition is `low[v] >= disc[u]` for a non-root `u`, and "has more than one DFS child" for the root.)
-**Gotcha**: [1192](https://leetcode.com/problems/critical-connections-in-a-network/) has `n` up to $$10^5$$, so set the recursion limit high (or convert to an iterative DFS, which is unpleasant). Also, skipping `parent` by *vertex* breaks if there are parallel edges; skip by edge id instead if the problem allows them.
 
+**Gotchas**:
+- [1192](https://leetcode.com/problems/critical-connections-in-a-network/) has `n` up to $$10^5$$, so set the recursion limit high (or convert to an iterative DFS, which is unpleasant).
+- Skipping `parent` by *vertex* breaks if there are parallel edges; skip by edge id instead if the problem allows them.
+
+**Problems**:
 - [1192. Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/)
 
 ## All-pairs shortest paths (Floyd-Warshall) {#floyd-warshall}
@@ -1326,9 +1331,13 @@ std::vector<std::vector<long long>> floyd_warshall(int n,
 }
 ```
 
-The invariant is "after iteration `k`, `d[i][j]` is the shortest path using only intermediate vertices `0..k`", which is why `k` has to be outermost - put it inside and you get garbage that passes small tests.
-[1462. Course Schedule IV](https://leetcode.com/problems/course-schedule-iv/) is the boolean version (transitive closure): replace `min`/`+` with `or`/`and`.
+The invariant is "after iteration `k`, `d[i][j]` is the shortest path using only intermediate vertices `0..k`".
 
+**Gotchas**:
+- **`k` has to be the outermost loop**, because of that invariant. Put it inside and you get garbage that passes small tests.
+- [1462. Course Schedule IV](https://leetcode.com/problems/course-schedule-iv/) is the boolean version (transitive closure): replace `min`/`+` with `or`/`and`.
+
+**Problems**:
 - [1334. Find the City With the Smallest Number of Neighbors at a Threshold Distance](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/)
 - [1462. Course Schedule IV](https://leetcode.com/problems/course-schedule-iv/)
 
@@ -1376,6 +1385,7 @@ std::vector<V> euler_path(Graph& g, V start) {
 - [2097. Valid Arrangement of Pairs](https://leetcode.com/problems/valid-arrangement-of-pairs/): pick the start as the vertex with `out - in = 1` (or any vertex if all are balanced).
 - [753. Cracking the Safe](https://leetcode.com/problems/cracking-the-safe/) is a de Bruijn sequence in disguise: vertices are the `n - 1`-digit strings, each `n`-digit password is an edge, and you want an Eulerian circuit.
 
+**Problems**:
 - [332. Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/)
 - [753. Cracking the Safe](https://leetcode.com/problems/cracking-the-safe/)
 - [2097. Valid Arrangement of Pairs](https://leetcode.com/problems/valid-arrangement-of-pairs/)
@@ -1514,6 +1524,7 @@ Once you have the LCA, the distance between `u` and `v` in a tree is `depth[u] +
 - With parent pointers ([1650](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree-iii/)) it's really [160. Intersection of Two Linked Lists](https://leetcode.com/problems/intersection-of-two-linked-lists/): walk both pointers up, and when one hits the top, restart it from the other's start.
 - [2846](https://leetcode.com/problems/minimum-edge-weight-equilibrium-queries-in-a-tree/) is the "path query" version: keep a per-node count of each weight (1-26) along its root path, and the counts on the `u`-`v` path are `cnt[u] + cnt[v] - 2 * cnt[lca]`.
 
+**Problems**:
 - [236. Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/)
 - [235. Lowest Common Ancestor of a Binary Search Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/)
 - [1123. Lowest Common Ancestor of Deepest Leaves](https://leetcode.com/problems/lowest-common-ancestor-of-deepest-leaves/)
