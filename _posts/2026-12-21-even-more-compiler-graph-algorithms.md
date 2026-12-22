@@ -22,10 +22,16 @@ Several templates build on code from [the second post](/compiler-graph-algorithm
 
 ```python
 from collections import defaultdict
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from functools import reduce
+from typing import Literal, TypeVar
 
 # dominance_checker, dominance_frontiers, min_cut, place_phis and rename
 # are from the second post
+
+T = TypeVar("T", bound=Hashable)
+Graph = Sequence[Sequence[int]]  # succ[b] = successors of block b
 ```
 
 ```cpp
@@ -58,19 +64,22 @@ That's Click's **global code motion** (GCM):
 Pinned instructions (φs, branches, anything with side effects) keep their blocks.
 
 ```python
-def global_code_motion(idom, dom_depth, loop_depth, inputs, pinned, phi_preds, entry=0):
-    # inputs[i] = instructions i reads. pinned[i] = block of an instruction that can't move
-    # (phis, branches, side effects). phi_preds[p][k] = predecessor block of phi p's k-th input.
-    # Assumes dead code has been removed: an unused instruction would drag its inputs upward.
+# inputs[i] = instructions i reads. pinned[i] = block of an instruction that can't move
+# (phis, branches, side effects). phi_preds[p][k] = predecessor block of phi p's k-th input.
+# Assumes dead code has been removed: an unused instruction would drag its inputs upward.
+def global_code_motion(idom: Mapping[int, int], dom_depth: Mapping[int, int],
+                       loop_depth: Mapping[int, int], inputs: Mapping[int, Sequence[int]],
+                       pinned: Mapping[int, int], phi_preds: Mapping[int, Sequence[int]],
+                       entry: int = 0) -> dict[int, int]:
     early = dict(pinned)
 
-    def schedule_early(i):  # the deepest block (in the dominator tree) among the inputs' blocks
+    def schedule_early(i: int) -> int:  # the deepest block (in the dominator tree) of the inputs
         if i not in early:
             early[i] = max((schedule_early(x) for x in inputs[i]),
                            key=lambda b: dom_depth[b], default=entry)
         return early[i]
 
-    def lca(a, b):  # nearest common dominator
+    def lca(a: int, b: int) -> int:  # nearest common dominator
         while dom_depth[a] > dom_depth[b]:
             a = idom[a]
         while dom_depth[b] > dom_depth[a]:
@@ -79,17 +88,17 @@ def global_code_motion(idom, dom_depth, loop_depth, inputs, pinned, phi_preds, e
             a, b = idom[a], idom[b]
         return a
 
-    users = defaultdict(list)
+    users: defaultdict[int, list[tuple[int, int]]] = defaultdict(list)
     for i, xs in inputs.items():
         for k, x in enumerate(xs):
             users[x].append((i, k))
     block = dict(pinned)
 
-    def place(i):
+    def place(i: int) -> int:
         if i in block:
             return block[i]
-        late = None  # the latest legal block: the LCA of all uses (where a phi's use is its pred)
-        for u, k in users[i]:
+        late: int | None = None  # the latest legal block: the LCA of all uses
+        for u, k in users[i]:  # (a phi uses its operand at the end of the matching pred)
             ub = phi_preds[u][k] if u in phi_preds else place(u)
             late = ub if late is None else lca(late, ub)
         if late is None:  # unused: dead code, which should have been deleted first
@@ -193,19 +202,20 @@ It's four dataflow analyses chained together:
 The template follows the Dragon Book's formulation for a single expression:
 
 ```python
-def lazy_code_motion(succ, use, kill, entry=0):
-    # One expression e. use[b]: node b evaluates e; kill[b]: b overwrites one of e's operands.
-    # Assumes one statement per node and an empty node on every edge into a join point.
-    # Returns (insert, replace): nodes that get "t = e" at their start, and nodes whose
-    # evaluation of e becomes a read of t.
+# One expression e. use[b]: node b evaluates e; kill[b]: b overwrites one of e's operands.
+# Assumes one statement per node and an empty node on every edge into a join point.
+# Returns (insert, replace): nodes that get "t = e" at their start, and nodes whose
+# evaluation of e becomes a read of t.
+def lazy_code_motion(succ: Graph, use: Sequence[bool], kill: Sequence[bool],
+                     entry: int = 0) -> tuple[list[int], list[int]]:
     n = len(succ)
-    preds = [[] for _ in range(n)]
+    preds: list[list[int]] = [[] for _ in range(n)]
     for u in range(n):
         for v in succ[u]:
             preds[v].append(u)
 
-    def solve(f, init):  # round-robin iteration to a fixpoint
-        val, changed = [init] * n, True
+    def solve(f: Callable[[int, list[bool]], bool], init: bool) -> list[bool]:
+        val, changed = [init] * n, True  # round-robin iteration to a fixpoint
         while changed:
             changed = False
             for b in range(n):
@@ -214,7 +224,7 @@ def lazy_code_motion(succ, use, kill, entry=0):
                     val[b], changed = new, True
         return val
 
-    def all_preds(b, out):  # "must" join over predecessors; nothing flows into the entry
+    def all_preds(b: int, out: Sequence[bool]) -> bool:  # "must" join; nothing flows into entry
         return b != entry and bool(preds[b]) and all(out[p] for p in preds[b])
 
     # 1. anticipated: on every path from here, e is evaluated before its operands change
@@ -330,39 +340,50 @@ Every store (or call) defines a new memory state (a `MemoryDef`), every load rea
 Building it is exactly the SSA construction from the previous post, applied to one variable named `mem`:
 
 ```python
-def memory_ssa(code, succ, idom, entry=0):
-    # code[b] = [("store", loc) | ("load", loc), ...]. Memory is a single SSA "variable": each
-    # store defines a new memory state and each load reads the current one. Returns (info,
-    # loads): info[state] describes each memory state, loads[(b, k)] = (state read, loc).
+@dataclass
+class MemState:
+    kind: Literal["entry", "store", "phi"]
+    loc: int = -1  # store: the location written
+    prev: list[str] = field(default_factory=list)  # store: [state before]; phi: incoming states
+
+# code[b] = [("store", loc) | ("load", loc), ...]. Memory is a single SSA "variable": each
+# store defines a new memory state and each load reads the current one. Returns (info,
+# loads): info[state] describes each memory state, loads[(b, k)] = (state read, loc).
+Loads = dict[tuple[int, int], tuple[str, int]]  # (block, index) -> (state read, location)
+
+def memory_ssa(code: Sequence[Sequence[tuple[str, int]]], succ: Graph, idom: Mapping[int, int],
+               entry: int = 0) -> tuple[dict[str, MemState], Loads]:
     stmts = [[("mem", ["mem"]) if op == "store" else (f"v{b}.{k}", ["mem"])
               for k, (op, _) in enumerate(ops)] for b, ops in enumerate(code)]
     store_blocks = {b for b, ops in enumerate(code) if any(op == "store" for op, _ in ops)}
     phis = place_phis(dominance_frontiers(succ, idom), {"mem": store_blocks})
     renamed, phi = rename(stmts, succ, idom, phis, entry)  # SSA construction, previous post
-    info, loads = {"undef": ("entry",)}, {}  # "undef" = the memory state on function entry
+    info = {"undef": MemState("entry")}  # "undef" = the memory state on function entry
+    loads: Loads = {}
     for b, stmts_b in renamed.items():
         for k, ((op, loc), (dst, srcs)) in enumerate(zip(code[b], stmts_b)):
             if op == "store":
-                info[dst] = ("store", loc, srcs[0])
+                info[dst] = MemState("store", loc, [srcs[0]])
             else:
                 loads[b, k] = (srcs[0], loc)
     for b, nodes in phi.items():
-        dst, args = nodes["mem"]
-        info[dst] = ("phi", list(args.values()))
+        node = nodes["mem"]
+        info[node.dst] = MemState("phi", prev=list(node.args.values()))
     return info, loads
 
-def find_clobber(state, loc, info, may_alias, visiting=frozenset()):
-    # info[state] = ("store", location, previous state) | ("phi", [incoming states]) | ("entry",)
-    # Returns the memory state that may last have written `loc` before `state`.
-    kind = info[state]
-    while kind[0] == "store" and not may_alias(kind[1], loc):  # skip stores that can't alias
-        state = kind[2]
-        kind = info[state]
-    if kind[0] != "phi":
+# Returns the memory state that may last have written `loc` before `state`.
+def find_clobber(state: str, loc: int, info: Mapping[str, MemState],
+                 may_alias: Callable[[int, int], bool],
+                 visiting: frozenset[str] = frozenset()) -> str | None:
+    s = info[state]
+    while s.kind == "store" and not may_alias(s.loc, loc):  # skip stores that can't alias
+        state = s.prev[0]
+        s = info[state]
+    if s.kind != "phi":
         return state
     if state in visiting:  # came back around a loop without meeting an aliasing store
         return None
-    found = {find_clobber(s, loc, info, may_alias, visiting | {state}) for s in kind[1]} - {None}
+    found = {find_clobber(p, loc, info, may_alias, visiting | {state}) for p in s.prev} - {None}
     return found.pop() if len(found) == 1 else state  # all paths agree: look through the phi
 ```
 
@@ -460,11 +481,14 @@ By default, callee-saved registers are saved in the prologue and restored in the
 3. The two points must pair up: the save dominates the restore and the restore post-dominates the save, so every path through one goes through the other.
 
 ```python
-def shrink_wrap(idom, ipdom, loop_depth, need, entry, exit_block):
-    # need = blocks that use callee-saved registers. Returns (save block, restore block).
+# need = blocks that use callee-saved registers. Returns (save block, restore block).
+def shrink_wrap(idom: Mapping[int, int], ipdom: Mapping[int, int],
+                loop_depth: Mapping[int, int], need: Sequence[int], entry: int,
+                exit_block: int) -> tuple[int, int]:
     dom, pdom = dominance_checker(idom, entry), dominance_checker(ipdom, exit_block)
 
-    def ncd(parent, dominates, a, b):  # nearest common ancestor in a dominator tree
+    def ncd(parent: Mapping[int, int], dominates: Callable[[int, int], bool],
+            a: int, b: int) -> int:  # nearest common ancestor in a dominator tree
         while not dominates(a, b):
             a = parent[a]
         return a
@@ -530,10 +554,12 @@ Building a suffix tree in linear time (Ukkonen's algorithm) is a lot of code.
 A suffix array plus the LCP (longest common prefix) array gives you the same internal nodes, enumerated with a stack:
 
 ```python
-def suffix_array(seq):  # O(n^2 log n) for clarity; use SA-IS or a suffix tree for real
+# seq = the instruction stream, each instruction mapped to an integer
+def suffix_array(seq: list[int]) -> list[int]:  # O(n^2 log n) for clarity; use SA-IS for real
     return sorted(range(len(seq)), key=lambda i: seq[i:])
 
-def lcp_array(seq, sa):  # Kasai: lcp[i] = longest common prefix of suffixes sa[i-1] and sa[i]
+# Kasai: lcp[i] = longest common prefix of suffixes sa[i-1] and sa[i]
+def lcp_array(seq: list[int], sa: list[int]) -> list[int]:
     n, rank, lcp, h = len(seq), [0] * len(seq), [0] * len(seq), 0
     for i, s in enumerate(sa):
         rank[s] = i
@@ -548,7 +574,8 @@ def lcp_array(seq, sa):  # Kasai: lcp[i] = longest common prefix of suffixes sa[
             h = 0
     return lcp
 
-def repeats(seq):  # yields (length, sorted starts): the internal nodes of the suffix tree
+# yields (length, sorted starts): the internal nodes of the suffix tree
+def repeats(seq: list[int]) -> Iterator[tuple[int, list[int]]]:
     sa = suffix_array(seq)
     lcp = lcp_array(seq, sa)
     stack = [(0, 0)]  # (prefix length, left end of its suffix-array interval)
@@ -560,10 +587,11 @@ def repeats(seq):  # yields (length, sorted starts): the internal nodes of the s
         if h > stack[-1][0]:
             stack.append((h, left))
 
-def outline_candidates(seq, call_cost=1, ret_cost=1):
+def outline_candidates(seq: list[int], call_cost: int = 1,
+                       ret_cost: int = 1) -> list[tuple[int, int, list[int]]]:
     out = []
     for length, starts in repeats(seq):
-        chosen = []  # non-overlapping occurrences, greedily from the left
+        chosen: list[int] = []  # non-overlapping occurrences, greedily from the left
         for s in starts:
             if not chosen or s >= chosen[-1] + length:
                 chosen.append(s)
@@ -668,11 +696,13 @@ Minimizing "sum of per-block costs + sum of disagreement costs" over a two-way l
 The source means "in a register", the sink means "on the stack", each block has an edge from the source and an edge to the sink weighted by its two costs, and adjacent blocks are joined in both directions by their switch cost:
 
 ```python
-def spill_placement(blocks, edges, reg_cost, stack_cost, switch_cost):
-    # For each block of a live range: reg_cost[b] = cost of keeping the value in a register
-    # there (e.g. interference), stack_cost[b] = cost of keeping it on the stack (reloads for
-    # its uses). Adjacent blocks that disagree pay switch_cost[(a, b)] (a spill or a reload).
-    g = []
+# For each block of a live range: reg_cost[b] = cost of keeping the value in a register
+# there (e.g. interference), stack_cost[b] = cost of keeping it on the stack (reloads for
+# its uses). Adjacent blocks that disagree pay switch_cost[(a, b)] (a spill or a reload).
+def spill_placement(blocks: Sequence[int], edges: Sequence[tuple[int, int]],
+                    reg_cost: Mapping[int, float], stack_cost: Mapping[int, float],
+                    switch_cost: Mapping[tuple[int, int], float]) -> tuple[float, set[int]]:
+    g: list[tuple[Hashable, Hashable, float]] = []
     for b in blocks:
         g.append(("register", b, stack_cost[b]))  # cut if b ends up on the stack side
         g.append((b, "stack", reg_cost[b]))  # cut if b stays on the register side
@@ -732,8 +762,9 @@ $$
 For an interview, the direct answer is to solve that system:
 
 ```python
-def block_frequencies(succ, prob, entry=0):
-    # prob[(u, v)] = probability of taking u -> v. Solves freq = [entry] + sum(freq[p] * prob).
+# prob[(u, v)] = probability of taking u -> v. Solves freq = [entry] + sum(freq[p] * prob).
+def block_frequencies(succ: Graph, prob: Mapping[tuple[int, int], float],
+                      entry: int = 0) -> list[float]:
     n = len(succ)
     a = [[float(i == j) for j in range(n)] + [float(i == entry)] for i in range(n)]
     for u in range(n):
@@ -805,14 +836,15 @@ In what order should you evaluate the subtrees?
 Intuitively, you want to do the "expensive to compute, cheap to keep" subtrees first, while little else is being held:
 
 ```python
-def min_peak(children, out_size, root=0):
-    # Computing v needs all of its children's results in memory, plus room for its own result.
-    # Returns (peak memory, evaluation order), optimal among postorder schedules (Liu).
-    def solve(v):
+# Computing v needs all of its children's results in memory, plus room for its own result.
+# Returns (peak memory, evaluation order), optimal among postorder schedules (Liu).
+def min_peak(children: Mapping[int, Sequence[int]], out_size: Sequence[int],
+             root: int = 0) -> tuple[int, list[int]]:
+    def solve(v: int) -> tuple[int, list[int]]:
         subs = [(solve(c), c) for c in children[v]]
         subs.sort(key=lambda s: -(s[0][0] - out_size[s[1]]))  # largest (peak - result) first
         held = peak = 0
-        order = []
+        order: list[int] = []
         for (p, o), c in subs:
             peak = max(peak, held + p)  # evaluating c while earlier results are held
             held += out_size[c]
@@ -873,46 +905,48 @@ That's a dataflow fixpoint over the op graph, running both forward (from operand
 - a reduction over the split dimension leaves the result replicated, after an all-reduce.
 
 ```python
-def propagate_shardings(ops, annotated):
-    # ops: ("elementwise", inputs, out) | ("transpose", x, out, perm) | ("matmul", a, b, out)
-    #      | ("reduce", x, out, axis). A sharding is the index of the tensor dimension split
-    # across devices, or "R" (replicated). annotated = {tensor: sharding} from the user.
+@dataclass
+class Op:
+    kind: Literal["elementwise", "transpose", "matmul", "reduce"]
+    ins: list[str]  # matmul: [a, b] for a[m, k] @ b[k, n]
+    out: str
+    perm: list[int] = field(default_factory=list)  # transpose
+    axis: int = -1  # reduce
+
+Sharding = int | Literal["R"]  # the index of the dimension split across devices, or replicated
+
+# annotated = {tensor: sharding} from the user
+def propagate_shardings(ops: Sequence[Op],
+                        annotated: Mapping[str, Sharding]) -> dict[str, Sharding]:
     sharding = dict(annotated)
 
-    def rules(op):  # (tensor, sharding) pairs implied by what's already known
-        kind = op[0]
-        if kind == "elementwise":
-            ts = op[1] + [op[2]]
+    def rules(op: Op) -> list[tuple[str, Sharding]]:  # shardings implied by what's known
+        if op.kind == "elementwise":
+            ts = op.ins + [op.out]
             return [(t, sharding[s]) for s in ts if s in sharding for t in ts]
-        if kind == "transpose":
-            x, out, perm = op[1:]
-            r = []
+        r: list[tuple[str, Sharding]] = []
+        if op.kind == "transpose":
+            x = op.ins[0]
             if x in sharding:
                 d = sharding[x]
-                r.append((out, "R" if d == "R" else perm.index(d)))
-            if out in sharding:
-                d = sharding[out]
-                r.append((x, "R" if d == "R" else perm[d]))
-            return r
-        if kind == "matmul":  # a[m, k] @ b[k, n] = out[m, n]
-            a, b, out = op[1:]
-            r = []
+                r.append((op.out, op.perm.index(d) if isinstance(d, int) else "R"))
+            if op.out in sharding:
+                d = sharding[op.out]
+                r.append((x, op.perm[d] if isinstance(d, int) else "R"))
+        elif op.kind == "matmul":  # a[m, k] @ b[k, n] = out[m, n]
+            a, b = op.ins
             if sharding.get(a) == 0:
-                r.append((out, 0))
+                r.append((op.out, 0))
             if sharding.get(b) == 1:
-                r.append((out, 1))
-            if sharding.get(out) == 0:
+                r.append((op.out, 1))
+            if sharding.get(op.out) == 0:
                 r.append((a, 0))
-            if sharding.get(out) == 1:
+            if sharding.get(op.out) == 1:
                 r.append((b, 1))
-            return r
-        if kind == "reduce":
-            x, out, axis = op[1:]
-            d = sharding.get(x)
-            if d is None:
-                return []
-            return [(out, "R" if d in ("R", axis) else d - (d > axis))]
-        return []
+        elif op.kind == "reduce" and op.ins[0] in sharding:
+            d = sharding[op.ins[0]]  # reducing over the split dimension leaves it replicated
+            r.append((op.out, d - (d > op.axis) if isinstance(d, int) and d != op.axis else "R"))
+        return r
 
     changed = True
     while changed:  # assign each tensor the first sharding any rule proposes; never override
@@ -1013,9 +1047,11 @@ Minimizing the slowest stage over contiguous splits is the classic **linear part
 `best[j][i]` is the best possible slowest stage when the first `i` layers are split into `j` stages; the last stage is some range `[s, i)`, so `best[j][i] = min over s of max(best[j-1][s], cost(s..i) + comm(i))`.
 
 ```python
-def partition_stages(costs, k, comm=None):
-    # Split layers (kept in order) into at most k pipeline stages minimizing the slowest stage.
-    # comm[i] = cost of sending layer i's output to the next stage (paid by the sender).
+# Split layers (kept in order) into at most k pipeline stages minimizing the slowest stage.
+# comm[i] = cost of sending layer i's output to the next stage (paid by the sender).
+# Returns (slowest stage, stages as half-open [first layer, last layer + 1) ranges).
+def partition_stages(costs: Sequence[int], k: int,
+                     comm: Sequence[int] | None = None) -> tuple[float, list[tuple[int, int]]]:
     n = len(costs)
     comm = comm or [0] * n
     pre = [0]
@@ -1037,7 +1073,7 @@ def partition_stages(costs, k, comm=None):
     while j:
         stages.append((cut[j][i], i))
         i, j = cut[j][i], j - 1
-    return value, stages[::-1]  # stages as half-open [first layer, last layer + 1) ranges
+    return value, stages[::-1]
 ```
 
 ```cpp
@@ -1093,8 +1129,10 @@ Cheney's algorithm is a BFS in which **to-space itself is the queue**: copied ob
 A forwarding pointer left in each moved object makes sure it's copied only once.
 
 ```python
-def mark(roots, refs):  # tri-color marking: white = unseen, gray = to scan, black = scanned
-    black, gray = set(), list(dict.fromkeys(roots))
+# Tri-color marking: white = unseen, gray = to scan, black = scanned. Returns the live set.
+def mark(roots: Iterable[T], refs: Mapping[T, Iterable[T]]) -> set[T]:
+    black: set[T] = set()
+    gray = list(dict.fromkeys(roots))
     seen = set(gray)  # gray or black
     while gray:
         o = gray.pop()
@@ -1105,12 +1143,16 @@ def mark(roots, refs):  # tri-color marking: white = unseen, gray = to scan, bla
                 gray.append(t)
     return black  # everything else is garbage
 
-def cheney(roots, heap):
-    # heap[o] = o's fields (object ids, or None). Copies live objects to to-space in BFS order;
-    # to-space itself is the queue. Returns (new roots, to-space), objects renumbered.
-    forward, to = {}, []  # forward[o] = o's new address (the forwarding pointer)
+Ref = int | None  # an object id, or a null pointer
 
-    def copy(o):
+# heap[o] = o's fields. Copies live objects to to-space in BFS order; to-space itself is the
+# queue. Returns (new roots, to-space), with objects renumbered.
+def cheney(roots: Sequence[int],
+           heap: Mapping[int, Sequence[Ref]]) -> tuple[list[Ref], list[list[Ref]]]:
+    forward: dict[int, int] = {}  # forward[o] = o's new address (the forwarding pointer)
+    to: list[list[Ref]] = []
+
+    def copy(o: Ref) -> Ref:
         if o is None:
             return None
         if o not in forward:
