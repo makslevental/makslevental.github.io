@@ -622,6 +622,9 @@ std::pair<long long, std::vector<int>> min_peak_dag(const Graph& succ,
 - **On trees this can beat Liu**, because it allows interleaving subtrees, which postorder schedules don't.
 - **The schedule interacts with everything else**: fusion, rematerialization, and in-place updates all change the sizes and lifetimes this DP sees.
 
+**In the wild**:
+- Serenity: Byung Hoon Ahn, Jinwon Lee, Jamie Menjay Lin, Hsin-Pai Cheng, Jilei Hou and Hadi Esmaeilzadeh, ["Ordering Chaos: Memory-Aware Scheduling of Irregularly Wired Neural Networks for Edge Devices"](https://arxiv.org/abs/2003.02369), MLSys 2020 (the DP over executed sets, plus divide and conquer and pruning).
+
 # 6. HEFT: list scheduling on heterogeneous devices {#heft}
 
 **Tells**: "schedule tasks across CPU and GPU", "heterogeneous scheduling", "task graph mapping".
@@ -716,6 +719,9 @@ std::vector<Placement> heft(const Graph& succ, const std::vector<std::vector<dou
 - **Insertion-based scheduling.** The original HEFT can also slot a task into an idle gap between two tasks already scheduled on a device. This template only appends, which is simpler and sometimes worse.
 - **It's a heuristic.** Optimal scheduling is NP-hard even on identical machines, so check the result against lower bounds such as the critical path using each task's fastest device.
 - **Transfer costs dominate on real systems.** Moving a large tensor between devices can cost more than computing it, which pushes work toward the device that already has the data.
+
+**In the wild**:
+- The original paper: Haluk Topcuoglu, Salim Hariri and Min-You Wu, ["Performance-effective and low-complexity task scheduling for heterogeneous computing"](https://doi.org/10.1109/71.993206), *IEEE Transactions on Parallel and Distributed Systems* 13(3), 2002.
 
 # 7. Belady's algorithm for spilling {#belady}
 
