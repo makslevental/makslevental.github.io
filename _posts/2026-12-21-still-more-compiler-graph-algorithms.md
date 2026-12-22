@@ -23,6 +23,11 @@ Same format as before: tells, Python and C++ templates, gotchas, and pointers to
 ```python
 import heapq
 from collections import defaultdict, deque
+from collections.abc import Callable, Hashable, Iterable, Mapping, MutableMapping, Sequence
+from typing import TypeVar
+
+T = TypeVar("T", bound=Hashable)
+Graph = Sequence[Sequence[int]]  # succ[u] = successors of u
 ```
 
 ```cpp
@@ -56,16 +61,16 @@ Put every kernel on both sides, connect `u` on the left to `v` on the right when
 Each matched pair `u → v` means "`v` runs right after `u` on the same stream", and the number of chains is `n − |matching|`:
 
 ```python
-def assign_streams(n, succ):
-    # succ = a DAG of kernels. Returns stream[k], using the fewest streams that still let every
-    # set of mutually independent kernels run concurrently (a minimum chain cover).
-    reach = [set() for _ in range(n)]  # transitive closure: u -> v means v must run after u
-    for u in reversed(range(n)):  # assumes kernels are numbered in topological order
+# succ = a DAG of kernels, numbered in topological order. Returns (stream per kernel, count):
+# the fewest streams that let every set of mutually independent kernels run concurrently.
+def assign_streams(n: int, succ: Graph) -> tuple[list[int], int]:
+    reach: list[set[int]] = [set() for _ in range(n)]  # transitive closure
+    for u in reversed(range(n)):
         for v in succ[u]:
             reach[u] |= {v} | reach[v]
     match_right = [-1] * n  # bipartite matching: u (left) -> v (right) if v can follow u
 
-    def augment(u, seen):  # Kuhn's augmenting path search
+    def augment(u: int, seen: set[int]) -> bool:  # Kuhn's augmenting path search
         for v in reach[u]:
             if v not in seen:
                 seen.add(v)
@@ -80,10 +85,10 @@ def assign_streams(n, succ):
     stream, count = [-1] * n, 0
     for u in range(n):
         if match_right[u] == -1:  # u starts a chain (nothing is matched into it)
-            v = u
-            while v is not None:
-                stream[v] = count
-                v = nxt.get(v)
+            w: int | None = u
+            while w is not None:
+                stream[w] = count
+                w = nxt.get(w)
             count += 1
     return stream, count
 ```
@@ -152,15 +157,19 @@ The algorithm is a worklist over **summary edges** `u ~> v` meaning "there's a b
 Balanced paths are empty, plain edges, two balanced paths concatenated, or a balanced path wrapped in matching parentheses:
 
 ```python
-def dyck_reachability(n, edges):
-    # edges = [(u, v, label)], label = ("(", i) | (")", i) | None. Returns the pairs (u, v)
-    # connected by a path whose parentheses are balanced (each "(i" matched by a ")i").
-    opens_into = defaultdict(list)  # v -> [(u, i)] for edges u -(i-> v
-    closes_from = defaultdict(list)  # u -> [(v, i)] for edges u -)i-> v
-    reach, work = set(), []
-    out_s, in_s = defaultdict(set), defaultdict(set)
+Label = tuple[str, int] | None  # ("(", i) | (")", i) | None for a plain edge
 
-    def add(u, v):
+# edges = [(u, v, label)]. Returns the pairs (u, v) connected by a path whose parentheses are
+# balanced (each "(i" matched by a ")i").
+def dyck_reachability(n: int, edges: Iterable[tuple[int, int, Label]]) -> set[tuple[int, int]]:
+    opens_into: defaultdict[int, list[tuple[int, int]]] = defaultdict(list)  # v -> [(u, i)]
+    closes_from: defaultdict[int, list[tuple[int, int]]] = defaultdict(list)  # u -> [(v, i)]
+    reach: set[tuple[int, int]] = set()
+    work: list[tuple[int, int]] = []
+    out_s: defaultdict[int, set[int]] = defaultdict(set)
+    in_s: defaultdict[int, set[int]] = defaultdict(set)
+
+    def add(u: int, v: int) -> None:
         if (u, v) not in reach:
             reach.add((u, v))
             out_s[u].add(v)
@@ -253,17 +262,20 @@ That's NP-hard in general, but low-degree nodes can be eliminated *exactly*:
 Removed nodes go on a stack; at the end they're popped in reverse, each choosing its best option given its already-decided neighbors:
 
 ```python
-def pbqp(costs, edges):
-    # costs[u] = vector of costs, one per option (e.g. register); edges[(u, v)] = matrix,
-    # edges[u, v][i][j] = extra cost if u picks i and v picks j. Returns (choice, used_heuristic).
-    cost = {u: list(c) for u, c in costs.items()}
-    mat = {}  # mat[u][v] = matrix with rows for u's options, columns for v's
+Matrix = list[list[float]]
 
-    def add_edge(u, v, m):
+# costs[u] = cost of each option (e.g. register) for u; edges[(u, v)][i][j] = extra cost if u
+# picks i and v picks j (infinity to forbid). Returns (choice per node, used the heuristic?).
+def pbqp(costs: Mapping[int, Sequence[float]],
+         edges: Mapping[tuple[int, int], Sequence[Sequence[float]]]) -> tuple[dict[int, int], bool]:
+    cost = {u: list(c) for u, c in costs.items()}
+    mat: dict[int, dict[int, Matrix]] = {}  # mat[u][v]: rows = u's options, columns = v's
+
+    def add_edge(u: int, v: int, m: Sequence[Sequence[float]]) -> None:
         old = mat.setdefault(u, {}).get(v)
         if old is not None:
             m = [[a + b for a, b in zip(r1, r2)] for r1, r2 in zip(old, m)]
-        mat[u][v] = m
+        mat[u][v] = [list(row) for row in m]
         mat.setdefault(v, {})[u] = [list(col) for col in zip(*m)]
 
     for (u, v), m in edges.items():
@@ -271,11 +283,12 @@ def pbqp(costs, edges):
     for u in cost:
         mat.setdefault(u, {})
 
-    def remove(u):
+    def remove(u: int) -> None:
         for v in mat.pop(u):
             del mat[v][u]
 
-    stack, used_heuristic = [], False
+    stack: list[tuple[int, dict[int, Matrix], int | None]] = []
+    used_heuristic = False
     while mat:
         u = min(mat, key=lambda x: len(mat[x]))
         nbrs = list(mat[u])
@@ -301,12 +314,11 @@ def pbqp(costs, edges):
             continue
         stack.append((u, {v: mat[u][v] for v in nbrs}, None))
         remove(u)  # degree 0 nodes (R0) just get pushed
-    choice = {}
-    for u, saved, pick in reversed(stack):  # back-propagate: neighbors are already decided
-        if pick is None:
-            pick = min(range(len(cost[u])), key=lambda i: cost[u][i] + sum(
-                m[i][choice[v]] for v, m in saved.items()))
-        choice[u] = pick
+    choice: dict[int, int] = {}
+    for u, saved, fixed in reversed(stack):  # back-propagate: neighbors are already decided
+        choice[u] = fixed if fixed is not None else min(
+            range(len(cost[u])),
+            key=lambda i: cost[u][i] + sum(m[i][choice[v]] for v, m in saved.items()))
     return choice, used_heuristic
 ```
 
@@ -423,14 +435,18 @@ From the pair of stored values, grow a tree upward through the operands:
 - Anything else ends the tree, and you pay to build a vector out of scalars (a "gather"), or a single broadcast if both lanes need the same value.
 
 ```python
-def slp_tree(defs, seed, addr=None, gather_cost=1):
-    # defs[v] = (op, operands) for each value computed in the block (loads have no operands);
-    # addr[v] = (base, offset) for loads. seed = two values to put side by side in a vector,
-    # e.g. the values stored by two adjacent stores. Returns (packs, gain): the isomorphic pairs
-    # to vectorize, and scalar instructions saved minus the cost of building operand vectors.
+Def = tuple[str, Sequence[str]]  # (op, operands); loads have no operands
+Pack = tuple[str, str]
+
+# defs = the values computed in the block; addr[v] = (base, offset) for loads. seed = two values
+# to put side by side in a vector, e.g. the values stored by two adjacent stores. Returns
+# (packs, gain): the isomorphic pairs to vectorize, and scalar instructions saved minus the cost
+# of building operand vectors.
+def slp_tree(defs: Mapping[str, Def], seed: Pack, addr: Mapping[str, tuple[str, int]] | None = None,
+             gather_cost: int = 1) -> tuple[list[Pack], int]:
     addr = addr or {}
 
-    def depends(x, y):  # does x (transitively) use y?
+    def depends(x: str, y: str) -> bool:  # does x (transitively) use y?
         stack, seen = [x], set()
         while stack:
             v = stack.pop()
@@ -441,9 +457,10 @@ def slp_tree(defs, seed, addr=None, gather_cost=1):
                 stack.extend(defs[v][1])
         return False
 
-    packs, gain = [], 0
+    packs: list[Pack] = []
+    gain = 0
 
-    def build(a, b):
+    def build(a: str, b: str) -> None:
         nonlocal gain
         if a == b:
             gain -= gather_cost  # same value in both lanes: one broadcast
@@ -543,21 +560,21 @@ The memory in use depends only on **which ops have already run**, not the order 
 So you can DP over executed sets (Serenity, MLSys 2020): `best[S]` is the lowest peak needed to reach state `S`, and running a ready op `v` costs the live results plus room for `v`'s output:
 
 ```python
-def min_peak_dag(n, succ, size):
-    # succ = a DAG of ops; size[v] = size of v's result. A result is freed once all of its
-    # consumers have run. Exact minimum peak memory over all topological orders (exponential).
-    preds = [[] for _ in range(n)]
+# succ = a DAG of ops; size[v] = size of v's result, freed once all of its consumers have run.
+# Exact minimum peak memory over all topological orders (exponential). Returns (peak, order).
+def min_peak_dag(n: int, succ: Graph, size: Sequence[int]) -> tuple[int, list[int]]:
+    preds: list[list[int]] = [[] for _ in range(n)]
     for u in range(n):
         for v in succ[u]:
             preds[v].append(u)
 
-    def live(done):  # results still needed by an op that hasn't run yet
+    def live(done: frozenset[int]) -> int:  # results still needed by an op that hasn't run
         return sum(size[u] for u in done if any(v not in done for v in succ[u]))
 
-    best = {frozenset(): (0, [])}  # executed set -> (peak so far, order)
-    frontier = [frozenset()]
+    best: dict[frozenset[int], tuple[int, list[int]]] = {frozenset(): (0, [])}
+    frontier = [frozenset[int]()]
     for _ in range(n):  # states with k ops executed, for k = 0 .. n - 1
-        nxt = {}
+        nxt: dict[frozenset[int], tuple[int, list[int]]] = {}
         for done in frontier:
             peak, order = best[done]
             base = live(done)
@@ -636,32 +653,38 @@ std::pair<long long, std::vector<int>> min_peak_dag(const Graph& succ,
 3. Put each task on whichever device lets it **finish earliest**, accounting for when that device is free and for transfers from predecessors on other devices.
 
 ```python
-def heft(n, succ, cost, comm):
-    # cost[t][d] = run time of task t on device d (> 0); comm[(u, v)] = transfer time when u and
-    # v run on different devices. Returns (device, start, finish) per task.
+# cost[t][d] = run time of task t on device d (> 0); comm[(u, v)] = transfer time when u and
+# v run on different devices. Returns (device, start, finish) per task.
+def heft(n: int, succ: Graph, cost: Sequence[Sequence[float]],
+         comm: Mapping[tuple[int, int], float]) -> tuple[
+             dict[int, int], dict[int, float], dict[int, float]]:
     ndev = len(cost[0])
-    preds = [[] for _ in range(n)]
+    preds: list[list[int]] = [[] for _ in range(n)]
     for u in range(n):
         for v in succ[u]:
             preds[v].append(u)
-    rank = {}
+    rank: dict[int, float] = {}
 
-    def upward_rank(t):  # average cost + the longest path to an exit, counting transfers
+    def upward_rank(t: int) -> float:  # average cost + the longest path to an exit
         if t not in rank:
             rank[t] = sum(cost[t]) / ndev + max(
                 (comm[t, s] + upward_rank(s) for s in succ[t]), default=0)
         return rank[t]
 
     order = sorted(range(n), key=lambda t: -upward_rank(t))  # a topological order
-    device, start, finish, free_at = {}, {}, {}, [0] * ndev
+    device: dict[int, int] = {}
+    start: dict[int, float] = {}
+    finish: dict[int, float] = {}
+    free_at = [0.0] * ndev
     for t in order:
-        best = None
+        best: tuple[float, int, float] | None = None
         for d in range(ndev):  # the device where t would finish earliest
             ready = max((finish[p] + (comm[p, t] if device[p] != d else 0) for p in preds[t]),
                         default=0)
             s = max(ready, free_at[d])
             if best is None or s + cost[t][d] < best[0]:
                 best = (s + cost[t][d], d, s)
+        assert best is not None  # there's at least one device
         finish[t], device[t], start[t] = best
         free_at[device[t]] = finish[t]
     return device, start, finish
@@ -732,25 +755,27 @@ When every register is occupied and a new value needs one, which value do you ev
 Within a basic block that minimizes the number of reloads:
 
 ```python
-def belady_spill(code, k):
-    # code = [(dst, [srcs])], straight-line; k registers (k > the most operands of any
-    # instruction). Values live into the block start in memory. Returns (reloads, evictions).
-    uses = defaultdict(deque)  # value -> positions where it's used, in order
+# code = [(dst, [srcs])], straight-line; k registers (k > the most operands of any
+# instruction). Values live into the block start in memory. Returns (reloads, evictions).
+def belady_spill(code: Sequence[tuple[str, Sequence[str]]], k: int) -> tuple[int, list[str]]:
+    uses: defaultdict[str, deque[int]] = defaultdict(deque)  # value -> positions of its uses
     for pos, (_, srcs) in enumerate(code):
         for s in srcs:
             uses[s].append(pos)
-    regs, reloads, evictions = set(), 0, []
+    regs: set[str] = set()
+    evictions: list[str] = []
+    reloads = 0
 
-    def next_use(v):
+    def next_use(v: str) -> float:
         return uses[v][0] if uses[v] else float("inf")
 
-    def make_room(keep):
+    def make_room(keep: set[str]) -> None:
         if len(regs) >= k:  # evict the value whose next use is furthest away
             victim = max(regs - keep, key=next_use)
             regs.discard(victim)
             evictions.append(victim)
 
-    for pos, (dst, srcs) in enumerate(code):
+    for dst, srcs in code:
         for s in srcs:
             if s not in regs:
                 make_room(set(srcs))
@@ -829,14 +854,20 @@ If there's only one target, the call can be devirtualized (and then inlined).
 It iterates to a fixpoint: reachable methods contribute instantiated classes, and instantiated classes narrow the call targets that make more methods reachable:
 
 ```python
-def resolve(cls, name, parent, defines):  # the implementation a call on a `cls` object runs
+Method = tuple[str, str]  # (class, method name)
+
+# The implementation that a call on an object of class `cls` runs.
+def resolve(cls: str | None, name: str, parent: Mapping[str, str | None],
+            defines: Mapping[str, set[str]]) -> Method | None:
     while cls is not None and name not in defines[cls]:
         cls = parent[cls]
     return (cls, name) if cls is not None else None
 
-def cha_targets(static_type, name, children, parent, defines, instantiated=None):
-    # Class hierarchy analysis: the receiver can be static_type or any subclass. Passing
-    # `instantiated` restricts that to classes that are actually allocated (RTA).
+# Class hierarchy analysis: the receiver can be static_type or any subclass. Passing
+# `instantiated` restricts that to classes that are actually allocated (RTA).
+def cha_targets(static_type: str, name: str, children: Mapping[str, Sequence[str]],
+                parent: Mapping[str, str | None], defines: Mapping[str, set[str]],
+                instantiated: set[str] | None = None) -> set[Method]:
     targets, stack = set(), [static_type]
     while stack:
         c = stack.pop()
@@ -847,10 +878,15 @@ def cha_targets(static_type, name, children, parent, defines, instantiated=None)
         stack.extend(children[c])
     return targets
 
-def rta(main, body, children, parent, defines):
-    # body[m] = (classes allocated in m, virtual calls in m as (static type, name)).
-    # Rapid type analysis: reachable methods and instantiated classes, to a fixpoint.
-    reachable, instantiated, changed = {main}, set(), True
+Body = tuple[Sequence[str], Sequence[tuple[str, str]]]  # (classes allocated, virtual calls)
+
+# body[m] = what method m allocates and which virtual calls (static type, name) it makes.
+# Rapid type analysis: reachable methods and instantiated classes, to a fixpoint.
+def rta(main: Hashable, body: Mapping[Hashable, Body], children: Mapping[str, Sequence[str]],
+        parent: Mapping[str, str | None],
+        defines: Mapping[str, set[str]]) -> tuple[set[Hashable], set[str]]:
+    reachable, changed = {main}, True
+    instantiated: set[str] = set()
     while changed:
         changed = False
         for m in list(reachable):
@@ -945,12 +981,13 @@ Operations of the same kind whose execution intervals don't overlap can share a 
 That's interval graph coloring again, and the classic **left-edge algorithm** (sort by start, reuse the first free unit) is optimal: the number of units of each kind is the most of that kind running at once.
 
 ```python
-def left_edge(ops):
-    # ops = [(kind, start, end)], end exclusive: scheduled operations. Binds each to a functional
-    # unit of its kind; units of a kind = the most of that kind running at once (optimal).
-    unit, count = [None] * len(ops), defaultdict(int)
-    busy = defaultdict(list)  # kind -> heap of (free at, unit)
-    free = defaultdict(list)  # kind -> heap of idle units
+# ops = [(kind, start, end)], end exclusive: scheduled operations. Binds each to a functional
+# unit of its kind; units of a kind = the most of that kind running at once (optimal).
+def left_edge(ops: Sequence[tuple[str, int, int]]) -> tuple[list[int], dict[str, int]]:
+    unit = [-1] * len(ops)
+    count: defaultdict[str, int] = defaultdict(int)
+    busy: defaultdict[str, list[tuple[int, int]]] = defaultdict(list)  # kind -> (free at, unit)
+    free: defaultdict[str, list[int]] = defaultdict(list)  # kind -> heap of idle units
     for i in sorted(range(len(ops)), key=lambda i: ops[i][1]):
         kind, start, end = ops[i]
         while busy[kind] and busy[kind][0][0] <= start:
@@ -963,16 +1000,16 @@ def left_edge(ops):
         heapq.heappush(busy[kind], (end, unit[i]))
     return unit, dict(count)
 
-def clique_partition(nodes, compatible):
-    # Greedy (Tseng-Siewiorek style): repeatedly merge the two compatible groups that share the
-    # most compatible neighbors. compatible(a, b) is symmetric. Returns a list of groups.
+# Greedy (Tseng-Siewiorek style): repeatedly merge the two compatible groups that share the
+# most compatible neighbors. compatible(a, b) is symmetric.
+def clique_partition(nodes: Iterable[T], compatible: Callable[[T, T], bool]) -> list[set[T]]:
     groups = [{v} for v in nodes]
 
-    def ok(g, h):
+    def ok(g: set[T], h: set[T]) -> bool:
         return all(compatible(a, b) for a in g for b in h)
 
     while True:
-        best = None
+        best: tuple[int, int, int] | None = None
         for i in range(len(groups)):
             for j in range(i + 1, len(groups)):
                 if ok(groups[i], groups[j]):
@@ -1076,20 +1113,23 @@ A **superblock** is a trace with a single entry.
 To get one, **tail-duplicate** everything from the first side entrance to the end, and redirect the side entrances to the copy:
 
 ```python
-def select_traces(n, succ, block_freq, edge_freq, back_edges):
-    # Greedy trace selection (Fisher): seed with the hottest unplaced block and grow forward
-    # along "mutually most likely" edges that aren't back edges, then backward the same way.
-    preds = [[] for _ in range(n)]
+# Greedy trace selection (Fisher): seed with the hottest unplaced block and grow forward
+# along "mutually most likely" edges that aren't back edges, then backward the same way.
+def select_traces(n: int, succ: Graph, block_freq: Sequence[int],
+                  edge_freq: Mapping[tuple[int, int], int],
+                  back_edges: set[tuple[int, int]]) -> list[list[int]]:
+    preds: list[list[int]] = [[] for _ in range(n)]
     for u in range(n):
         for v in succ[u]:
             preds[v].append(u)
 
-    def ok(u, v):  # u -> v is u's hottest out-edge and v's hottest in-edge
+    def ok(u: int, v: int) -> bool:  # u -> v is u's hottest out-edge and v's hottest in-edge
         return ((u, v) not in back_edges
                 and max(succ[u], key=lambda w: edge_freq[u, w]) == v
                 and max(preds[v], key=lambda w: edge_freq[w, v]) == u)
 
-    placed, traces = set(), []
+    placed: set[int] = set()
+    traces: list[list[int]] = []
     for seed in sorted(range(n), key=lambda b: -block_freq[b]):
         if seed in placed:
             continue
@@ -1110,12 +1150,12 @@ def select_traces(n, succ, block_freq, edge_freq, back_edges):
         traces.append(trace)
     return traces
 
-def tail_to_duplicate(trace, preds):
-    # A superblock has a single entry. Everything from the first side entrance to the end of the
-    # trace gets a copy so that side entrances jump to the copy instead.
+# A superblock has a single entry. Everything from the first side entrance to the end of the
+# trace gets a copy so that side entrances jump to the copy instead.
+def tail_to_duplicate(trace: Sequence[int], preds: Graph) -> list[int]:
     for k in range(1, len(trace)):
         if any(p != trace[k - 1] for p in preds[trace[k]]):
-            return trace[k:]
+            return list(trace[k:])
     return []
 ```
 
@@ -1204,20 +1244,21 @@ Reference counting frees an object as soon as its count hits zero, but a cycle o
 3. **Collect** the white objects: they were kept alive only by each other.
 
 ```python
-def collect_cycles(candidates, rc, refs):
-    # Bacon-Rajan synchronous cycle collection. rc[o] = reference count (including references
-    # from roots); refs[o] = objects o points to. candidates = objects whose count was decremented
-    # to a nonzero value. Returns the garbage found; rc is updated in place.
-    color = {}
+# Bacon-Rajan synchronous cycle collection. rc[o] = reference count (including references
+# from roots); refs[o] = objects o points to. candidates = objects whose count was decremented
+# to a nonzero value. Returns the garbage found; rc is updated in place.
+def collect_cycles(candidates: Sequence[int], rc: MutableMapping[int, int],
+                   refs: Mapping[int, Sequence[int]]) -> set[int]:
+    color: dict[int, str] = {}
 
-    def mark_gray(o):  # subtract the references that come from inside the candidate subgraph
+    def mark_gray(o: int) -> None:  # subtract the references from inside the candidate subgraph
         if color.get(o) != "gray":
             color[o] = "gray"
             for t in refs[o]:
                 rc[t] -= 1
                 mark_gray(t)
 
-    def scan(o):
+    def scan(o: int) -> None:
         if color[o] == "gray":
             if rc[o] > 0:  # something outside still references o: it and its subgraph live
                 scan_black(o)
@@ -1226,7 +1267,7 @@ def collect_cycles(candidates, rc, refs):
                 for t in refs[o]:
                     scan(t)
 
-    def scan_black(o):  # restore the counts that mark_gray subtracted
+    def scan_black(o: int) -> None:  # restore the counts that mark_gray subtracted
         color[o] = "black"
         for t in refs[o]:
             rc[t] += 1
