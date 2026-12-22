@@ -30,7 +30,16 @@ For the SSA and register allocation sections we also need instructions; a block'
 ```python
 import heapq
 from collections import defaultdict, deque
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from functools import cache, reduce
+from typing import Literal, TypeVar
+
+T = TypeVar("T", bound=Hashable)  # any hashable value: a block, a variable name, a tuple, ...
+F = TypeVar("F")  # a dataflow fact
+Graph = Sequence[Sequence[int]]  # succ[b] = successors of block b
+EdgeKind = Literal["tree", "back", "forward", "cross"]
+Stmt = tuple[str, Sequence[str]]  # (dst, [srcs])
 ```
 
 ```cpp
@@ -76,13 +85,15 @@ A directed graph is acyclic iff its DFS has no back edges.
 The template is the same "stack of (vertex, iterator)" trick from the iterative cycle detection in the LeetCode post, so it never recurses:
 
 ```python
-def dfs_orders(succ, entry=0):
+def dfs_orders(succ: Graph, entry: int = 0) -> tuple[
+        list[int], list[int], list[int], dict[tuple[int, int], EdgeKind]]:
     n = len(succ)
     pre, post = [-1] * n, [-1] * n
-    preorder, postorder = [entry], []
-    kinds = {}  # (u, v) -> "tree" | "back" | "forward" | "cross"
+    preorder: list[int] = [entry]
+    postorder: list[int] = []
+    kinds: dict[tuple[int, int], EdgeKind] = {}
     pre[entry] = 0
-    stack = [(entry, iter(succ[entry]))]
+    stack: list[tuple[int, Iterator[int]]] = [(entry, iter(succ[entry]))]
     while stack:
         u, it = stack[-1]
         v = next(it, None)
@@ -168,16 +179,16 @@ The algorithm to know is Cooper, Harvey and Kennedy's ["A Simple, Fast Dominance
 It's really an iterative dataflow analysis, but instead of storing a set of dominators per block it stores just `idom` and computes "intersections" by walking two blocks up the partial tree until they meet, using postorder numbers to tell which one is deeper:
 
 ```python
-def dominators(succ, entry=0):
+def dominators(succ: Graph, entry: int = 0) -> dict[int, int]:
     _, postorder, rpo, _ = dfs_orders(succ, entry)
     po = {b: i for i, b in enumerate(postorder)}
-    preds = defaultdict(list)
+    preds: defaultdict[int, list[int]] = defaultdict(list)
     for u in rpo:  # reachable blocks only
         for v in succ[u]:
             preds[v].append(u)
     idom = {entry: entry}
 
-    def intersect(a, b):  # walk up the (partial) dominator tree until the paths meet
+    def intersect(a: int, b: int) -> int:  # walk up the (partial) dominator tree until they meet
         while a != b:
             while po[a] < po[b]:
                 a = idom[a]
@@ -189,21 +200,24 @@ def dominators(succ, entry=0):
     while changed:
         changed = False
         for b in rpo[1:]:
-            new = None
+            new: int | None = None
             for p in preds[b]:
                 if p in idom:
                     new = p if new is None else intersect(p, new)
+            assert new is not None  # in RPO, some predecessor is always processed already
             if idom.get(b) != new:
                 idom[b] = new
                 changed = True
     return idom
 
-def dominance_checker(idom, entry=0):
-    children = defaultdict(list)
+def dominance_checker(idom: Mapping[int, int], entry: int = 0) -> Callable[[int, int], bool]:
+    children: defaultdict[int, list[int]] = defaultdict(list)
     for b, d in idom.items():
         if b != entry:
             children[d].append(b)
-    tin, tout, t = {}, {}, 0
+    tin: dict[int, int] = {}
+    tout: dict[int, int] = {}
+    t = 0
     stack = [(entry, False)]
     while stack:
         b, finished = stack.pop()
@@ -312,12 +326,12 @@ That φ is itself a new definition of `v`, so it needs φs in *its* frontier too
 Computing the frontiers is another short Cooper-Harvey-Kennedy algorithm: for each join point, walk up the dominator tree from each predecessor until you reach the join point's `idom`, adding the join point to every frontier you pass:
 
 ```python
-def dominance_frontiers(succ, idom):
-    preds = defaultdict(list)
+def dominance_frontiers(succ: Graph, idom: Mapping[int, int]) -> defaultdict[int, set[int]]:
+    preds: defaultdict[int, list[int]] = defaultdict(list)
     for u in idom:
         for v in succ[u]:
             preds[v].append(u)
-    df = defaultdict(set)
+    df: defaultdict[int, set[int]] = defaultdict(set)
     for b in idom:
         if len(preds[b]) >= 2:  # only join points can be in a frontier
             for p in preds[b]:
@@ -327,8 +341,10 @@ def dominance_frontiers(succ, idom):
                     runner = idom[runner]
     return df
 
-def place_phis(df, defsites):  # defsites[var] = set of blocks that assign var
-    phis = defaultdict(set)  # block -> vars that need a phi there
+# defsites[var] = set of blocks that assign var. Returns phis[b] = vars that need a phi in b.
+def place_phis(df: Mapping[int, set[int]],
+               defsites: Mapping[str, set[int]]) -> defaultdict[int, set[str]]:
+    phis: defaultdict[int, set[str]] = defaultdict(set)
     for var, blocks in defsites.items():
         work, has_phi = list(blocks), set()
         while work:
@@ -384,38 +400,46 @@ At each block: φs and assignments push a fresh name; uses read the top of the s
 This works because the definition that reaches a use is always the nearest one above it in the dominator tree (counting φs):
 
 ```python
-def rename(code, succ, idom, phis, entry=0):
-    # code[b] = [(dst, [srcs]), ...]. Returns the renamed code and the phis:
-    # phi[b][var] = [dst, {pred: src}]. "undef" marks a use with no reaching definition.
-    children = defaultdict(list)
+@dataclass
+class Phi:
+    dst: str = ""
+    args: dict[int, str] = field(default_factory=dict)  # predecessor block -> incoming name
+
+def rename(code: Sequence[Sequence[Stmt]], succ: Graph, idom: Mapping[int, int],
+           phis: Mapping[int, set[str]], entry: int = 0) -> tuple[
+               dict[int, list[tuple[str, list[str]]]], dict[int, dict[str, Phi]]]:
+    # code[b] = [(dst, [srcs]), ...]. Returns the renamed code and the phis, phi[b][var].
+    # "undef" marks a use with no reaching definition.
+    children: defaultdict[int, list[int]] = defaultdict(list)
     for b, d in idom.items():
         if b != entry:
             children[d].append(b)
-    count, stacks = defaultdict(int), defaultdict(list)  # stacks[var] = live versions
-    phi = {b: {v: [None, {}] for v in vs} for b, vs in phis.items()}
-    out = {}
+    count: defaultdict[str, int] = defaultdict(int)
+    stacks: defaultdict[str, list[str]] = defaultdict(list)  # stacks[var] = live versions
+    phi = {b: {v: Phi() for v in vs} for b, vs in phis.items()}
+    out: dict[int, list[tuple[str, list[str]]]] = {}
 
-    def new_name(var):
+    def new_name(var: str) -> str:
         count[var] += 1
         stacks[var].append(f"{var}{count[var]}")
         return stacks[var][-1]
 
-    def current(var):
+    def current(var: str) -> str:
         return stacks[var][-1] if stacks[var] else "undef"
 
-    def visit(b):  # preorder walk of the dominator tree
+    def visit(b: int) -> None:  # preorder walk of the dominator tree
         defined = []
         for var, node in phi.get(b, {}).items():
-            node[0] = new_name(var)
+            node.dst = new_name(var)
             defined.append(var)
         out[b] = []
         for dst, srcs in code[b]:
-            srcs = [current(s) for s in srcs]  # read before writing dst
-            out[b].append((new_name(dst), srcs))
+            renamed = [current(s) for s in srcs]  # read before writing dst
+            out[b].append((new_name(dst), renamed))
             defined.append(dst)
         for s in succ[b]:  # fill in our operand of each successor's phis
             for var, node in phi.get(s, {}).items():
-                node[1][b] = current(var)
+                node.args[b] = current(var)
         for c in children[b]:
             visit(c)
         for var in defined:  # leaving b's subtree: its definitions go out of scope
@@ -506,13 +530,14 @@ Equivalently, every cycle has a single entry.
 The canonical irreducible CFG is `0 -> 1, 0 -> 2, 1 <-> 2`: the cycle `{1, 2}` can be entered at either block, so neither dominates the other and there's no header.
 
 ```python
-def natural_loops(succ, idom, entry=0):
+def natural_loops(succ: Graph, idom: Mapping[int, int],
+                  entry: int = 0) -> defaultdict[int, set[int]]:
     dom = dominance_checker(idom, entry)
-    preds = defaultdict(list)
+    preds: defaultdict[int, list[int]] = defaultdict(list)
     for u in idom:  # reachable blocks only
         for v in succ[u]:
             preds[v].append(u)
-    loops = defaultdict(set)  # header -> blocks in the loop (header included)
+    loops: defaultdict[int, set[int]] = defaultdict(set)  # header -> blocks in its loop
     for u in idom:
         for h in succ[u]:
             if dom(h, u):  # u -> h is a back edge
@@ -526,7 +551,7 @@ def natural_loops(succ, idom, entry=0):
                         work.extend(preds[x])
     return loops
 
-def is_reducible(succ, idom, entry=0):
+def is_reducible(succ: Graph, idom: Mapping[int, int], entry: int = 0) -> bool:
     _, _, _, kinds = dfs_orders(succ, entry)
     dom = dominance_checker(idom, entry)
     return all(dom(v, u) for (u, v), kind in kinds.items() if kind == "back")
@@ -590,10 +615,12 @@ The property that makes Tarjan's the right choice for compilers is the **output 
 For a call graph, that's exactly "callees before callers", the order a bottom-up interprocedural analysis (inlining, function attribute inference) wants.
 
 ```python
-def sccs(succ):
+def sccs(succ: Graph) -> list[list[int]]:
     n = len(succ)
     index, low, on_stack = [-1] * n, [0] * n, [False] * n
-    stack, out, t = [], [], 0
+    stack: list[int] = []
+    out: list[list[int]] = []
+    t = 0
     for s in range(n):
         if index[s] != -1:
             continue
@@ -601,7 +628,7 @@ def sccs(succ):
         t += 1
         stack.append(s)
         on_stack[s] = True
-        work = [(s, iter(succ[s]))]
+        work: list[tuple[int, Iterator[int]]] = [(s, iter(succ[s]))]
         while work:
             u, it = work[-1]
             v = next(it, None)
@@ -707,14 +734,16 @@ A backward analysis is just a forward analysis on the reversed CFG.
 Liveness is the classic example: `live_in(b) = use(b) ∪ (live_out(b) - def(b))`, where `live_out(b)` is the union of the successors' `live_in`:
 
 ```python
-def forward_dataflow(succ, entry, entry_fact, bottom, join, transfer):
-    preds = defaultdict(list)
+def forward_dataflow(succ: Graph, entry: int, entry_fact: F, bottom: F,
+                     join: Callable[[F, F], F],
+                     transfer: Callable[[int, F], F]) -> tuple[dict[int, F], dict[int, F]]:
+    preds: defaultdict[int, list[int]] = defaultdict(list)
     for u, vs in enumerate(succ):
         for v in vs:
             preds[v].append(u)
     _, _, rpo, _ = dfs_orders(succ, entry)
     out = {b: bottom for b in rpo}
-    inn = {}
+    inn: dict[int, F] = {}
     work, queued = deque(rpo), set(rpo)  # seed in reverse postorder
     while work:
         b = work.popleft()
@@ -732,18 +761,22 @@ def forward_dataflow(succ, entry, entry_fact, bottom, join, transfer):
                     work.append(s)
     return inn, out
 
-def liveness(succ, use, defs):  # backward = forward on the reversed CFG
+Live = frozenset[str]
+
+# Backward analysis = forward analysis on the reversed CFG. Returns (live_in, live_out).
+def liveness(succ: Graph, use: Sequence[set[str]],
+             defs: Sequence[set[str]]) -> tuple[dict[int, Live], dict[int, Live]]:
     n = len(succ)
-    rev = [[] for _ in range(n + 1)]  # node n is a virtual exit
+    rev: list[list[int]] = [[] for _ in range(n + 1)]  # node n is a virtual exit
     for u in range(n):
         for v in succ[u]:
             rev[v].append(u)
         if not succ[u]:
             rev[n].append(u)
-    use, defs = use + [set()], defs + [set()]
-    empty = frozenset()
+    use, defs = [*use, set()], [*defs, set()]
+    empty: Live = frozenset()
     live_out, live_in = forward_dataflow(
-        rev, n, empty, empty, frozenset.union,
+        rev, n, empty, empty, lambda a, b: a | b,
         lambda b, out: frozenset(use[b]) | (out - defs[b]))
     return live_in, live_out
 ```
@@ -840,24 +873,24 @@ The result is near-linear time and flow- and context-insensitive.
 
 ```python
 class Steensgaard:
-    def __init__(self):
-        self.parent = {}
-        self.pointee = {}  # root -> the one node its members may point to
+    def __init__(self) -> None:
+        self.parent: dict[Hashable, Hashable] = {}
+        self.pointee: dict[Hashable, Hashable] = {}  # root -> the one node it may point to
 
-    def find(self, x):
+    def find(self, x: Hashable) -> Hashable:
         self.parent.setdefault(x, x)
         while self.parent[x] != x:
             self.parent[x] = self.parent[self.parent[x]]
             x = self.parent[x]
         return x
 
-    def pts(self, x):  # x's pointee, created on demand
+    def pts(self, x: Hashable) -> Hashable:  # x's pointee, created on demand
         x = self.find(x)
         if x not in self.pointee:
             self.pointee[x] = ("loc", x)  # a fresh abstract location
         return self.find(self.pointee[x])
 
-    def join(self, a, b):
+    def join(self, a: Hashable, b: Hashable) -> None:
         a, b = self.find(a), self.find(b)
         if a == b:
             return
@@ -869,19 +902,19 @@ class Steensgaard:
         elif pa is not None or pb is not None:
             self.pointee[a] = pa if pa is not None else pb
 
-    def addr(self, p, x):  # p = &x
+    def addr(self, p: Hashable, x: Hashable) -> None:  # p = &x
         self.join(self.pts(p), x)
 
-    def copy(self, p, q):  # p = q
+    def copy(self, p: Hashable, q: Hashable) -> None:  # p = q
         self.join(self.pts(p), self.pts(q))
 
-    def load(self, p, q):  # p = *q
+    def load(self, p: Hashable, q: Hashable) -> None:  # p = *q
         self.join(self.pts(p), self.pts(self.pts(q)))
 
-    def store(self, p, q):  # *p = q
+    def store(self, p: Hashable, q: Hashable) -> None:  # *p = q
         self.join(self.pts(self.pts(p)), self.pts(q))
 
-    def may_alias(self, p, q):
+    def may_alias(self, p: Hashable, q: Hashable) -> bool:
         return self.pts(p) == self.pts(q)
 ```
 
@@ -960,12 +993,12 @@ The **optimistic** approach (Alpern, Wegman and Zadeck) runs the other way: star
 That computes the greatest fixpoint, and it proves `x == y` above, because nothing ever forces them apart:
 
 ```python
-def congruence_classes(label, operands):
-    # label[v] = opcode (+ constant value, + block for phis); operands[v] = list of nodes
-    ids = {}
+# label[v] = opcode (+ constant value, + block for phis); operands[v] = operand nodes
+def congruence_classes(label: Sequence[Hashable], operands: Sequence[Sequence[int]]) -> list[int]:
+    ids: dict[Hashable, int] = {}
     cls = [ids.setdefault(label[v], len(ids)) for v in range(len(label))]  # optimistic start
     while True:
-        sig = {}
+        sig: dict[tuple[int, tuple[int, ...]], int] = {}
         new = [sig.setdefault((cls[v], tuple(cls[o] for o in operands[v])), len(sig))
                for v in range(len(label))]
         if len(sig) == len(set(cls)):  # nothing split: stable
@@ -1014,9 +1047,11 @@ Two variables **interfere** if they're live at the same time; then they can't sh
 Build the interference graph from liveness: walk each block backwards, maintaining the live set, and make each definition interfere with everything live just after it:
 
 ```python
-def build_interference(code, live_out):
-    # code[b] = [(dst, [srcs]), ...]; live_out[b] from liveness
-    graph = defaultdict(set)
+# code[b] = [(dst, [srcs]), ...]; live_out[b] from liveness
+def build_interference(code: Sequence[Sequence[Stmt]],
+                       live_out: Mapping[int, Iterable[str]] | Sequence[Iterable[str]]
+                       ) -> defaultdict[str, set[str]]:
+    graph: defaultdict[str, set[str]] = defaultdict(set)
     for b, stmts in enumerate(code):
         live = set(live_out[b])
         for dst, srcs in reversed(stmts):
@@ -1061,18 +1096,21 @@ When every remaining node has `k` or more neighbors, pick one to spill.
 Then pop the nodes back off ("select"), giving each the lowest color its already-colored neighbors don't use:
 
 ```python
-def color(graph, k):  # Chaitin-Briggs: simplify, (optimistically) spill, select
+# Chaitin-Briggs: simplify, (optimistically) spill, select. Returns (coloring, spilled).
+def color(graph: Mapping[T, set[T]], k: int) -> tuple[dict[T, int], list[T]]:
     degree = {v: len(ns) for v, ns in graph.items()}
-    removed, stack = set(), []
+    removed: set[T] = set()
+    stack: list[T] = []
     while len(stack) < len(graph):
         v = next((v for v in graph if v not in removed and degree[v] < k), None)
         if v is None:  # everyone has >= k neighbors: pick a spill candidate, push it anyway
-            v = max((v for v in graph if v not in removed), key=degree.get)
+            v = max((v for v in graph if v not in removed), key=degree.__getitem__)
         removed.add(v)
         stack.append(v)
         for u in graph[v]:
             degree[u] -= 1
-    coloring, spilled = {}, []
+    coloring: dict[T, int] = {}
+    spilled: list[T] = []
     while stack:
         v = stack.pop()
         used = {coloring[u] for u in graph[v] if u in coloring}
@@ -1083,16 +1121,19 @@ def color(graph, k):  # Chaitin-Briggs: simplify, (optimistically) spill, select
             coloring[v] = free
     return coloring, spilled
 
-def color_chordal(graph):  # optimal for chordal graphs, e.g. SSA interference graphs
-    weight, order, done = {v: 0 for v in graph}, [], set()
+# Optimal for chordal graphs, e.g. interference graphs of programs in SSA form.
+def color_chordal(graph: Mapping[T, set[T]]) -> dict[T, int]:
+    weight = {v: 0 for v in graph}
+    order: list[T] = []
+    done: set[T] = set()
     while len(order) < len(graph):  # maximum cardinality search
-        v = max((v for v in graph if v not in done), key=weight.get)
+        v = max((v for v in graph if v not in done), key=weight.__getitem__)
         order.append(v)
         done.add(v)
         for u in graph[v]:
             if u not in done:
                 weight[u] += 1
-    coloring = {}
+    coloring: dict[T, int] = {}
     for v in order:
         used = {coloring[u] for u in graph[v] if u in coloring}
         coloring[v] = next(c for c in range(len(graph)) if c not in used)
@@ -1186,9 +1227,11 @@ Finding an optimal schedule with limited issue slots is NP-hard, so everyone use
 The standard priority is the **critical path**: the longest latency-weighted path from the instruction to the end of the block - i.e. DP on a DAG, pattern 11 in the LeetCode post.
 
 ```python
-def list_schedule(n, deps, latency, width):
-    # deps = [(u, v)]: v may issue latency[u] cycles after u. width = issue slots per cycle.
-    succ, indeg = defaultdict(list), [0] * n
+# deps = [(u, v)]: v may issue latency[u] cycles after u. width = issue slots per cycle.
+def list_schedule(n: int, deps: Iterable[tuple[int, int]], latency: Sequence[int],
+                  width: int) -> list[int]:
+    succ: defaultdict[int, list[int]] = defaultdict(list)
+    indeg = [0] * n
     for u, v in deps:
         succ[u].append(v)
         indeg[v] += 1
@@ -1204,9 +1247,10 @@ def list_schedule(n, deps, latency, width):
                 q.append(v)
     for u in reversed(order):
         prio[u] = latency[u] + max((prio[v] for v in succ[u]), default=0)
-    earliest, start = [0] * n, [None] * n
+    earliest, start = [0] * n, [-1] * n
     pending = [(0, u) for u in range(n) if indeg[u] == 0]  # (earliest cycle, node)
-    ready, cycle, issued = [], 0, 0  # ready = max-heap on priority
+    ready: list[tuple[int, int]] = []  # max-heap on priority
+    cycle = issued = 0
     while issued < n:
         while pending and pending[0][0] <= cycle:
             _, u = heapq.heappop(pending)
@@ -1296,7 +1340,10 @@ Model each machine instruction as a **tree pattern** with a cost: `addi` covers 
 Selecting instructions for an expression tree is then **tiling** it with patterns at minimum total cost, and on trees that's a bottom-up DP: the best tiling of a node is the cheapest pattern that matches there, plus the best tilings of the subtrees left uncovered (the `_` holes):
 
 ```python
-PATTERNS = [  # (instruction, tree pattern, cost); "_" matches any subtree (in a register)
+Tree = tuple[str, *tuple["Tree", ...]]  # e.g. ("+", ("reg",), ("const",))
+Pattern = str | tuple[str, *tuple["Pattern", ...]]  # like a Tree, where "_" matches any subtree
+
+PATTERNS: list[tuple[str | None, Pattern, int]] = [  # (instruction, tree pattern, cost)
     (None, ("reg",), 0),
     ("li", ("const",), 1),
     ("add", ("+", "_", "_"), 1),
@@ -1307,7 +1354,7 @@ PATTERNS = [  # (instruction, tree pattern, cost); "_" matches any subtree (in a
     ("loadoff", ("load", ("+", "_", ("const",))), 4),
 ]
 
-def match(pat, tree, holes):
+def match(pat: Pattern, tree: Tree, holes: list[Tree]) -> bool:
     if pat == "_":
         holes.append(tree)
         return True
@@ -1315,17 +1362,17 @@ def match(pat, tree, holes):
             and all(match(p, t, holes) for p, t in zip(pat[1:], tree[1:])))
 
 @cache
-def select(tree):  # trees are nested tuples, e.g. ("+", ("reg",), ("const",))
-    best = (float("inf"), ())
+def select(tree: Tree) -> tuple[float, tuple[str, ...]]:  # (cost, instructions in order)
+    best: tuple[float, tuple[str, ...]] = (float("inf"), ())
     for name, pat, cost in PATTERNS:
-        holes = []
+        holes: list[Tree] = []
         if match(pat, tree, holes):
             subs = [select(h) for h in holes]
             total = cost + sum(c for c, _ in subs)
             if total < best[0]:
                 emitted = tuple(i for _, ins in subs for i in ins)
                 best = (total, emitted + ((name,) if name else ()))
-    return best  # (cost, instructions in emission order)
+    return best
 ```
 
 ```cpp
@@ -1410,9 +1457,12 @@ The graph where overlapping intervals are connected is an **interval graph**, an
 This uses exactly as many slots as the maximum number of buffers live at once, which is optimal:
 
 ```python
-def assign_slots(intervals):  # [(start, end)], end exclusive; all buffers the same size
+# intervals = [(start, end)], end exclusive; all buffers the same size
+def assign_slots(intervals: Sequence[tuple[int, int]]) -> tuple[list[int], int]:
     order = sorted(range(len(intervals)), key=lambda i: intervals[i])
-    slot, free, busy, n_slots = [None] * len(intervals), [], [], 0
+    slot, n_slots = [-1] * len(intervals), 0
+    free: list[int] = []
+    busy: list[tuple[int, int]] = []  # (end, slot)
     for i in order:
         start, end = intervals[i]
         while busy and busy[0][0] <= start:  # release slots whose buffers are dead
@@ -1459,9 +1509,11 @@ That's the "dynamic storage allocation" problem, and it's NP-hard.
 A greedy heuristic that works well in practice: place the biggest buffers first, each at the lowest offset that doesn't collide with an already-placed buffer whose lifetime overlaps:
 
 ```python
-def plan_memory(tensors):  # [(first_use, last_use, size)], inclusive
+# tensors = [(first_use, last_use, size)], inclusive. Returns (offsets, arena size).
+def plan_memory(tensors: Sequence[tuple[int, int, int]]) -> tuple[list[int], int]:
     order = sorted(range(len(tensors)), key=lambda i: -tensors[i][2])  # biggest first
-    offsets, placed = [0] * len(tensors), []  # placed = [(offset, size, first, last)]
+    offsets = [0] * len(tensors)
+    placed: list[tuple[int, int, int, int]] = []  # (offset, size, first, last)
     for i in order:
         first, last, size = tensors[i]
         live = sorted((o, s) for o, s, f, l in placed if f <= last and first <= l)
@@ -1528,8 +1580,8 @@ That's legal only if the graph stays acyclic, and it stays acyclic iff **no path
 For example with `A -> B` and `A -> C -> B`, fusing `{A, B}` is illegal even though `A -> B` is a direct edge, because of the path through `C`.
 
 ```python
-def can_fuse(succ, group):
-    # Merging `group` into one node keeps the graph acyclic iff no path leaves it and comes back.
+# Merging `group` into one node keeps the graph acyclic iff no path leaves it and comes back.
+def can_fuse(succ: Graph, group: set[int]) -> bool:
     stack = [w for u in group for w in succ[u] if w not in group]
     seen = set(stack)
     while stack:
@@ -1581,15 +1633,18 @@ By the max-flow min-cut theorem, the maximum flow from `s` to `t` equals the min
 Edmonds-Karp finds the max flow by repeatedly augmenting along shortest (BFS) paths:
 
 ```python
-def min_cut(edges, s, t):  # edges = [(u, v, capacity)]; Edmonds-Karp
-    cap, adj = defaultdict(float), defaultdict(set)
+# edges = [(u, v, capacity)]; Edmonds-Karp. Returns (cut value, source side).
+def min_cut(edges: Iterable[tuple[T, T, float]], s: T, t: T) -> tuple[float, set[T]]:
+    cap: defaultdict[tuple[T, T], float] = defaultdict(float)
+    adj: defaultdict[T, set[T]] = defaultdict(set)
     for u, v, c in edges:
         cap[u, v] += c
         adj[u].add(v)
         adj[v].add(u)  # residual edge
-    flow = 0
+    flow = 0.0
     while True:
-        parent, q = {s: None}, deque([s])
+        parent: dict[T, T | None] = {s: None}
+        q = deque([s])
         while q and t not in parent:  # BFS for a shortest augmenting path
             u = q.popleft()
             for v in adj[u]:
@@ -1599,18 +1654,20 @@ def min_cut(edges, s, t):  # edges = [(u, v, capacity)]; Edmonds-Karp
         if t not in parent:
             return flow, set(parent)  # source side = still reachable in the residual graph
         path, v = [], t
-        while parent[v] is not None:
-            path.append((parent[v], v))
-            v = parent[v]
+        while (p := parent[v]) is not None:
+            path.append((p, v))
+            v = p
         push = min(cap[e] for e in path)
         for u, v in path:
             cap[u, v] -= push
             cap[v, u] += push
         flow += push
 
-def choose_saved(nodes, edges, size, inputs, needed_by_backward):
+def choose_saved(nodes: Sequence[T], edges: Iterable[tuple[T, T]], size: Mapping[T, float],
+                 inputs: Iterable[T], needed_by_backward: Iterable[T]) -> list[T]:
     INF = float("inf")
-    g = [((v, "in"), (v, "out"), size[v]) for v in nodes]  # cutting = saving v
+    g: list[tuple[Hashable, Hashable, float]] = [
+        ((v, "in"), (v, "out"), size[v]) for v in nodes]  # cutting = saving v
     g += [((u, "out"), (v, "in"), INF) for u, v in edges]
     g += [("source", (v, "in"), INF) for v in inputs]
     g += [((v, "out"), "sink", INF) for v in needed_by_backward]
