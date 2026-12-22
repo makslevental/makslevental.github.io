@@ -189,6 +189,8 @@ On the right, the same tile is swizzled at 16-byte granularity, so chunk `c` of 
 Lanes 0–7 now read from eight different chunks, which is all 32 banks, and the row-wise store is still a permutation within each row, so it's still conflict-free.
 It's the transpose trick again. Only the unit changed: instead of permuting 4-byte words, we permute 16-byte chunks, because that's the granularity of the vector loads on both sides.
 
+It's worth being precise about what the instruction dictates here. WMMA never touches LDS; it reads registers, so the layout that isn't up to you is the *register* layout: which lane holds which values. That layout isn't arbitrary, and it isn't designed around LDS banks either. The instruction computes dot products along k, so having lane `l` hold all of row `l`'s k-values (and the matching column of B) lets each lane feed a whole dot product from its own registers. The odder details, like lanes 16–31 duplicating 0–15 and the accumulator's interleaved rows, look like consequences of how the matrix unit is wired to the register file (vendors don't publish the reasoning, so that part is an inference). The bank conflict comes from the *mismatch* between that and the obvious way to store the tile: the math wants each lane to hold a k-run of one row, memory stores rows contiguously, and one row here is exactly one pass over all 32 banks. Neither layout is wrong; they disagree, and the swizzle reconciles them. How the tile sits in LDS is entirely your choice. The naive layout gives correct results too, just slowly.
+
 The kernel is a plain 128×128×64 block tile: 8 waves, each computing a 64×32 output piece with 8 WMMAs per 16-deep k-step, and no double buffering or other tricks.
 The three variants differ *only* in `slot`:
 
@@ -237,6 +239,8 @@ all without spending any LDS on padding.
 The XOR is the cheapest function that's a permutation along both rows and columns at the same time.
 The granularity (4-byte words, 16-byte chunks) is set by the vector width of the loads, and the period (`% 8`, `% 32`) by how many of those chunks it takes to cover all the banks.
 When you see `Swizzle<3, 3, 3>` in CuTe, that's this exact swizzle[^cute].
+
+On RDNA3 (and on NVIDIA up through Ampere's `mma`) the swizzle is a choice you make, because the matrix instruction only sees registers. Newer NVIDIA tensor cores change that. Ampere already added `ldmatrix`, which loads conflict-free 16-byte rows from shared memory and redistributes them into the awkward fragment layout, an instruction that exists because that layout is awkward to load. Hopper's `wgmma` (and Blackwell's `tcgen05`) go further and read A and B straight from shared memory, so the hardware dictates the shared-memory layout. It accepts a few canonical layouts: no swizzle, or 32-, 64- or 128-byte swizzles, and TMA, Hopper's bulk copy engine, writes tiles in those same patterns. The no-swizzle mode is legal but runs into the bank conflicts above, so in practice everyone uses the 128-byte swizzle, which is the same XOR on 16-byte chunks derived here. On those chips the swizzle went from a trick you apply to a layout the hardware expects.
 
 The word comes from graphics, where swizzling means rearranging components (`v.zyxw`) or tiling texture memory so that 2D-neighboring texels are neighbors in memory.
 Same spirit: the data is all there, just shuffled into the order the hardware wants.
