@@ -857,6 +857,9 @@ The `P - R` ordering minimizes it, by an exchange argument: swapping two adjacen
 - **Only trees.** On DAGs (a result used by several ops, as with residual connections) minimizing peak memory is NP-hard, and ML compilers fall back to heuristics or ILP.
 - **In-place ops** don't need room for a separate result, and outputs that alias inputs change the accounting.
 
+**In the wild**:
+- The original paper: Joseph W. H. Liu, ["On the storage requirement in the out-of-core multifrontal method for sparse factorization"](https://doi.org/10.1145/7921.11325), *ACM Transactions on Mathematical Software* 12(3), 1986. The ordering comes from sparse direct solvers, decades before ML compilers.
+
 # 9. Sharding propagation {#sharding}
 
 **Tells**: "the user annotated a few tensors; shard the rest", "GSPMD", "auto-sharding", "layout propagation".
