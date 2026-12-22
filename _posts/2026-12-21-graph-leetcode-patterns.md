@@ -248,7 +248,7 @@ bool has_cycle(const std::vector<std::vector<int>>& g) {
 ```
 
 Can you do this with an explicit stack, like `count_components`?
-Not naively. 
+Not naively.
 The flood-fill stack pops a vertex and pushes all of its neighbors at once, so there's no moment when you know a vertex's entire subtree is finished (and that's exactly when it needs to turn black).
 The fix is to push each vertex together with an iterator over its neighbors, advance one neighbor at a time, and only blacken and pop the vertex when its iterator is exhausted (this is just simulating the recursive call stack, the gray vertices are exactly the ones currently on the stack):
 
@@ -769,8 +769,8 @@ After round `i`, `dist[v]` is at most the cost of the cheapest path to `v` using
 
 ```python
 def bellman_ford(
-        n: int, 
-        edges: Sequence[Sequence[int]], 
+        n: int,
+        edges: Sequence[Sequence[int]],
         src: int,
         max_edges: int | None = None
 ) -> list[float]:  # edges = [(u, v, w), ...]
@@ -839,7 +839,7 @@ Dijkstra's heap only ever contains distances `d` and `d + 1` (where `d` is the c
 ```python
 # neighbors(u) yields (v, w) with w in {0, 1}
 def zero_one_bfs(
-    src: T, 
+    src: T,
     neighbors: Callable[[T], Iterable[tuple[T, int]]]
 ) -> dict[T, int]:
     dist = {src: 0}
@@ -934,7 +934,7 @@ It's literally Kahn's algorithm ([pattern 3](#topological-sort)) with one extra 
 
 ```python
 def heaviest_path(
-        n: int, 
+        n: int,
         edges: Iterable[Sequence[int]],
         weight: Sequence[int]
 ) -> int | None:  # weight[v] = cost of vertex v
@@ -1375,7 +1375,7 @@ std::vector<std::vector<int>> bridges(
 ```python
 # directed; add both directions for undirected
 def floyd_warshall(
-        n: int, 
+        n: int,
         edges: Iterable[Sequence[int]]
 ) -> list[list[float]]:
     INF = float("inf")
@@ -1480,16 +1480,16 @@ Recurse into both subtrees: if `p` and `q` show up on different sides, the curre
 ```python
 class TreeNode:  # as defined by LeetCode
     def __init__(
-            self, 
-            val: int = 0, 
+            self,
+            val: int = 0,
             left: "TreeNode | None" = None,
             right: "TreeNode | None" = None
     ) -> None:
         self.val, self.left, self.right = val, left, right
 
 def lowest_common_ancestor(
-        root: TreeNode | None, 
-        p: TreeNode, 
+        root: TreeNode | None,
+        p: TreeNode,
         q: TreeNode
 ) -> TreeNode | None:
     if root is None or root is p or root is q:
@@ -1521,9 +1521,9 @@ When you're done they're both just below the LCA:
 ```python
 class LCA:
     def __init__(
-            self, 
-            n: int, 
-            edges: Sequence[Sequence[int]], 
+            self,
+            n: int,
+            edges: Sequence[Sequence[int]],
             root: int = 0
     ) -> None:
         g = build_graph(edges)
