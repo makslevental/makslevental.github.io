@@ -160,7 +160,7 @@ That's why the inference tricks are mostly ways to reuse bytes:
 
 - Matmul inputs in BF16 (same exponent range as FP32, fewer mantissa bits), **accumulation in FP32**.
 - Master weights and optimizer state in FP32, because an update like $$w \leftarrow w - \eta \cdot \Delta$$ with $$\eta \cdot \Delta \ll w$$ just disappears in BF16.
-- Increasingly, FP8 matmuls: E4M3 (more precision) for weights and activations, E5M2 (more range) for gradients in some recipes, with scaling factors to keep values in range. DeepSeek-V3 was trained with FP8 matmuls using fine-grained block-wise scaling and periodic promotion to FP32 accumulation.
+- Increasingly, FP8 matmuls: E4M3 (more precision) for weights and activations, E5M2 (more range) for gradients in some recipes, with scaling factors to keep values in range. DeepSeek-V3 went further and used E4M3 for *every* tensor, which works because of fine-grained scaling (one scale per 1×128 tile of activations and per 128×128 block of weights) and because partial sums are promoted to FP32 every 128 elements of the reduction (the H800's FP8 tensor-core accumulation keeps only about 14 bits).
 
 So a training accelerator needs fast BF16 and FP8 matrix math with high-precision accumulators, hardware support for the scaling factors, and enough FP32 vector throughput for the optimizer and normalization layers.
 
@@ -228,7 +228,7 @@ Putting it together:
 | RAS / SDC detection | **Critical** | Important |
 | Perf/W, perf/$ | Important | **Critical** |
 
-You can see the split in public product lines. Google has had training- and inference-oriented TPUs (v5p vs v5e, and Ironwood/TPU v7 launched as "the first TPU for the age of inference"). AWS has Trainium and Inferentia. Meta's MTIA started on inference workloads. Some inference-focused startups have dropped HBM entirely: Groq's LPU keeps weights in on-chip SRAM spread over many chips, and Cerebras keeps them in the tens of GB of SRAM on a wafer-scale die. Both trade capacity per chip for orders of magnitude more bandwidth per byte stored, which is exactly the tradeoff decode wants.
+You can see the split in public product lines. Google has had training- and inference-oriented TPUs (v5p vs v5e, and Ironwood, the seventh generation, launched as "the first Google TPU for the age of inference"). AWS has Trainium and Inferentia. Meta's MTIA started on inference workloads. Some inference-focused startups have dropped HBM entirely: Groq's LPU keeps weights in on-chip SRAM spread over many chips, and Cerebras keeps them in the tens of GB of SRAM on a wafer-scale die. Both trade capacity per chip for orders of magnitude more bandwidth per byte stored, which is exactly the tradeoff decode wants.
 
 ## Why the line is blurring
 
