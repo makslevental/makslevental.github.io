@@ -28,9 +28,15 @@ Here are some helpers for building the graph and getting grid neighbors:
 ```python
 import heapq
 from collections import defaultdict, deque
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
+from typing import TypeVar
 
-def build_graph(edges, directed=False):
-    g = defaultdict(list)
+T = TypeVar("T", bound=Hashable)  # a vertex: an int, a (row, col) tuple, a string, ...
+AdjList = Sequence[Sequence[int]] | Mapping[int, Sequence[int]]  # g[u] = u's neighbors
+Cell = tuple[int, int]
+
+def build_graph(edges: Iterable[Sequence[T]], directed: bool = False) -> defaultdict[T, list[T]]:
+    g: defaultdict[T, list[T]] = defaultdict(list)
     for u, v in edges:
         g[u].append(v)
         if not directed:
@@ -39,7 +45,7 @@ def build_graph(edges, directed=False):
 
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
-def grid_neighbors(grid, r, c):
+def grid_neighbors(grid: Sequence[Sequence[object]], r: int, c: int) -> Iterator[Cell]:
     for dr, dc in DIRS:
         nr, nc = r + dr, c + dc
         if 0 <= nr < len(grid) and 0 <= nc < len(grid[0]):
@@ -62,8 +68,10 @@ def grid_neighbors(grid, r, c):
 #include <utility>
 #include <vector>
 
-std::vector<std::vector<int>> build_graph(int n, const std::vector<std::vector<int>>& edges,
-                                          bool directed = false) {
+std::vector<std::vector<int>> build_graph(
+    int n, const std::vector<std::vector<int>>& edges,
+    bool directed = false
+) {
     std::vector<std::vector<int>> g(n);
     for (auto& e : edges) {
         g[e[0]].push_back(e[1]);
@@ -84,7 +92,7 @@ void for_each_neighbor(const Grid& grid, int r, int c, F&& f) {
 }
 ```
 
-Note that grid cells are just `(r, c)` tuples, which are hashable, so they go straight into sets and dicts.
+Note that grid cells are just `(r, c)` tuples, which are hashable, so they can go straight into sets and dicts.
 
 # 1. BFS {#bfs}
 
@@ -93,9 +101,9 @@ Note that grid cells are just `(r, c)` tuples, which are hashable, so they go st
 BFS explores vertices in order of their distance from the source(s), so the first time you reach a vertex you've reached it by a shortest path.
 
 ```python
-def bfs(sources, neighbors):
+def bfs(sources: Iterable[T], neighbors: Callable[[T], Iterable[T]]) -> dict[T, int]:
     dist = {s: 0 for s in sources}
-    q = deque(sources)
+    q = deque(dist)
     while q:
         u = q.popleft()
         for v in neighbors(u):
@@ -106,7 +114,10 @@ def bfs(sources, neighbors):
 ```
 
 ```cpp
-std::vector<int> bfs(const std::vector<std::vector<int>>& g, const std::vector<int>& sources) {
+std::vector<int> bfs(
+    const std::vector<std::vector<int>>& g,
+    const std::vector<int>& sources
+) {
     std::vector<int> dist(g.size(), -1);  // -1 = not visited
     std::queue<int> q;
     for (int s : sources) {
@@ -127,7 +138,7 @@ std::vector<int> bfs(const std::vector<std::vector<int>>& g, const std::vector<i
 }
 ```
 
-Notice that `sources` is a list: **multi-source BFS** is the same algorithm, you just seed the queue with every source at distance 0.
+Notice that `sources` is a list. That means **multi-source BFS** is the same algorithm, you just seed the queue with every source at distance 0.
 
 **Gotchas**:
 - **Mark visited when you enqueue, not when you dequeue.** If you mark on dequeue, the same vertex can be enqueued many times (once per neighbor that discovers it) and your "linear" BFS goes quadratic on grids. Here `dist` doubles as the visited set.
@@ -149,8 +160,9 @@ When you don't need shortest paths, the order you explore in doesn't matter, and
 The canonical impl is "loop over all vertices; if not yet visited, start a new component and flood it":
 
 ```python
-def count_components(nodes, neighbors):
-    seen, count = set(), 0
+def count_components(nodes: Iterable[T], neighbors: Callable[[T], Iterable[T]]) -> int:
+    seen: set[T] = set()
+    count = 0
     for s in nodes:
         if s in seen:
             continue
@@ -196,10 +208,10 @@ A back edge to a gray vertex is a cycle:
 ```python
 WHITE, GRAY, BLACK = 0, 1, 2
 
-def has_cycle(n, g):
+def has_cycle(n: int, g: AdjList) -> bool:
     color = [WHITE] * n
 
-    def dfs(u):
+    def dfs(u: int) -> bool:
         color[u] = GRAY
         for v in g[u]:
             if color[v] == GRAY:
@@ -241,13 +253,13 @@ The flood-fill stack pops a vertex and pushes all of its neighbors at once, so t
 The fix is to push each vertex together with an iterator over its neighbors, advance one neighbor at a time, and only blacken and pop the vertex when its iterator is exhausted (this is just simulating the recursive call stack, the gray vertices are exactly the ones currently on the stack):
 
 ```python
-def has_cycle(n, g):
+def has_cycle(n: int, g: AdjList) -> bool:
     color = [WHITE] * n
     for s in range(n):
         if color[s] != WHITE:
             continue
         color[s] = GRAY
-        stack = [(s, iter(g[s]))]
+        stack: list[tuple[int, Iterator[int]]] = [(s, iter(g[s]))]
         while stack:
             u, it = stack[-1]
             v = next(it, None)
@@ -308,16 +320,17 @@ bool has_cycle(const std::vector<std::vector<int>>& g) {
 **Tells**: "prerequisites", "dependencies", "order of tasks/courses", "can all be finished", "build order" - a **directed** graph where edges mean "must come before".
 
 A topological order exists iff the graph is a DAG (no cycles).
-Kahn's algorithm is the version I'd reach for: repeatedly pull out vertices with no remaining incoming edges.
+Kahn's algorithm is the version I'd reach for, where the basic idea is repeatedly pull out vertices with no remaining incoming edges.
 
 ```python
-def topo_sort(n, edges):
-    g, indeg = defaultdict(list), [0] * n
+def topo_sort(n: int, edges: Iterable[Sequence[int]]) -> list[int] | None:
+    g: defaultdict[int, list[int]] = defaultdict(list)
+    indeg = [0] * n
     for u, v in edges:
         g[u].append(v)
         indeg[v] += 1
     q = deque(u for u in range(n) if indeg[u] == 0)
-    order = []
+    order: list[int] = []
     while q:
         u = q.popleft()
         order.append(u)
@@ -329,7 +342,10 @@ def topo_sort(n, edges):
 ```
 
 ```cpp
-std::optional<std::vector<int>> topo_sort(int n, const std::vector<std::vector<int>>& edges) {
+std::optional<std::vector<int>> topo_sort(
+    int n, 
+    const std::vector<std::vector<int>>& edges
+) {
     std::vector<std::vector<int>> g(n);
     std::vector<int> indeg(n);
     for (auto& e : edges) {
@@ -347,13 +363,14 @@ std::optional<std::vector<int>> topo_sort(int n, const std::vector<std::vector<i
         for (int v : g[u])
             if (--indeg[v] == 0) q.push(v);
     }
-    if ((int)order.size() != n) return std::nullopt;  // cycle
+    if ((int)order.size() != n) 
+        return std::nullopt;  // cycle
     return order;
 }
 ```
 
 The nice thing about Kahn's over the DFS-post-order version is that cycle detection is free (if you didn't emit all `n` vertices, the rest are stuck on a cycle), and it's iterative.
-Also, if you process the queue level-by-level, the number of levels is the minimum number of "rounds" needed when independent tasks can run in parallel - that's [1136. Parallel Courses](https://leetcode.com/problems/parallel-courses/).
+Also, if you process the queue level-by-level, the number of levels is the minimum number of "rounds" needed when independent tasks can run in parallel.
 
 **Gotchas**:
 - **Edge direction.** In Course Schedule, `prerequisites[i] = [a, b]` means "take `b` before `a`", i.e., the edge is `b -> a`. Getting this backwards gives you the reversed order, which still passes the "is it possible" version ([207](https://leetcode.com/problems/course-schedule/)) and then fails [210](https://leetcode.com/problems/course-schedule-ii/).
@@ -375,17 +392,17 @@ DFS can count components once, but union-find answers "are `a` and `b` connected
 
 ```python
 class DSU:
-    def __init__(self, n):
+    def __init__(self, n: int) -> None:
         self.parent = list(range(n))
         self.size = [1] * n
 
-    def find(self, x):
+    def find(self, x: int) -> int:
         while self.parent[x] != x:
             self.parent[x] = self.parent[self.parent[x]]  # path halving
             x = self.parent[x]
         return x
 
-    def union(self, a, b):
+    def union(self, a: int, b: int) -> bool:
         ra, rb = self.find(a), self.find(b)
         if ra == rb:
             return False  # already connected
@@ -400,7 +417,9 @@ class DSU:
 struct DSU {
     std::vector<int> parent, size;
 
-    DSU(int n) : parent(n), size(n, 1) { std::iota(parent.begin(), parent.end(), 0); }
+    DSU(int n) : parent(n), size(n, 1) { 
+        std::iota(parent.begin(), parent.end(), 0); 
+    }
 
     int find(int x) {
         while (parent[x] != x) {
@@ -412,8 +431,10 @@ struct DSU {
 
     bool unite(int a, int b) {  // `union` is a keyword in C++
         a = find(a), b = find(b);
-        if (a == b) return false;  // already connected
-        if (size[a] < size[b]) std::swap(a, b);
+        if (a == b) 
+            return false;  // already connected
+        if (size[a] < size[b]) 
+            std::swap(a, b);
         parent[b] = a;
         size[a] += size[b];
         return true;
@@ -449,9 +470,10 @@ Dijkstra is BFS where the queue is a priority queue keyed on distance-so-far.
 Python's `heapq` has no decrease-key, so the standard move is "lazy deletion": push duplicates and skip the stale ones when they pop.
 
 ```python
-def dijkstra(g, src):  # g[u] = [(v, w), ...]
-    dist = {src: 0}
-    pq = [(0, src)]
+# g[u] = [(v, w), ...]
+def dijkstra(g: Mapping[int, Iterable[tuple[int, float]]], src: int) -> dict[int, float]:
+    dist: dict[int, float] = {src: 0}
+    pq: list[tuple[float, int]] = [(0, src)]
     while pq:
         d, u = heapq.heappop(pq)
         if d > dist[u]:
@@ -466,7 +488,10 @@ def dijkstra(g, src):  # g[u] = [(v, w), ...]
 
 ```cpp
 // g[u] = {(v, w), ...}
-std::vector<long long> dijkstra(const std::vector<std::vector<std::pair<int, int>>>& g, int src) {
+std::vector<long long> dijkstra(
+    const std::vector<std::vector<std::pair<int, int>>>& g, 
+    int src
+) {
     std::vector<long long> dist(g.size(), LLONG_MAX);
     using Item = std::pair<long long, int>;                           // (distance, vertex)
     std::priority_queue<Item, std::vector<Item>, std::greater<>> pq;  // min-heap
@@ -496,7 +521,7 @@ The interesting variants change what "path cost" means:
 
 **Gotchas**:
 - **Negative weights break Dijkstra.** Use Bellman-Ford ([pattern 9](#bellman-ford)).
-- The `if d > dist[u]: continue` line is not optional for performance - without it you re-relax every stale entry.
+- The `if d > dist[u]: continue` line is not optional for performance! Without it you re-relax every stale entry.
 - If you can stop at a specific target, return as soon as you *pop* it (not when you push it).
 - **Extra state works here too.** Just like [pattern 6](#state-space-bfs), the "vertex" can be `(node, fuel_left)` or `(node, discounts_used)`; the heap holds `(cost, *state)` and `dist` is keyed on the full state.
 - **Counting shortest paths** ([1976. Number of Ways to Arrive at Destination](https://leetcode.com/problems/number-of-ways-to-arrive-at-destination/)): keep a `ways` array next to `dist`. On a strict improvement, `ways[v] = ways[u]`; on a tie, `ways[v] += ways[u]`. This is correct because with positive weights, by the time `u` is popped, every vertex that can precede it on a shortest path has already been popped, so `ways[u]` is final:
@@ -534,7 +559,7 @@ But if you can describe the problem as "here's a state, here are the legal moves
 The only new thing is that you generate neighbors on the fly instead of looking them up:
 
 ```python
-def shortest(start, target, neighbors):
+def shortest(start: T, target: T, neighbors: Callable[[T], Iterable[T]]) -> int:
     if start == target:
         return 0
     seen, q = {start}, deque([(start, 0)])
@@ -551,7 +576,11 @@ def shortest(start, target, neighbors):
 
 ```cpp
 template <class State, class Neighbors>  // neighbors(u) returns a vector<State>
-int shortest(const State& start, const State& target, Neighbors&& neighbors) {
+int shortest(
+    const State& start, 
+    const State& target, 
+    Neighbors&& neighbors
+) {
     if (start == target) return 0;
     std::unordered_set<State> seen = {start};
     std::queue<std::pair<State, int>> q;
@@ -560,8 +589,10 @@ int shortest(const State& start, const State& target, Neighbors&& neighbors) {
         auto [u, d] = q.front();
         q.pop();
         for (const State& v : neighbors(u)) {
-            if (v == target) return d + 1;
-            if (seen.insert(v).second) q.push({v, d + 1});
+            if (v == target) 
+                return d + 1;
+            if (seen.insert(v).second) 
+                q.push({v, d + 1});
         }
     }
     return -1;
@@ -592,7 +623,7 @@ A graph is bipartite iff you can 2-color it, iff it has no odd cycle.
 To check, BFS (or DFS) and color each newly discovered vertex the opposite of its parent; if you ever see an edge between same-colored vertices, it's not bipartite.
 
 ```python
-def is_bipartite(n, g):
+def is_bipartite(n: int, g: AdjList) -> bool:
     color = [-1] * n
     for s in range(n):
         if color[s] != -1:
@@ -653,7 +684,7 @@ Note the difference from shortest paths: Dijkstra minimizes the cost from one so
 **Kruskal's** algorithm is a two-liner once you have union-find from pattern 4: sort edges by weight, take each edge that doesn't create a cycle.
 
 ```python
-def kruskal(n, edges):  # edges = [(w, u, v), ...]
+def kruskal(n: int, edges: Iterable[tuple[int, int, int]]) -> int:  # edges = [(w, u, v), ...]
     dsu, total, used = DSU(n), 0, 0
     for w, u, v in sorted(edges):
         if dsu.union(u, v):
@@ -684,10 +715,10 @@ long long kruskal(int n, std::vector<std::array<int, 3>> edges) {  // edges = {{
 For **dense** graphs - like [1584](https://leetcode.com/problems/min-cost-to-connect-all-points/), where every pair of points is an edge - the heap-free $$O(V^2)$$ version beats Kruskal's $$O(E \log E) = O(V^2 \log V)$$ and doesn't require materializing all $$V^2$$ edges:
 
 ```python
-def prim_dense(n, cost):  # cost(i, j) -> weight
+def prim_dense(n: int, cost: Callable[[int, int], float]) -> float:  # cost(i, j) -> weight
     in_tree = [False] * n
     best = [float("inf")] * n
-    best[0], total = 0, 0
+    best[0], total = 0, 0.0
     for _ in range(n):
         u = min((i for i in range(n) if not in_tree[i]), key=best.__getitem__)
         in_tree[u] = True
@@ -708,11 +739,13 @@ long long prim_dense(int n, Cost&& cost) {
     for (int iter = 0; iter < n; iter++) {
         int u = -1;
         for (int i = 0; i < n; i++)
-            if (!in_tree[i] && (u == -1 || best[i] < best[u])) u = i;
+            if (!in_tree[i] && (u == -1 || best[i] < best[u])) 
+                u = i;
         in_tree[u] = true;
         total += best[u];
         for (int v = 0; v < n; v++)
-            if (!in_tree[v]) best[v] = std::min(best[v], (long long)cost(u, v));
+            if (!in_tree[v]) 
+                best[v] = std::min(best[v], (long long)cost(u, v));
     }
     return total;
 }
@@ -735,7 +768,12 @@ Bellman-Ford relaxes *every* edge, `n - 1` times.
 After round `i`, `dist[v]` is at most the cost of the cheapest path to `v` using at most `i` edges - and that "at most `i` edges" property is exactly why it's the right tool for hop-limited problems, where Dijkstra is awkward.
 
 ```python
-def bellman_ford(n, edges, src, max_edges=None):  # edges = [(u, v, w), ...]
+def bellman_ford(
+        n: int, 
+        edges: Sequence[Sequence[int]], 
+        src: int,
+        max_edges: int | None = None
+) -> list[float]:  # edges = [(u, v, w), ...]
     INF = float("inf")
     dist = [INF] * n
     dist[src] = 0
@@ -753,8 +791,12 @@ def bellman_ford(n, edges, src, max_edges=None):  # edges = [(u, v, w), ...]
 
 ```cpp
 // edges = {{u, v, w}, ...}
-std::vector<long long> bellman_ford(int n, const std::vector<std::vector<int>>& edges, int src,
-                                    int max_edges = -1) {
+std::vector<long long> bellman_ford(
+    int n, 
+    const std::vector<std::vector<int>>& edges, 
+    int src,
+    int max_edges = -1
+) {
     const long long INF = LLONG_MAX;
     std::vector<long long> dist(n, INF);
     dist[src] = 0;
@@ -769,7 +811,8 @@ std::vector<long long> bellman_ford(int n, const std::vector<std::vector<int>>& 
                 changed = true;
             }
         }
-        if (!changed) break;
+        if (!changed) 
+            break;
     }
     return dist;
 }
@@ -791,10 +834,14 @@ std::vector<long long> bellman_ford(int n, const std::vector<std::vector<int>>& 
 **Tells**: shortest path where every edge costs **either 0 or 1** - "minimum number of cells to modify/obstacles to remove/direction changes", where moving is free but some moves cost one.
 
 You could run Dijkstra, but there's a neat trick that gets back to linear time.
-Dijkstra's heap only ever contains distances `d` and `d + 1` (where `d` is the current minimum), so a heap is overkill: a deque suffices, as long as 0-cost edges go to the *front* (same distance as `u`) and 1-cost edges go to the *back*:
+Dijkstra's heap only ever contains distances `d` and `d + 1` (where `d` is the current minimum), so a heap is overkill, but a deque suffices, as long as 0-cost edges go to the *front* (same distance as `u`) and 1-cost edges go to the *back*:
 
 ```python
-def zero_one_bfs(src, neighbors):  # neighbors(u) yields (v, w) with w in {0, 1}
+# neighbors(u) yields (v, w) with w in {0, 1}
+def zero_one_bfs(
+    src: T, 
+    neighbors: Callable[[T], Iterable[tuple[T, int]]]
+) -> dict[T, int]:
     dist = {src: 0}
     dq = deque([src])
     while dq:
@@ -812,7 +859,10 @@ def zero_one_bfs(src, neighbors):  # neighbors(u) yields (v, w) with w in {0, 1}
 
 ```cpp
 // g[u] = {(v, w), ...}, w in {0, 1}
-std::vector<int> zero_one_bfs(const std::vector<std::vector<std::pair<int, int>>>& g, int src) {
+std::vector<int> zero_one_bfs(
+    const std::vector<std::vector<std::pair<int, int>>>& g, 
+    int src
+) {
     std::vector<int> dist(g.size(), INT_MAX);
     std::deque<int> dq;
     dist[src] = 0;
@@ -835,11 +885,11 @@ std::vector<int> zero_one_bfs(const std::vector<std::vector<std::pair<int, int>>
 [1368](https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid/) is the canonical example: following the arrow in a cell costs 0, moving in any of the other three directions costs 1 (you "changed the sign"):
 
 ```python
-def min_cost(grid):
+def min_cost(grid: list[list[int]]) -> int:
     m, n = len(grid), len(grid[0])
     arrows = {1: (0, 1), 2: (0, -1), 3: (1, 0), 4: (-1, 0)}
 
-    def neighbors(u):
+    def neighbors(u: Cell) -> Iterator[tuple[Cell, int]]:
         r, c = u
         for sign, (dr, dc) in arrows.items():
             nr, nc = r + dr, c + dc
@@ -883,12 +933,17 @@ Longest path is NP-hard in general graphs, but on a DAG it's easy: process verti
 It's literally Kahn's algorithm ([pattern 3](#topological-sort)) with one extra line:
 
 ```python
-def heaviest_path(n, edges, weight):  # weight[v] = cost of vertex v
-    g, indeg = defaultdict(list), [0] * n
+def heaviest_path(
+        n: int, 
+        edges: Iterable[Sequence[int]],
+        weight: Sequence[int]
+) -> int | None:  # weight[v] = cost of vertex v
+    g: defaultdict[int, list[int]] = defaultdict(list)
+    indeg = [0] * n
     for u, v in edges:
         g[u].append(v)
         indeg[v] += 1
-    best = weight[:]  # best[v] = heaviest path ending at v
+    best = list(weight)  # best[v] = heaviest path ending at v
     q = deque(u for u in range(n) if indeg[u] == 0)
     seen = 0
     while q:
@@ -903,8 +958,11 @@ def heaviest_path(n, edges, weight):  # weight[v] = cost of vertex v
 ```
 
 ```cpp
-std::optional<long long> heaviest_path(int n, const std::vector<std::vector<int>>& edges,
-                                       const std::vector<int>& weight) {
+std::optional<long long> heaviest_path(
+    int n, 
+    const std::vector<std::vector<int>>& edges,
+    const std::vector<int>& weight
+) {
     std::vector<std::vector<int>> g(n);
     std::vector<int> indeg(n);
     for (auto& e : edges) {
@@ -915,7 +973,8 @@ std::optional<long long> heaviest_path(int n, const std::vector<std::vector<int>
     std::vector<long long> best(weight.begin(), weight.end());
     std::queue<int> q;
     for (int u = 0; u < n; u++)
-        if (indeg[u] == 0) q.push(u);
+        if (indeg[u] == 0) 
+            q.push(u);
     int seen = 0;
     while (!q.empty()) {
         int u = q.front();
@@ -923,10 +982,12 @@ std::optional<long long> heaviest_path(int n, const std::vector<std::vector<int>
         seen++;
         for (int v : g[u]) {
             best[v] = std::max(best[v], best[u] + weight[v]);  // <- the DP
-            if (--indeg[v] == 0) q.push(v);
+            if (--indeg[v] == 0) 
+                q.push(v);
         }
     }
-    if (seen != n) return std::nullopt;  // cycle
+    if (seen != n) 
+        return std::nullopt;  // cycle
     return *std::max_element(best.begin(), best.end());
 }
 ```
@@ -939,11 +1000,11 @@ In [329. Longest Increasing Path in a Matrix](https://leetcode.com/problems/long
 ```python
 from functools import cache
 
-def longest_increasing_path(matrix):
+def longest_increasing_path(matrix: list[list[int]]) -> int:
     m, n = len(matrix), len(matrix[0])
 
     @cache
-    def longest_from(r, c):
+    def longest_from(r: int, c: int) -> int:
         best = 1
         for dr, dc in DIRS:
             nr, nc = r + dr, c + dc
@@ -972,7 +1033,8 @@ int longest_increasing_path(const std::vector<std::vector<int>>& matrix) {
 
     int ans = 0;
     for (int r = 0; r < m; r++)
-        for (int c = 0; c < n; c++) ans = std::max(ans, longest_from(longest_from, r, c));
+        for (int c = 0; c < n; c++) 
+            ans = std::max(ans, longest_from(longest_from, r, c));
     return ans;
 }
 ```
@@ -997,7 +1059,7 @@ That means you never need a general DFS: from any start, just follow the pointer
 To find all cycles in $$O(n)$$, walk from each unvisited vertex, stamping every vertex with "who started this walk" and "at which step":
 
 ```python
-def cycle_lengths(nxt):  # nxt[u] = u's only successor, or -1
+def cycle_lengths(nxt: Sequence[int]) -> list[int]:  # nxt[u] = u's only successor, or -1
     n = len(nxt)
     owner, step = [-1] * n, [0] * n
     lengths = []
@@ -1035,7 +1097,7 @@ The other famous member of this family is **Floyd's tortoise and hare**, which f
 In [287. Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/), treat `i -> nums[i]` as a functional graph: the duplicate value is the vertex with two incoming edges, i.e., the entrance to the cycle:
 
 ```python
-def find_duplicate(nums):
+def find_duplicate(nums: Sequence[int]) -> int:
     slow = fast = 0
     while True:
         slow, fast = nums[slow], nums[nums[fast]]
@@ -1083,9 +1145,9 @@ A tree is a graph with no cycles, which means exactly one path between any two v
 **Diameter** (longest path): BFS from any vertex; the farthest vertex `a` is guaranteed to be an endpoint of some longest path; BFS again from `a`, and the farthest distance is the diameter.
 
 ```python
-def tree_diameter(g, start=0):
+def tree_diameter(g: AdjList, start: int = 0) -> int:
     dist = bfs([start], lambda u: g[u])  # pattern 1's bfs
-    a = max(dist, key=dist.get)
+    a = max(dist, key=dist.__getitem__)
     dist = bfs([a], lambda u: g[u])
     return max(dist.values())
 ```
@@ -1103,7 +1165,7 @@ int tree_diameter(const std::vector<std::vector<int>>& g, int start = 0) {
 Those are the middle of the diameter.
 
 ```python
-def tree_centers(n, edges):
+def tree_centers(n: int, edges: Sequence[Sequence[int]]) -> list[int]:
     if n <= 2:
         return list(range(n))
     g = build_graph(edges)
@@ -1123,7 +1185,10 @@ def tree_centers(n, edges):
 ```
 
 ```cpp
-std::vector<int> tree_centers(int n, const std::vector<std::vector<int>>& edges) {
+std::vector<int> tree_centers(
+    int n, 
+    const std::vector<std::vector<int>>& edges
+) {
     if (n <= 2) {
         std::vector<int> all(n);
         std::iota(all.begin(), all.end(), 0);
@@ -1133,7 +1198,8 @@ std::vector<int> tree_centers(int n, const std::vector<std::vector<int>>& edges)
     std::vector<int> deg(n), leaves;
     for (int u = 0; u < n; u++) {
         deg[u] = g[u].size();
-        if (deg[u] == 1) leaves.push_back(u);
+        if (deg[u] == 1) 
+            leaves.push_back(u);
     }
     int remaining = n;
     while (remaining > 2) {
@@ -1141,7 +1207,8 @@ std::vector<int> tree_centers(int n, const std::vector<std::vector<int>>& edges)
         std::vector<int> next_leaves;
         for (int u : leaves)
             for (int v : g[u])
-                if (--deg[v] == 1) next_leaves.push_back(v);
+                if (--deg[v] == 1) 
+                    next_leaves.push_back(v);
         leaves = std::move(next_leaves);
     }
     return leaves;
@@ -1153,7 +1220,7 @@ Do it in two passes: first root the tree at 0 and compute subtree aggregates bot
 For [834. Sum of Distances in Tree](https://leetcode.com/problems/sum-of-distances-in-tree/): moving the root from `p` to its child `u` brings the `size[u]` vertices in `u`'s subtree one step closer and pushes the other `n - size[u]` one step farther, so `ans[u] = ans[p] - size[u] + (n - size[u])`:
 
 ```python
-def sum_of_distances(n, edges):
+def sum_of_distances(n: int, edges: Sequence[Sequence[int]]) -> list[int]:
     g = build_graph(edges)
     parent, order = [-1] * n, []
     seen, stack = {0}, [0]
@@ -1236,10 +1303,11 @@ Do a DFS, recording each vertex's discovery time `disc[u]` and `low[u]`, the ear
 An edge `u - v` (with `v` a child of `u`) is a bridge iff `low[v] > disc[u]`: nothing in `v`'s subtree can get back above `u` without that edge.
 
 ```python
-def bridges(n, g):
-    disc, low, out, t = [-1] * n, [0] * n, [], 0
+def bridges(n: int, g: AdjList) -> list[list[int]]:
+    disc, low, t = [-1] * n, [0] * n, 0
+    out: list[list[int]] = []
 
-    def dfs(u, parent):
+    def dfs(u: int, parent: int) -> None:
         nonlocal t
         disc[u] = low[u] = t
         t += 1
@@ -1261,7 +1329,9 @@ def bridges(n, g):
 ```
 
 ```cpp
-std::vector<std::vector<int>> bridges(const std::vector<std::vector<int>>& g) {
+std::vector<std::vector<int>> bridges(
+    const std::vector<std::vector<int>>& g
+) {
     int n = g.size(), t = 0;
     std::vector<int> disc(n, -1), low(n, 0);
     std::vector<std::vector<int>> out;
@@ -1269,11 +1339,13 @@ std::vector<std::vector<int>> bridges(const std::vector<std::vector<int>>& g) {
     auto dfs = [&](auto&& self, int u, int parent) -> void {
         disc[u] = low[u] = t++;
         for (int v : g[u]) {
-            if (v == parent) continue;
+            if (v == parent) 
+                continue;
             if (disc[v] == -1) {
                 self(self, v, u);
                 low[u] = std::min(low[u], low[v]);
-                if (low[v] > disc[u]) out.push_back({u, v});
+                if (low[v] > disc[u]) 
+                    out.push_back({u, v});
             } else {
                 low[u] = std::min(low[u], disc[v]);
             }
@@ -1281,7 +1353,8 @@ std::vector<std::vector<int>> bridges(const std::vector<std::vector<int>>& g) {
     };
 
     for (int u = 0; u < n; u++)
-        if (disc[u] == -1) dfs(dfs, u, -1);
+        if (disc[u] == -1) 
+            dfs(dfs, u, -1);
     return out;
 }
 ```
@@ -1300,7 +1373,11 @@ std::vector<std::vector<int>> bridges(const std::vector<std::vector<int>>& g) {
 **Tells**: you need distances between **all pairs**, and `n` is small (≤ a few hundred).
 
 ```python
-def floyd_warshall(n, edges):  # directed; add both directions for undirected
+# directed; add both directions for undirected
+def floyd_warshall(
+        n: int, 
+        edges: Iterable[Sequence[int]]
+) -> list[list[float]]:
     INF = float("inf")
     d = [[INF] * n for _ in range(n)]
     for i in range(n):
@@ -1317,8 +1394,10 @@ def floyd_warshall(n, edges):  # directed; add both directions for undirected
 
 ```cpp
 // directed; add both directions for undirected
-std::vector<std::vector<long long>> floyd_warshall(int n,
-                                                   const std::vector<std::vector<int>>& edges) {
+std::vector<std::vector<long long>> floyd_warshall(
+    int n,
+    const std::vector<std::vector<int>>& edges
+) {
     const long long INF = LLONG_MAX / 2;  // halved so that INF + INF doesn't overflow
     std::vector<std::vector<long long>> d(n, std::vector<long long>(n, INF));
     for (int i = 0; i < n; i++) d[i][i] = 0;
@@ -1350,7 +1429,8 @@ In a directed graph one exists iff at most one vertex has `out - in = 1` (the st
 Hierholzer's algorithm: walk edges greedily, deleting them as you go; when you get stuck, back up and emit the vertex.
 
 ```python
-def euler_path(g, start):  # g[u] = list of successors; consumed destructively
+# g[u] = list of successors; consumed destructively
+def euler_path(g: Mapping[T, list[T]], start: T) -> list[T]:
     stack, path = [start], []
     while stack:
         u = stack[-1]
@@ -1398,7 +1478,20 @@ For a single query on a binary tree ([236](https://leetcode.com/problems/lowest-
 Recurse into both subtrees: if `p` and `q` show up on different sides, the current node is the LCA; otherwise the LCA is whatever bubbled up from the side that found something:
 
 ```python
-def lowest_common_ancestor(root, p, q):
+class TreeNode:  # as defined by LeetCode
+    def __init__(
+            self, 
+            val: int = 0, 
+            left: "TreeNode | None" = None,
+            right: "TreeNode | None" = None
+    ) -> None:
+        self.val, self.left, self.right = val, left, right
+
+def lowest_common_ancestor(
+        root: TreeNode | None, 
+        p: TreeNode, 
+        q: TreeNode
+) -> TreeNode | None:
     if root is None or root is p or root is q:
         return root
     left, right = lowest_common_ancestor(root.left, p, q), lowest_common_ancestor(root.right, p, q)
@@ -1427,7 +1520,12 @@ When you're done they're both just below the LCA:
 
 ```python
 class LCA:
-    def __init__(self, n, edges, root=0):
+    def __init__(
+            self, 
+            n: int, 
+            edges: Sequence[Sequence[int]], 
+            root: int = 0
+    ) -> None:
         g = build_graph(edges)
         self.LOG = max(1, n.bit_length())
         self.depth = [0] * n
@@ -1447,13 +1545,13 @@ class LCA:
             prev = self.up[-1]
             self.up.append([prev[prev[v]] for v in range(n)])
 
-    def kth_ancestor(self, v, k):
+    def kth_ancestor(self, v: int, k: int) -> int:
         for j in range(self.LOG):
             if k >> j & 1:
                 v = self.up[j][v]
         return v
 
-    def query(self, u, v):
+    def query(self, u: int, v: int) -> int:
         if self.depth[u] < self.depth[v]:
             u, v = v, u
         u = self.kth_ancestor(u, self.depth[u] - self.depth[v])
