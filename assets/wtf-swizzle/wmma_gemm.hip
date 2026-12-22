@@ -82,7 +82,8 @@ gemm(const _Float16 *__restrict__ A, const _Float16 *__restrict__ B, float *__re
 
 int main(int argc, char **argv) {
   const int M = argc > 1 ? atoi(argv[1]) : 4096, N = M, K = M;
-  // Small integers so fp16 inputs and fp32 sums are exact.
+  // Small integers: fp16 inputs are exact and every exact partial sum is an
+  // integer far below 2^24, so a layout bug shows up as an error >= 1.
   std::vector<_Float16> hA(size_t(M) * K), hB(size_t(N) * K);
   for (size_t i = 0; i < hA.size(); i++) hA[i] = _Float16(int(i * 7 % 5) - 2);
   for (size_t i = 0; i < hB.size(); i++) hB[i] = _Float16(int(i * 3 % 7) - 3);
@@ -113,8 +114,9 @@ int main(int argc, char **argv) {
       int m = (s * 977) % M, n = (s * 1931) % N;
       float ref = 0;
       for (int k = 0; k < K; k++) ref += float(hA[size_t(m) * K + k]) * float(hB[size_t(n) * K + k]);
-      // Inputs are small integers, so any layout bug is off by >= 1. (WMMA's
-      // fp32 accumulation was observed to land ~1 ulp off the exact sum.)
+      // Inputs are small integers, so any layout bug is off by >= 1. WMMA itself
+      // isn't exact here: when the products at k = 2j and 2j+1 cancel to a
+      // positive value it lands an ulp or two low, so allow a small tolerance.
       ok = fabsf(ref - hC[size_t(m) * N + n]) < 1e-3f;
     }
     // All three layouts must produce bit-identical results.

@@ -83,6 +83,8 @@ exclude:
   - CNAME
   - docs
   - assets/gpu-latency-hiding  # figure-generating scripts, not site content
+  - assets/wtf-swizzle/diagrams.py  # figure-generating scripts; the .hip files stay published
+  - assets/wtf-swizzle/svgfonts.py
 
 # Build posts marked `published: false` too. They're hidden on the home page behind the
 # "Show unpublished" toggle, but still reachable by URL, in the feed, and on the tags page.

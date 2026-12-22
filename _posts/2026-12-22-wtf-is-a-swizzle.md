@@ -27,9 +27,9 @@ It doesn't, because a swizzle is the answer to a question nobody wrote down. The
 
 I'll go through each one, measuring as I go, until the XOR line is the obvious thing to write.
 
-Everything here runs on an **AMD Radeon PRO W7900** (RDNA3, `gfx1100`, 96 CUs, wave32) with ROCm 6.5.
+Everything here runs on an **AMD Radeon PRO W7900** (RDNA3, `gfx1100`, 96 CUs, wave32) with ROCm 6.4.
 AMD calls shared memory **LDS** (local data share), a warp a **wave**, and its tensor-core instructions **WMMA**; I'll use the AMD names.
-All the code is in [`assets/wtf-swizzle`]({{ "/assets/wtf-swizzle/" | absolute_url }}), and each file builds with `hipcc -O3 --offload-arch=gfx1100 <file>.hip`.
+All the code is in [`assets/wtf-swizzle`](https://github.com/makslevental/makslevental.github.io/tree/master/assets/wtf-swizzle), and each file builds with `hipcc -O3 --offload-arch=gfx1100 <file>.hip`.
 
 # Part 1: coalescing (global memory wants contiguous)
 
@@ -108,7 +108,7 @@ for (int i = 0; i < ITERS; i++) {
 
 Stride 32 is the classic disaster: `lane * 32 % 32 == 0`, so every lane is in bank 0.
 The slowdown tops out at 16× rather than 32×, and stride 2 is (almost) free, which fits LDS serving a wave32 access as two halves of 16 lanes against 32 banks.
-16 lanes at stride 2 cover all 32 banks exactly once; at stride 32 all 16 land in bank 0.
+16 lanes at stride 2 land in 16 different banks (0, 2, …, 30), none of them twice; at stride 4 they share 8 banks two at a time, and at stride 32 all 16 land in bank 0.
 Here are those 16 lanes, drawn on the banks:
 
 <img style="display:block; margin:auto;" src="{{ "/images/wtf-swizzle/banks.svg" | absolute_url }}">
@@ -244,5 +244,5 @@ Same spirit: the data is all there, just shuffled into the order the hardware wa
 # Footnotes
 
 [^b-operand]: B works the same way with "column" in place of "row": lane `l` holds all 16 k-values of column `l` of B. I sidestep the transpose by computing `C = A·Bᵀ` with B stored N×K, so a B fragment read is also "lane `l` reads row `l`", and the B tile gets the same swizzle. The accumulator layout is different again: element `e` of lane `l` is row `2e + l/16`, column `l % 16`.
-[^exact]: The inputs are small integers, so a layout bug would be off by at least 1. The WMMA results weren't *bit*-exact against an fp32 CPU loop, though: at 256×256, about 31% of outputs were off by roughly one fp32 ulp (max error 1.3e-5), and identically so across all three variants. That's consistent with the instruction's internal accumulation not rounding the way a sequential fp32 sum does. The check uses a 1e-3 tolerance and additionally requires all three variants to agree bit-for-bit.
+[^exact]: The inputs are small integers, so every exact partial sum is an integer far below 2²⁴ and any fp32 summation order gives the exact answer; a layout bug would be off by at least 1. The WMMA results still weren't bit-exact: at 256×256, 31.5% of outputs were slightly off (8 came back as 7.99999952), identically across all three variants. A single `v_wmma_f32_16x16x16_f16` from registers reproduces it, and two terms are enough: `2·2 + (−2)·1` gives 1.99999976. It only happens when the two products at k = 2j and 2j+1 have opposite signs and their sum is positive; the same terms at, say, k = 0 and 8 come out exact, as do negative results. So the instruction apparently adds products in pairs with an adder that isn't exact under cancellation, and the error grows with K (max 1.3e-5 at 256, 5.5e-5 at 1024). The check uses a 1e-3 tolerance and additionally requires all three variants to agree bit-for-bit.
 [^cute]: CuTe's `Swizzle<B, M, S>` takes an element offset and XORs the `B` bits starting at bit `M + S` into the `B` bits starting at bit `M`. In fp16 elements, our offset is `r * 64 + c * 8 + e`: bits 0–2 are the element `e` within a 16-byte chunk (left alone, `M = 3`), bits 3–5 are the chunk `c`, and bits 6–8 are `r % 8` (`B = 3` bits, shifted `S = 3` up). So `c ^ (r % 8)` is `Swizzle<3, 3, 3>`.
