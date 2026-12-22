@@ -12,3 +12,4 @@ package.json
 vendor
 .superpowers
 docs/superpowers
+__pycache__/

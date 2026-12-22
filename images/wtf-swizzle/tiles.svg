@@ -1,0 +1,4026 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Created with matplotlib (https://matplotlib.org/) -->
+<svg height="309.42025pt" version="1.1" viewBox="0 0 743.666824 309.42025" width="743.666824pt" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <defs>
+  <style type="text/css">
+*{stroke-linecap:butt;stroke-linejoin:round;}
+  </style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 309.42025 
+L 743.666824 309.42025 
+L 743.666824 0 
+L 0 0 
+z
+" style="fill:#fcfcfb;"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 118.603309 
+L 40.802824 118.603309 
+L 40.802824 93.600956 
+L 15.800471 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_3">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 118.603309 
+L 65.805176 118.603309 
+L 65.805176 93.600956 
+L 40.802824 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_4">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 118.603309 
+L 90.807529 118.603309 
+L 90.807529 93.600956 
+L 65.805176 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_5">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 118.603309 
+L 115.809882 118.603309 
+L 115.809882 93.600956 
+L 90.807529 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_6">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 118.603309 
+L 140.812235 118.603309 
+L 140.812235 93.600956 
+L 115.809882 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_7">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 118.603309 
+L 165.814588 118.603309 
+L 165.814588 93.600956 
+L 140.812235 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_8">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 118.603309 
+L 190.816941 118.603309 
+L 190.816941 93.600956 
+L 165.814588 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_9">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 118.603309 
+L 215.819294 118.603309 
+L 215.819294 93.600956 
+L 190.816941 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_10">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 143.605662 
+L 40.802824 143.605662 
+L 40.802824 118.603309 
+L 15.800471 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_11">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 143.605662 
+L 65.805176 143.605662 
+L 65.805176 118.603309 
+L 40.802824 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_12">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 143.605662 
+L 90.807529 143.605662 
+L 90.807529 118.603309 
+L 65.805176 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_13">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 143.605662 
+L 115.809882 143.605662 
+L 115.809882 118.603309 
+L 90.807529 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_14">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 143.605662 
+L 140.812235 143.605662 
+L 140.812235 118.603309 
+L 115.809882 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_15">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 143.605662 
+L 165.814588 143.605662 
+L 165.814588 118.603309 
+L 140.812235 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_16">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 143.605662 
+L 190.816941 143.605662 
+L 190.816941 118.603309 
+L 165.814588 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_17">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 143.605662 
+L 215.819294 143.605662 
+L 215.819294 118.603309 
+L 190.816941 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_18">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 168.608015 
+L 40.802824 168.608015 
+L 40.802824 143.605662 
+L 15.800471 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_19">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 168.608015 
+L 65.805176 168.608015 
+L 65.805176 143.605662 
+L 40.802824 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_20">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 168.608015 
+L 90.807529 168.608015 
+L 90.807529 143.605662 
+L 65.805176 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_21">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 168.608015 
+L 115.809882 168.608015 
+L 115.809882 143.605662 
+L 90.807529 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_22">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 168.608015 
+L 140.812235 168.608015 
+L 140.812235 143.605662 
+L 115.809882 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_23">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 168.608015 
+L 165.814588 168.608015 
+L 165.814588 143.605662 
+L 140.812235 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_24">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 168.608015 
+L 190.816941 168.608015 
+L 190.816941 143.605662 
+L 165.814588 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_25">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 168.608015 
+L 215.819294 168.608015 
+L 215.819294 143.605662 
+L 190.816941 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_26">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 193.610368 
+L 40.802824 193.610368 
+L 40.802824 168.608015 
+L 15.800471 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_27">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 193.610368 
+L 65.805176 193.610368 
+L 65.805176 168.608015 
+L 40.802824 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_28">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 193.610368 
+L 90.807529 193.610368 
+L 90.807529 168.608015 
+L 65.805176 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_29">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 193.610368 
+L 115.809882 193.610368 
+L 115.809882 168.608015 
+L 90.807529 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_30">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 193.610368 
+L 140.812235 193.610368 
+L 140.812235 168.608015 
+L 115.809882 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_31">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 193.610368 
+L 165.814588 193.610368 
+L 165.814588 168.608015 
+L 140.812235 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_32">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 193.610368 
+L 190.816941 193.610368 
+L 190.816941 168.608015 
+L 165.814588 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_33">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 193.610368 
+L 215.819294 193.610368 
+L 215.819294 168.608015 
+L 190.816941 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_34">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 218.612721 
+L 40.802824 218.612721 
+L 40.802824 193.610368 
+L 15.800471 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_35">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 218.612721 
+L 65.805176 218.612721 
+L 65.805176 193.610368 
+L 40.802824 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_36">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 218.612721 
+L 90.807529 218.612721 
+L 90.807529 193.610368 
+L 65.805176 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_37">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 218.612721 
+L 115.809882 218.612721 
+L 115.809882 193.610368 
+L 90.807529 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_38">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 218.612721 
+L 140.812235 218.612721 
+L 140.812235 193.610368 
+L 115.809882 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_39">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 218.612721 
+L 165.814588 218.612721 
+L 165.814588 193.610368 
+L 140.812235 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_40">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 218.612721 
+L 190.816941 218.612721 
+L 190.816941 193.610368 
+L 165.814588 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_41">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 218.612721 
+L 215.819294 218.612721 
+L 215.819294 193.610368 
+L 190.816941 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_42">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 243.615074 
+L 40.802824 243.615074 
+L 40.802824 218.612721 
+L 15.800471 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_43">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 243.615074 
+L 65.805176 243.615074 
+L 65.805176 218.612721 
+L 40.802824 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_44">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 243.615074 
+L 90.807529 243.615074 
+L 90.807529 218.612721 
+L 65.805176 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_45">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 243.615074 
+L 115.809882 243.615074 
+L 115.809882 218.612721 
+L 90.807529 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_46">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 243.615074 
+L 140.812235 243.615074 
+L 140.812235 218.612721 
+L 115.809882 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_47">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 243.615074 
+L 165.814588 243.615074 
+L 165.814588 218.612721 
+L 140.812235 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_48">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 243.615074 
+L 190.816941 243.615074 
+L 190.816941 218.612721 
+L 165.814588 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_49">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 243.615074 
+L 215.819294 243.615074 
+L 215.819294 218.612721 
+L 190.816941 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_50">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 268.617426 
+L 40.802824 268.617426 
+L 40.802824 243.615074 
+L 15.800471 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_51">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 268.617426 
+L 65.805176 268.617426 
+L 65.805176 243.615074 
+L 40.802824 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_52">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 268.617426 
+L 90.807529 268.617426 
+L 90.807529 243.615074 
+L 65.805176 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_53">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 268.617426 
+L 115.809882 268.617426 
+L 115.809882 243.615074 
+L 90.807529 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_54">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 268.617426 
+L 140.812235 268.617426 
+L 140.812235 243.615074 
+L 115.809882 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_55">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 268.617426 
+L 165.814588 268.617426 
+L 165.814588 243.615074 
+L 140.812235 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_56">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 268.617426 
+L 190.816941 268.617426 
+L 190.816941 243.615074 
+L 165.814588 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_57">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 268.617426 
+L 215.819294 268.617426 
+L 215.819294 243.615074 
+L 190.816941 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_58">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 293.619779 
+L 40.802824 293.619779 
+L 40.802824 268.617426 
+L 15.800471 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_59">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 293.619779 
+L 65.805176 293.619779 
+L 65.805176 268.617426 
+L 40.802824 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_60">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 293.619779 
+L 90.807529 293.619779 
+L 90.807529 268.617426 
+L 65.805176 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_61">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 293.619779 
+L 115.809882 293.619779 
+L 115.809882 268.617426 
+L 90.807529 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_62">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 293.619779 
+L 140.812235 293.619779 
+L 140.812235 268.617426 
+L 115.809882 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_63">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 293.619779 
+L 165.814588 293.619779 
+L 165.814588 268.617426 
+L 140.812235 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_64">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 293.619779 
+L 190.816941 293.619779 
+L 190.816941 268.617426 
+L 165.814588 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_65">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 293.619779 
+L 215.819294 293.619779 
+L 215.819294 268.617426 
+L 190.816941 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_66">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 118.603309 
+L 40.802824 118.603309 
+L 40.802824 93.600956 
+L 15.800471 93.600956 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_67">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 117.103168 
+L 39.302682 117.103168 
+L 39.302682 95.101097 
+L 17.300612 95.101097 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_68">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 118.603309 
+L 65.805176 118.603309 
+L 65.805176 93.600956 
+L 40.802824 93.600956 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_69">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 118.603309 
+L 90.807529 118.603309 
+L 90.807529 93.600956 
+L 65.805176 93.600956 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_70">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 118.603309 
+L 115.809882 118.603309 
+L 115.809882 93.600956 
+L 90.807529 93.600956 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_71">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 118.603309 
+L 140.812235 118.603309 
+L 140.812235 93.600956 
+L 115.809882 93.600956 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_72">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 118.603309 
+L 165.814588 118.603309 
+L 165.814588 93.600956 
+L 140.812235 93.600956 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_73">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 118.603309 
+L 190.816941 118.603309 
+L 190.816941 93.600956 
+L 165.814588 93.600956 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_74">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 118.603309 
+L 215.819294 118.603309 
+L 215.819294 93.600956 
+L 190.816941 93.600956 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_75">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 143.605662 
+L 40.802824 143.605662 
+L 40.802824 118.603309 
+L 15.800471 118.603309 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_76">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 142.105521 
+L 39.302682 142.105521 
+L 39.302682 120.10345 
+L 17.300612 120.10345 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_77">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 143.605662 
+L 65.805176 143.605662 
+L 65.805176 118.603309 
+L 40.802824 118.603309 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_78">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 143.605662 
+L 90.807529 143.605662 
+L 90.807529 118.603309 
+L 65.805176 118.603309 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_79">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 143.605662 
+L 115.809882 143.605662 
+L 115.809882 118.603309 
+L 90.807529 118.603309 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_80">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 143.605662 
+L 140.812235 143.605662 
+L 140.812235 118.603309 
+L 115.809882 118.603309 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_81">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 143.605662 
+L 165.814588 143.605662 
+L 165.814588 118.603309 
+L 140.812235 118.603309 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_82">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 143.605662 
+L 190.816941 143.605662 
+L 190.816941 118.603309 
+L 165.814588 118.603309 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_83">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 143.605662 
+L 215.819294 143.605662 
+L 215.819294 118.603309 
+L 190.816941 118.603309 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_84">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 168.608015 
+L 40.802824 168.608015 
+L 40.802824 143.605662 
+L 15.800471 143.605662 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_85">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 167.107874 
+L 39.302682 167.107874 
+L 39.302682 145.105803 
+L 17.300612 145.105803 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_86">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 168.608015 
+L 65.805176 168.608015 
+L 65.805176 143.605662 
+L 40.802824 143.605662 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_87">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 168.608015 
+L 90.807529 168.608015 
+L 90.807529 143.605662 
+L 65.805176 143.605662 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_88">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 168.608015 
+L 115.809882 168.608015 
+L 115.809882 143.605662 
+L 90.807529 143.605662 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_89">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 168.608015 
+L 140.812235 168.608015 
+L 140.812235 143.605662 
+L 115.809882 143.605662 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_90">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 168.608015 
+L 165.814588 168.608015 
+L 165.814588 143.605662 
+L 140.812235 143.605662 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_91">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 168.608015 
+L 190.816941 168.608015 
+L 190.816941 143.605662 
+L 165.814588 143.605662 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_92">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 168.608015 
+L 215.819294 168.608015 
+L 215.819294 143.605662 
+L 190.816941 143.605662 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_93">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 193.610368 
+L 40.802824 193.610368 
+L 40.802824 168.608015 
+L 15.800471 168.608015 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_94">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 192.110226 
+L 39.302682 192.110226 
+L 39.302682 170.108156 
+L 17.300612 170.108156 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_95">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 193.610368 
+L 65.805176 193.610368 
+L 65.805176 168.608015 
+L 40.802824 168.608015 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_96">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 193.610368 
+L 90.807529 193.610368 
+L 90.807529 168.608015 
+L 65.805176 168.608015 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_97">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 193.610368 
+L 115.809882 193.610368 
+L 115.809882 168.608015 
+L 90.807529 168.608015 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_98">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 193.610368 
+L 140.812235 193.610368 
+L 140.812235 168.608015 
+L 115.809882 168.608015 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_99">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 193.610368 
+L 165.814588 193.610368 
+L 165.814588 168.608015 
+L 140.812235 168.608015 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_100">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 193.610368 
+L 190.816941 193.610368 
+L 190.816941 168.608015 
+L 165.814588 168.608015 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_101">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 193.610368 
+L 215.819294 193.610368 
+L 215.819294 168.608015 
+L 190.816941 168.608015 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_102">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 218.612721 
+L 40.802824 218.612721 
+L 40.802824 193.610368 
+L 15.800471 193.610368 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_103">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 217.112579 
+L 39.302682 217.112579 
+L 39.302682 195.110509 
+L 17.300612 195.110509 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_104">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 218.612721 
+L 65.805176 218.612721 
+L 65.805176 193.610368 
+L 40.802824 193.610368 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_105">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 218.612721 
+L 90.807529 218.612721 
+L 90.807529 193.610368 
+L 65.805176 193.610368 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_106">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 218.612721 
+L 115.809882 218.612721 
+L 115.809882 193.610368 
+L 90.807529 193.610368 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_107">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 218.612721 
+L 140.812235 218.612721 
+L 140.812235 193.610368 
+L 115.809882 193.610368 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_108">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 218.612721 
+L 165.814588 218.612721 
+L 165.814588 193.610368 
+L 140.812235 193.610368 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_109">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 218.612721 
+L 190.816941 218.612721 
+L 190.816941 193.610368 
+L 165.814588 193.610368 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_110">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 218.612721 
+L 215.819294 218.612721 
+L 215.819294 193.610368 
+L 190.816941 193.610368 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_111">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 243.615074 
+L 40.802824 243.615074 
+L 40.802824 218.612721 
+L 15.800471 218.612721 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_112">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 242.114932 
+L 39.302682 242.114932 
+L 39.302682 220.112862 
+L 17.300612 220.112862 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_113">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 243.615074 
+L 65.805176 243.615074 
+L 65.805176 218.612721 
+L 40.802824 218.612721 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_114">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 243.615074 
+L 90.807529 243.615074 
+L 90.807529 218.612721 
+L 65.805176 218.612721 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_115">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 243.615074 
+L 115.809882 243.615074 
+L 115.809882 218.612721 
+L 90.807529 218.612721 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_116">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 243.615074 
+L 140.812235 243.615074 
+L 140.812235 218.612721 
+L 115.809882 218.612721 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_117">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 243.615074 
+L 165.814588 243.615074 
+L 165.814588 218.612721 
+L 140.812235 218.612721 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_118">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 243.615074 
+L 190.816941 243.615074 
+L 190.816941 218.612721 
+L 165.814588 218.612721 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_119">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 243.615074 
+L 215.819294 243.615074 
+L 215.819294 218.612721 
+L 190.816941 218.612721 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_120">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 268.617426 
+L 40.802824 268.617426 
+L 40.802824 243.615074 
+L 15.800471 243.615074 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_121">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 267.117285 
+L 39.302682 267.117285 
+L 39.302682 245.115215 
+L 17.300612 245.115215 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_122">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 268.617426 
+L 65.805176 268.617426 
+L 65.805176 243.615074 
+L 40.802824 243.615074 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_123">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 268.617426 
+L 90.807529 268.617426 
+L 90.807529 243.615074 
+L 65.805176 243.615074 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_124">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 268.617426 
+L 115.809882 268.617426 
+L 115.809882 243.615074 
+L 90.807529 243.615074 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_125">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 268.617426 
+L 140.812235 268.617426 
+L 140.812235 243.615074 
+L 115.809882 243.615074 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_126">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 268.617426 
+L 165.814588 268.617426 
+L 165.814588 243.615074 
+L 140.812235 243.615074 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_127">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 268.617426 
+L 190.816941 268.617426 
+L 190.816941 243.615074 
+L 165.814588 243.615074 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_128">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 268.617426 
+L 215.819294 268.617426 
+L 215.819294 243.615074 
+L 190.816941 243.615074 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_129">
+    <path clip-path="url(#p6b814f4050)" d="M 15.800471 293.619779 
+L 40.802824 293.619779 
+L 40.802824 268.617426 
+L 15.800471 268.617426 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_130">
+    <path clip-path="url(#p6b814f4050)" d="M 17.300612 292.119638 
+L 39.302682 292.119638 
+L 39.302682 270.117568 
+L 17.300612 270.117568 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_131">
+    <path clip-path="url(#p6b814f4050)" d="M 40.802824 293.619779 
+L 65.805176 293.619779 
+L 65.805176 268.617426 
+L 40.802824 268.617426 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_132">
+    <path clip-path="url(#p6b814f4050)" d="M 65.805176 293.619779 
+L 90.807529 293.619779 
+L 90.807529 268.617426 
+L 65.805176 268.617426 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_133">
+    <path clip-path="url(#p6b814f4050)" d="M 90.807529 293.619779 
+L 115.809882 293.619779 
+L 115.809882 268.617426 
+L 90.807529 268.617426 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_134">
+    <path clip-path="url(#p6b814f4050)" d="M 115.809882 293.619779 
+L 140.812235 293.619779 
+L 140.812235 268.617426 
+L 115.809882 268.617426 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_135">
+    <path clip-path="url(#p6b814f4050)" d="M 140.812235 293.619779 
+L 165.814588 293.619779 
+L 165.814588 268.617426 
+L 140.812235 268.617426 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_136">
+    <path clip-path="url(#p6b814f4050)" d="M 165.814588 293.619779 
+L 190.816941 293.619779 
+L 190.816941 268.617426 
+L 165.814588 268.617426 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_137">
+    <path clip-path="url(#p6b814f4050)" d="M 190.816941 293.619779 
+L 215.819294 293.619779 
+L 215.819294 268.617426 
+L 190.816941 268.617426 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="text_1">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 108.033695)" x="28.301647" y="108.033695">0,0</text>
+   </g>
+   <g id="text_2">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 108.033695)" x="53.304" y="108.033695">0,1</text>
+   </g>
+   <g id="text_3">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 108.033695)" x="78.306353" y="108.033695">0,2</text>
+   </g>
+   <g id="text_4">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 108.033695)" x="103.308706" y="108.033695">0,3</text>
+   </g>
+   <g id="text_5">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 108.033695)" x="128.311059" y="108.033695">0,4</text>
+   </g>
+   <g id="text_6">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 108.033695)" x="153.313412" y="108.033695">0,5</text>
+   </g>
+   <g id="text_7">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 108.033695)" x="178.315765" y="108.033695">0,6</text>
+   </g>
+   <g id="text_8">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 108.033695)" x="203.318118" y="108.033695">0,7</text>
+   </g>
+   <g id="text_9">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 133.036048)" x="28.301647" y="133.036048">1,0</text>
+   </g>
+   <g id="text_10">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 133.036048)" x="53.304" y="133.036048">1,1</text>
+   </g>
+   <g id="text_11">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 133.036048)" x="78.306353" y="133.036048">1,2</text>
+   </g>
+   <g id="text_12">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 133.036048)" x="103.308706" y="133.036048">1,3</text>
+   </g>
+   <g id="text_13">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 133.036048)" x="128.311059" y="133.036048">1,4</text>
+   </g>
+   <g id="text_14">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 133.036048)" x="153.313412" y="133.036048">1,5</text>
+   </g>
+   <g id="text_15">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 133.036048)" x="178.315765" y="133.036048">1,6</text>
+   </g>
+   <g id="text_16">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 133.036048)" x="203.318118" y="133.036048">1,7</text>
+   </g>
+   <g id="text_17">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 158.038401)" x="28.301647" y="158.038401">2,0</text>
+   </g>
+   <g id="text_18">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 158.038401)" x="53.304" y="158.038401">2,1</text>
+   </g>
+   <g id="text_19">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 158.038401)" x="78.306353" y="158.038401">2,2</text>
+   </g>
+   <g id="text_20">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 158.038401)" x="103.308706" y="158.038401">2,3</text>
+   </g>
+   <g id="text_21">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 158.038401)" x="128.311059" y="158.038401">2,4</text>
+   </g>
+   <g id="text_22">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 158.038401)" x="153.313412" y="158.038401">2,5</text>
+   </g>
+   <g id="text_23">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 158.038401)" x="178.315765" y="158.038401">2,6</text>
+   </g>
+   <g id="text_24">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 158.038401)" x="203.318118" y="158.038401">2,7</text>
+   </g>
+   <g id="text_25">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 183.040754)" x="28.301647" y="183.040754">3,0</text>
+   </g>
+   <g id="text_26">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 183.040754)" x="53.304" y="183.040754">3,1</text>
+   </g>
+   <g id="text_27">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 183.040754)" x="78.306353" y="183.040754">3,2</text>
+   </g>
+   <g id="text_28">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 183.040754)" x="103.308706" y="183.040754">3,3</text>
+   </g>
+   <g id="text_29">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 183.040754)" x="128.311059" y="183.040754">3,4</text>
+   </g>
+   <g id="text_30">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 183.040754)" x="153.313412" y="183.040754">3,5</text>
+   </g>
+   <g id="text_31">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 183.040754)" x="178.315765" y="183.040754">3,6</text>
+   </g>
+   <g id="text_32">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 183.040754)" x="203.318118" y="183.040754">3,7</text>
+   </g>
+   <g id="text_33">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 208.043107)" x="28.301647" y="208.043107">4,0</text>
+   </g>
+   <g id="text_34">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 208.043107)" x="53.304" y="208.043107">4,1</text>
+   </g>
+   <g id="text_35">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 208.043107)" x="78.306353" y="208.043107">4,2</text>
+   </g>
+   <g id="text_36">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 208.043107)" x="103.308706" y="208.043107">4,3</text>
+   </g>
+   <g id="text_37">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 208.043107)" x="128.311059" y="208.043107">4,4</text>
+   </g>
+   <g id="text_38">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 208.043107)" x="153.313412" y="208.043107">4,5</text>
+   </g>
+   <g id="text_39">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 208.043107)" x="178.315765" y="208.043107">4,6</text>
+   </g>
+   <g id="text_40">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 208.043107)" x="203.318118" y="208.043107">4,7</text>
+   </g>
+   <g id="text_41">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 233.04546)" x="28.301647" y="233.04546">5,0</text>
+   </g>
+   <g id="text_42">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 233.04546)" x="53.304" y="233.04546">5,1</text>
+   </g>
+   <g id="text_43">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 233.04546)" x="78.306353" y="233.04546">5,2</text>
+   </g>
+   <g id="text_44">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 233.04546)" x="103.308706" y="233.04546">5,3</text>
+   </g>
+   <g id="text_45">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 233.04546)" x="128.311059" y="233.04546">5,4</text>
+   </g>
+   <g id="text_46">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 233.04546)" x="153.313412" y="233.04546">5,5</text>
+   </g>
+   <g id="text_47">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 233.04546)" x="178.315765" y="233.04546">5,6</text>
+   </g>
+   <g id="text_48">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 233.04546)" x="203.318118" y="233.04546">5,7</text>
+   </g>
+   <g id="text_49">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 258.047812)" x="28.301647" y="258.047812">6,0</text>
+   </g>
+   <g id="text_50">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 258.047812)" x="53.304" y="258.047812">6,1</text>
+   </g>
+   <g id="text_51">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 258.047812)" x="78.306353" y="258.047812">6,2</text>
+   </g>
+   <g id="text_52">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 258.047812)" x="103.308706" y="258.047812">6,3</text>
+   </g>
+   <g id="text_53">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 258.047812)" x="128.311059" y="258.047812">6,4</text>
+   </g>
+   <g id="text_54">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 258.047812)" x="153.313412" y="258.047812">6,5</text>
+   </g>
+   <g id="text_55">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 258.047812)" x="178.315765" y="258.047812">6,6</text>
+   </g>
+   <g id="text_56">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 258.047812)" x="203.318118" y="258.047812">6,7</text>
+   </g>
+   <g id="text_57">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 283.050165)" x="28.301647" y="283.050165">7,0</text>
+   </g>
+   <g id="text_58">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 283.050165)" x="53.304" y="283.050165">7,1</text>
+   </g>
+   <g id="text_59">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 283.050165)" x="78.306353" y="283.050165">7,2</text>
+   </g>
+   <g id="text_60">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 283.050165)" x="103.308706" y="283.050165">7,3</text>
+   </g>
+   <g id="text_61">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 283.050165)" x="128.311059" y="283.050165">7,4</text>
+   </g>
+   <g id="text_62">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 283.050165)" x="153.313412" y="283.050165">7,5</text>
+   </g>
+   <g id="text_63">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 283.050165)" x="178.315765" y="283.050165">7,6</text>
+   </g>
+   <g id="text_64">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 283.050165)" x="203.318118" y="283.050165">7,7</text>
+   </g>
+   <g id="text_65">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 28.301647, 88.186853)" x="28.301647" y="88.186853">b0</text>
+   </g>
+   <g id="text_66">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 53.304, 88.186853)" x="53.304" y="88.186853">b1</text>
+   </g>
+   <g id="text_67">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 78.306353, 88.186853)" x="78.306353" y="88.186853">b2</text>
+   </g>
+   <g id="text_68">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 103.308706, 88.186853)" x="103.308706" y="88.186853">b3</text>
+   </g>
+   <g id="text_69">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 128.311059, 88.186853)" x="128.311059" y="88.186853">b4</text>
+   </g>
+   <g id="text_70">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 153.313412, 88.186853)" x="153.313412" y="88.186853">b5</text>
+   </g>
+   <g id="text_71">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 178.315765, 88.186853)" x="178.315765" y="88.186853">b6</text>
+   </g>
+   <g id="text_72">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 203.318118, 88.186853)" x="203.318118" y="88.186853">b7</text>
+   </g>
+   <g id="text_73">
+    <text style="fill:#0b0b0b;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:10px;font-style:normal;font-weight:normal;" transform="translate(78.455976 18.398438)">naive: tile[r][c]</text>
+    <text style="fill:#0b0b0b;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:10px;font-style:normal;font-weight:normal;" transform="translate(38.121601 29.59625)">column 0: all in bank 0 (8-way)</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_138">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 93.600956 
+L 296.826353 93.600956 
+L 296.826353 68.598603 
+L 271.824 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_139">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 93.600956 
+L 321.828706 93.600956 
+L 321.828706 68.598603 
+L 296.826353 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_140">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 93.600956 
+L 346.831059 93.600956 
+L 346.831059 68.598603 
+L 321.828706 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_141">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 93.600956 
+L 371.833412 93.600956 
+L 371.833412 68.598603 
+L 346.831059 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_142">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 93.600956 
+L 396.835765 93.600956 
+L 396.835765 68.598603 
+L 371.833412 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_143">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 93.600956 
+L 421.838118 93.600956 
+L 421.838118 68.598603 
+L 396.835765 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_144">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 93.600956 
+L 446.840471 93.600956 
+L 446.840471 68.598603 
+L 421.838118 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_145">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 93.600956 
+L 471.842824 93.600956 
+L 471.842824 68.598603 
+L 446.840471 68.598603 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_146">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 118.603309 
+L 296.826353 118.603309 
+L 296.826353 93.600956 
+L 271.824 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_147">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 118.603309 
+L 321.828706 118.603309 
+L 321.828706 93.600956 
+L 296.826353 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_148">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 118.603309 
+L 346.831059 118.603309 
+L 346.831059 93.600956 
+L 321.828706 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_149">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 118.603309 
+L 371.833412 118.603309 
+L 371.833412 93.600956 
+L 346.831059 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_150">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 118.603309 
+L 396.835765 118.603309 
+L 396.835765 93.600956 
+L 371.833412 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_151">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 118.603309 
+L 421.838118 118.603309 
+L 421.838118 93.600956 
+L 396.835765 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_152">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 118.603309 
+L 446.840471 118.603309 
+L 446.840471 93.600956 
+L 421.838118 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_153">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 118.603309 
+L 471.842824 118.603309 
+L 471.842824 93.600956 
+L 446.840471 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_154">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 143.605662 
+L 296.826353 143.605662 
+L 296.826353 118.603309 
+L 271.824 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_155">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 143.605662 
+L 321.828706 143.605662 
+L 321.828706 118.603309 
+L 296.826353 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_156">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 143.605662 
+L 346.831059 143.605662 
+L 346.831059 118.603309 
+L 321.828706 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_157">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 143.605662 
+L 371.833412 143.605662 
+L 371.833412 118.603309 
+L 346.831059 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_158">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 143.605662 
+L 396.835765 143.605662 
+L 396.835765 118.603309 
+L 371.833412 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_159">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 143.605662 
+L 421.838118 143.605662 
+L 421.838118 118.603309 
+L 396.835765 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_160">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 143.605662 
+L 446.840471 143.605662 
+L 446.840471 118.603309 
+L 421.838118 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_161">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 143.605662 
+L 471.842824 143.605662 
+L 471.842824 118.603309 
+L 446.840471 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_162">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 168.608015 
+L 296.826353 168.608015 
+L 296.826353 143.605662 
+L 271.824 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_163">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 168.608015 
+L 321.828706 168.608015 
+L 321.828706 143.605662 
+L 296.826353 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_164">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 168.608015 
+L 346.831059 168.608015 
+L 346.831059 143.605662 
+L 321.828706 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_165">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 168.608015 
+L 371.833412 168.608015 
+L 371.833412 143.605662 
+L 346.831059 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_166">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 168.608015 
+L 396.835765 168.608015 
+L 396.835765 143.605662 
+L 371.833412 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_167">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 168.608015 
+L 421.838118 168.608015 
+L 421.838118 143.605662 
+L 396.835765 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_168">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 168.608015 
+L 446.840471 168.608015 
+L 446.840471 143.605662 
+L 421.838118 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_169">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 168.608015 
+L 471.842824 168.608015 
+L 471.842824 143.605662 
+L 446.840471 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_170">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 193.610368 
+L 296.826353 193.610368 
+L 296.826353 168.608015 
+L 271.824 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_171">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 193.610368 
+L 321.828706 193.610368 
+L 321.828706 168.608015 
+L 296.826353 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_172">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 193.610368 
+L 346.831059 193.610368 
+L 346.831059 168.608015 
+L 321.828706 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_173">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 193.610368 
+L 371.833412 193.610368 
+L 371.833412 168.608015 
+L 346.831059 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_174">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 193.610368 
+L 396.835765 193.610368 
+L 396.835765 168.608015 
+L 371.833412 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_175">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 193.610368 
+L 421.838118 193.610368 
+L 421.838118 168.608015 
+L 396.835765 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_176">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 193.610368 
+L 446.840471 193.610368 
+L 446.840471 168.608015 
+L 421.838118 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_177">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 193.610368 
+L 471.842824 193.610368 
+L 471.842824 168.608015 
+L 446.840471 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_178">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 218.612721 
+L 296.826353 218.612721 
+L 296.826353 193.610368 
+L 271.824 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_179">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 218.612721 
+L 321.828706 218.612721 
+L 321.828706 193.610368 
+L 296.826353 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_180">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 218.612721 
+L 346.831059 218.612721 
+L 346.831059 193.610368 
+L 321.828706 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_181">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 218.612721 
+L 371.833412 218.612721 
+L 371.833412 193.610368 
+L 346.831059 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_182">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 218.612721 
+L 396.835765 218.612721 
+L 396.835765 193.610368 
+L 371.833412 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_183">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 218.612721 
+L 421.838118 218.612721 
+L 421.838118 193.610368 
+L 396.835765 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_184">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 218.612721 
+L 446.840471 218.612721 
+L 446.840471 193.610368 
+L 421.838118 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_185">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 218.612721 
+L 471.842824 218.612721 
+L 471.842824 193.610368 
+L 446.840471 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_186">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 243.615074 
+L 296.826353 243.615074 
+L 296.826353 218.612721 
+L 271.824 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_187">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 243.615074 
+L 321.828706 243.615074 
+L 321.828706 218.612721 
+L 296.826353 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_188">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 243.615074 
+L 346.831059 243.615074 
+L 346.831059 218.612721 
+L 321.828706 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_189">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 243.615074 
+L 371.833412 243.615074 
+L 371.833412 218.612721 
+L 346.831059 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_190">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 243.615074 
+L 396.835765 243.615074 
+L 396.835765 218.612721 
+L 371.833412 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_191">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 243.615074 
+L 421.838118 243.615074 
+L 421.838118 218.612721 
+L 396.835765 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_192">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 243.615074 
+L 446.840471 243.615074 
+L 446.840471 218.612721 
+L 421.838118 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_193">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 243.615074 
+L 471.842824 243.615074 
+L 471.842824 218.612721 
+L 446.840471 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_194">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 268.617426 
+L 296.826353 268.617426 
+L 296.826353 243.615074 
+L 271.824 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_195">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 268.617426 
+L 321.828706 268.617426 
+L 321.828706 243.615074 
+L 296.826353 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_196">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 268.617426 
+L 346.831059 268.617426 
+L 346.831059 243.615074 
+L 321.828706 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_197">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 268.617426 
+L 371.833412 268.617426 
+L 371.833412 243.615074 
+L 346.831059 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_198">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 268.617426 
+L 396.835765 268.617426 
+L 396.835765 243.615074 
+L 371.833412 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_199">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 268.617426 
+L 421.838118 268.617426 
+L 421.838118 243.615074 
+L 396.835765 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_200">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 268.617426 
+L 446.840471 268.617426 
+L 446.840471 243.615074 
+L 421.838118 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_201">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 268.617426 
+L 471.842824 268.617426 
+L 471.842824 243.615074 
+L 446.840471 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_202">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 293.619779 
+L 296.826353 293.619779 
+L 296.826353 268.617426 
+L 271.824 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_203">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 293.619779 
+L 321.828706 293.619779 
+L 321.828706 268.617426 
+L 296.826353 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_204">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 293.619779 
+L 346.831059 293.619779 
+L 346.831059 268.617426 
+L 321.828706 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_205">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 293.619779 
+L 371.833412 293.619779 
+L 371.833412 268.617426 
+L 346.831059 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_206">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 293.619779 
+L 396.835765 293.619779 
+L 396.835765 268.617426 
+L 371.833412 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_207">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 293.619779 
+L 421.838118 293.619779 
+L 421.838118 268.617426 
+L 396.835765 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_208">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 293.619779 
+L 446.840471 293.619779 
+L 446.840471 268.617426 
+L 421.838118 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_209">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 293.619779 
+L 471.842824 293.619779 
+L 471.842824 268.617426 
+L 446.840471 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_210">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 93.600956 
+L 296.826353 93.600956 
+L 296.826353 68.598603 
+L 271.824 68.598603 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_211">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 273.324141 92.100815 
+L 295.326212 92.100815 
+L 295.326212 70.098744 
+L 273.324141 70.098744 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_212">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 93.600956 
+L 321.828706 93.600956 
+L 321.828706 68.598603 
+L 296.826353 68.598603 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_213">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 93.600956 
+L 346.831059 93.600956 
+L 346.831059 68.598603 
+L 321.828706 68.598603 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_214">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 93.600956 
+L 371.833412 93.600956 
+L 371.833412 68.598603 
+L 346.831059 68.598603 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_215">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 93.600956 
+L 396.835765 93.600956 
+L 396.835765 68.598603 
+L 371.833412 68.598603 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_216">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 93.600956 
+L 421.838118 93.600956 
+L 421.838118 68.598603 
+L 396.835765 68.598603 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_217">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 93.600956 
+L 446.840471 93.600956 
+L 446.840471 68.598603 
+L 421.838118 68.598603 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_218">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 93.600956 
+L 471.842824 93.600956 
+L 471.842824 68.598603 
+L 446.840471 68.598603 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_219">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 118.603309 
+L 321.828706 118.603309 
+L 321.828706 93.600956 
+L 296.826353 93.600956 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_220">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 298.326494 117.103168 
+L 320.328565 117.103168 
+L 320.328565 95.101097 
+L 298.326494 95.101097 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_221">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 118.603309 
+L 346.831059 118.603309 
+L 346.831059 93.600956 
+L 321.828706 93.600956 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_222">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 118.603309 
+L 371.833412 118.603309 
+L 371.833412 93.600956 
+L 346.831059 93.600956 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_223">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 118.603309 
+L 396.835765 118.603309 
+L 396.835765 93.600956 
+L 371.833412 93.600956 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_224">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 118.603309 
+L 421.838118 118.603309 
+L 421.838118 93.600956 
+L 396.835765 93.600956 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_225">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 118.603309 
+L 446.840471 118.603309 
+L 446.840471 93.600956 
+L 421.838118 93.600956 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_226">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 118.603309 
+L 471.842824 118.603309 
+L 471.842824 93.600956 
+L 446.840471 93.600956 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_227">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 143.605662 
+L 296.826353 143.605662 
+L 296.826353 118.603309 
+L 271.824 118.603309 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_228">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 143.605662 
+L 346.831059 143.605662 
+L 346.831059 118.603309 
+L 321.828706 118.603309 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_229">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 323.328847 142.105521 
+L 345.330918 142.105521 
+L 345.330918 120.10345 
+L 323.328847 120.10345 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_230">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 143.605662 
+L 371.833412 143.605662 
+L 371.833412 118.603309 
+L 346.831059 118.603309 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_231">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 143.605662 
+L 396.835765 143.605662 
+L 396.835765 118.603309 
+L 371.833412 118.603309 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_232">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 143.605662 
+L 421.838118 143.605662 
+L 421.838118 118.603309 
+L 396.835765 118.603309 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_233">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 143.605662 
+L 446.840471 143.605662 
+L 446.840471 118.603309 
+L 421.838118 118.603309 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_234">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 143.605662 
+L 471.842824 143.605662 
+L 471.842824 118.603309 
+L 446.840471 118.603309 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_235">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 168.608015 
+L 296.826353 168.608015 
+L 296.826353 143.605662 
+L 271.824 143.605662 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_236">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 168.608015 
+L 321.828706 168.608015 
+L 321.828706 143.605662 
+L 296.826353 143.605662 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_237">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 168.608015 
+L 371.833412 168.608015 
+L 371.833412 143.605662 
+L 346.831059 143.605662 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_238">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 348.3312 167.107874 
+L 370.333271 167.107874 
+L 370.333271 145.105803 
+L 348.3312 145.105803 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_239">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 168.608015 
+L 396.835765 168.608015 
+L 396.835765 143.605662 
+L 371.833412 143.605662 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_240">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 168.608015 
+L 421.838118 168.608015 
+L 421.838118 143.605662 
+L 396.835765 143.605662 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_241">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 168.608015 
+L 446.840471 168.608015 
+L 446.840471 143.605662 
+L 421.838118 143.605662 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_242">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 168.608015 
+L 471.842824 168.608015 
+L 471.842824 143.605662 
+L 446.840471 143.605662 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_243">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 193.610368 
+L 296.826353 193.610368 
+L 296.826353 168.608015 
+L 271.824 168.608015 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_244">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 193.610368 
+L 321.828706 193.610368 
+L 321.828706 168.608015 
+L 296.826353 168.608015 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_245">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 193.610368 
+L 346.831059 193.610368 
+L 346.831059 168.608015 
+L 321.828706 168.608015 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_246">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 193.610368 
+L 396.835765 193.610368 
+L 396.835765 168.608015 
+L 371.833412 168.608015 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_247">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 373.333553 192.110226 
+L 395.335624 192.110226 
+L 395.335624 170.108156 
+L 373.333553 170.108156 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_248">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 193.610368 
+L 421.838118 193.610368 
+L 421.838118 168.608015 
+L 396.835765 168.608015 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_249">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 193.610368 
+L 446.840471 193.610368 
+L 446.840471 168.608015 
+L 421.838118 168.608015 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_250">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 193.610368 
+L 471.842824 193.610368 
+L 471.842824 168.608015 
+L 446.840471 168.608015 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_251">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 218.612721 
+L 296.826353 218.612721 
+L 296.826353 193.610368 
+L 271.824 193.610368 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_252">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 218.612721 
+L 321.828706 218.612721 
+L 321.828706 193.610368 
+L 296.826353 193.610368 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_253">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 218.612721 
+L 346.831059 218.612721 
+L 346.831059 193.610368 
+L 321.828706 193.610368 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_254">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 218.612721 
+L 371.833412 218.612721 
+L 371.833412 193.610368 
+L 346.831059 193.610368 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_255">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 218.612721 
+L 421.838118 218.612721 
+L 421.838118 193.610368 
+L 396.835765 193.610368 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_256">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 398.335906 217.112579 
+L 420.337976 217.112579 
+L 420.337976 195.110509 
+L 398.335906 195.110509 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_257">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 218.612721 
+L 446.840471 218.612721 
+L 446.840471 193.610368 
+L 421.838118 193.610368 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_258">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 218.612721 
+L 471.842824 218.612721 
+L 471.842824 193.610368 
+L 446.840471 193.610368 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_259">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 243.615074 
+L 296.826353 243.615074 
+L 296.826353 218.612721 
+L 271.824 218.612721 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_260">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 243.615074 
+L 321.828706 243.615074 
+L 321.828706 218.612721 
+L 296.826353 218.612721 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_261">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 243.615074 
+L 346.831059 243.615074 
+L 346.831059 218.612721 
+L 321.828706 218.612721 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_262">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 243.615074 
+L 371.833412 243.615074 
+L 371.833412 218.612721 
+L 346.831059 218.612721 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_263">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 243.615074 
+L 396.835765 243.615074 
+L 396.835765 218.612721 
+L 371.833412 218.612721 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_264">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 243.615074 
+L 446.840471 243.615074 
+L 446.840471 218.612721 
+L 421.838118 218.612721 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_265">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 423.338259 242.114932 
+L 445.340329 242.114932 
+L 445.340329 220.112862 
+L 423.338259 220.112862 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_266">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 243.615074 
+L 471.842824 243.615074 
+L 471.842824 218.612721 
+L 446.840471 218.612721 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_267">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 268.617426 
+L 296.826353 268.617426 
+L 296.826353 243.615074 
+L 271.824 243.615074 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_268">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 268.617426 
+L 321.828706 268.617426 
+L 321.828706 243.615074 
+L 296.826353 243.615074 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_269">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 268.617426 
+L 346.831059 268.617426 
+L 346.831059 243.615074 
+L 321.828706 243.615074 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_270">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 268.617426 
+L 371.833412 268.617426 
+L 371.833412 243.615074 
+L 346.831059 243.615074 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_271">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 268.617426 
+L 396.835765 268.617426 
+L 396.835765 243.615074 
+L 371.833412 243.615074 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_272">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 268.617426 
+L 421.838118 268.617426 
+L 421.838118 243.615074 
+L 396.835765 243.615074 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_273">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 446.840471 268.617426 
+L 471.842824 268.617426 
+L 471.842824 243.615074 
+L 446.840471 243.615074 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_274">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 448.340612 267.117285 
+L 470.342682 267.117285 
+L 470.342682 245.115215 
+L 448.340612 245.115215 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_275">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 271.824 293.619779 
+L 296.826353 293.619779 
+L 296.826353 268.617426 
+L 271.824 268.617426 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_276">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 296.826353 293.619779 
+L 321.828706 293.619779 
+L 321.828706 268.617426 
+L 296.826353 268.617426 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_277">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 321.828706 293.619779 
+L 346.831059 293.619779 
+L 346.831059 268.617426 
+L 321.828706 268.617426 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_278">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 346.831059 293.619779 
+L 371.833412 293.619779 
+L 371.833412 268.617426 
+L 346.831059 268.617426 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_279">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 371.833412 293.619779 
+L 396.835765 293.619779 
+L 396.835765 268.617426 
+L 371.833412 268.617426 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_280">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 396.835765 293.619779 
+L 421.838118 293.619779 
+L 421.838118 268.617426 
+L 396.835765 268.617426 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_281">
+    <path clip-path="url(#p5f3b5e5b89)" d="M 421.838118 293.619779 
+L 446.840471 293.619779 
+L 446.840471 268.617426 
+L 421.838118 268.617426 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="text_74">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 83.031342)" x="284.325176" y="83.031342">0,0</text>
+   </g>
+   <g id="text_75">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 83.031342)" x="309.327529" y="83.031342">0,1</text>
+   </g>
+   <g id="text_76">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 83.031342)" x="334.329882" y="83.031342">0,2</text>
+   </g>
+   <g id="text_77">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 83.031342)" x="359.332235" y="83.031342">0,3</text>
+   </g>
+   <g id="text_78">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 83.031342)" x="384.334588" y="83.031342">0,4</text>
+   </g>
+   <g id="text_79">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 83.031342)" x="409.336941" y="83.031342">0,5</text>
+   </g>
+   <g id="text_80">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 83.031342)" x="434.339294" y="83.031342">0,6</text>
+   </g>
+   <g id="text_81">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 83.031342)" x="459.341647" y="83.031342">0,7</text>
+   </g>
+   <g id="text_82">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 108.033695)" x="309.327529" y="108.033695">1,0</text>
+   </g>
+   <g id="text_83">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 108.033695)" x="334.329882" y="108.033695">1,1</text>
+   </g>
+   <g id="text_84">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 108.033695)" x="359.332235" y="108.033695">1,2</text>
+   </g>
+   <g id="text_85">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 108.033695)" x="384.334588" y="108.033695">1,3</text>
+   </g>
+   <g id="text_86">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 108.033695)" x="409.336941" y="108.033695">1,4</text>
+   </g>
+   <g id="text_87">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 108.033695)" x="434.339294" y="108.033695">1,5</text>
+   </g>
+   <g id="text_88">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 108.033695)" x="459.341647" y="108.033695">1,6</text>
+   </g>
+   <g id="text_89">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 133.036048)" x="284.325176" y="133.036048">1,7</text>
+   </g>
+   <g id="text_90">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 133.036048)" x="334.329882" y="133.036048">2,0</text>
+   </g>
+   <g id="text_91">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 133.036048)" x="359.332235" y="133.036048">2,1</text>
+   </g>
+   <g id="text_92">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 133.036048)" x="384.334588" y="133.036048">2,2</text>
+   </g>
+   <g id="text_93">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 133.036048)" x="409.336941" y="133.036048">2,3</text>
+   </g>
+   <g id="text_94">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 133.036048)" x="434.339294" y="133.036048">2,4</text>
+   </g>
+   <g id="text_95">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 133.036048)" x="459.341647" y="133.036048">2,5</text>
+   </g>
+   <g id="text_96">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 158.038401)" x="284.325176" y="158.038401">2,6</text>
+   </g>
+   <g id="text_97">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 158.038401)" x="309.327529" y="158.038401">2,7</text>
+   </g>
+   <g id="text_98">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 158.038401)" x="359.332235" y="158.038401">3,0</text>
+   </g>
+   <g id="text_99">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 158.038401)" x="384.334588" y="158.038401">3,1</text>
+   </g>
+   <g id="text_100">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 158.038401)" x="409.336941" y="158.038401">3,2</text>
+   </g>
+   <g id="text_101">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 158.038401)" x="434.339294" y="158.038401">3,3</text>
+   </g>
+   <g id="text_102">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 158.038401)" x="459.341647" y="158.038401">3,4</text>
+   </g>
+   <g id="text_103">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 183.040754)" x="284.325176" y="183.040754">3,5</text>
+   </g>
+   <g id="text_104">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 183.040754)" x="309.327529" y="183.040754">3,6</text>
+   </g>
+   <g id="text_105">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 183.040754)" x="334.329882" y="183.040754">3,7</text>
+   </g>
+   <g id="text_106">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 183.040754)" x="384.334588" y="183.040754">4,0</text>
+   </g>
+   <g id="text_107">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 183.040754)" x="409.336941" y="183.040754">4,1</text>
+   </g>
+   <g id="text_108">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 183.040754)" x="434.339294" y="183.040754">4,2</text>
+   </g>
+   <g id="text_109">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 183.040754)" x="459.341647" y="183.040754">4,3</text>
+   </g>
+   <g id="text_110">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 208.043107)" x="284.325176" y="208.043107">4,4</text>
+   </g>
+   <g id="text_111">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 208.043107)" x="309.327529" y="208.043107">4,5</text>
+   </g>
+   <g id="text_112">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 208.043107)" x="334.329882" y="208.043107">4,6</text>
+   </g>
+   <g id="text_113">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 208.043107)" x="359.332235" y="208.043107">4,7</text>
+   </g>
+   <g id="text_114">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 208.043107)" x="409.336941" y="208.043107">5,0</text>
+   </g>
+   <g id="text_115">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 208.043107)" x="434.339294" y="208.043107">5,1</text>
+   </g>
+   <g id="text_116">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 208.043107)" x="459.341647" y="208.043107">5,2</text>
+   </g>
+   <g id="text_117">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 233.04546)" x="284.325176" y="233.04546">5,3</text>
+   </g>
+   <g id="text_118">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 233.04546)" x="309.327529" y="233.04546">5,4</text>
+   </g>
+   <g id="text_119">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 233.04546)" x="334.329882" y="233.04546">5,5</text>
+   </g>
+   <g id="text_120">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 233.04546)" x="359.332235" y="233.04546">5,6</text>
+   </g>
+   <g id="text_121">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 233.04546)" x="384.334588" y="233.04546">5,7</text>
+   </g>
+   <g id="text_122">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 233.04546)" x="434.339294" y="233.04546">6,0</text>
+   </g>
+   <g id="text_123">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 233.04546)" x="459.341647" y="233.04546">6,1</text>
+   </g>
+   <g id="text_124">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 258.047812)" x="284.325176" y="258.047812">6,2</text>
+   </g>
+   <g id="text_125">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 258.047812)" x="309.327529" y="258.047812">6,3</text>
+   </g>
+   <g id="text_126">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 258.047812)" x="334.329882" y="258.047812">6,4</text>
+   </g>
+   <g id="text_127">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 258.047812)" x="359.332235" y="258.047812">6,5</text>
+   </g>
+   <g id="text_128">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 258.047812)" x="384.334588" y="258.047812">6,6</text>
+   </g>
+   <g id="text_129">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 258.047812)" x="409.336941" y="258.047812">6,7</text>
+   </g>
+   <g id="text_130">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 258.047812)" x="459.341647" y="258.047812">7,0</text>
+   </g>
+   <g id="text_131">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 283.050165)" x="284.325176" y="283.050165">7,1</text>
+   </g>
+   <g id="text_132">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 283.050165)" x="309.327529" y="283.050165">7,2</text>
+   </g>
+   <g id="text_133">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 283.050165)" x="334.329882" y="283.050165">7,3</text>
+   </g>
+   <g id="text_134">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 283.050165)" x="359.332235" y="283.050165">7,4</text>
+   </g>
+   <g id="text_135">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 283.050165)" x="384.334588" y="283.050165">7,5</text>
+   </g>
+   <g id="text_136">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 283.050165)" x="409.336941" y="283.050165">7,6</text>
+   </g>
+   <g id="text_137">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 283.050165)" x="434.339294" y="283.050165">7,7</text>
+   </g>
+   <g id="text_138">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 284.325176, 63.1845)" x="284.325176" y="63.1845">b0</text>
+   </g>
+   <g id="text_139">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 309.327529, 63.1845)" x="309.327529" y="63.1845">b1</text>
+   </g>
+   <g id="text_140">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 334.329882, 63.1845)" x="334.329882" y="63.1845">b2</text>
+   </g>
+   <g id="text_141">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 359.332235, 63.1845)" x="359.332235" y="63.1845">b3</text>
+   </g>
+   <g id="text_142">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 384.334588, 63.1845)" x="384.334588" y="63.1845">b4</text>
+   </g>
+   <g id="text_143">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 409.336941, 63.1845)" x="409.336941" y="63.1845">b5</text>
+   </g>
+   <g id="text_144">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 434.339294, 63.1845)" x="434.339294" y="63.1845">b6</text>
+   </g>
+   <g id="text_145">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 459.341647, 63.1845)" x="459.341647" y="63.1845">b7</text>
+   </g>
+   <g id="text_146">
+    <text style="fill:#0b0b0b;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:10px;font-style:normal;font-weight:normal;" transform="translate(295.149037 18.398438)">padded: tile[r][c] at r*(8+1)+c</text>
+    <text style="fill:#0b0b0b;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:10px;font-style:normal;font-weight:normal;" transform="translate(312.292787 29.59625)">column 0: one per bank</text>
+   </g>
+  </g>
+  <g id="axes_3">
+   <g id="patch_282">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 118.603309 
+L 552.849882 118.603309 
+L 552.849882 93.600956 
+L 527.847529 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_283">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 118.603309 
+L 577.852235 118.603309 
+L 577.852235 93.600956 
+L 552.849882 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_284">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 118.603309 
+L 602.854588 118.603309 
+L 602.854588 93.600956 
+L 577.852235 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_285">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 118.603309 
+L 627.856941 118.603309 
+L 627.856941 93.600956 
+L 602.854588 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_286">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 118.603309 
+L 652.859294 118.603309 
+L 652.859294 93.600956 
+L 627.856941 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_287">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 118.603309 
+L 677.861647 118.603309 
+L 677.861647 93.600956 
+L 652.859294 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_288">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 118.603309 
+L 702.864 118.603309 
+L 702.864 93.600956 
+L 677.861647 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_289">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 118.603309 
+L 727.866353 118.603309 
+L 727.866353 93.600956 
+L 702.864 93.600956 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_290">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 143.605662 
+L 552.849882 143.605662 
+L 552.849882 118.603309 
+L 527.847529 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_291">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 143.605662 
+L 577.852235 143.605662 
+L 577.852235 118.603309 
+L 552.849882 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_292">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 143.605662 
+L 602.854588 143.605662 
+L 602.854588 118.603309 
+L 577.852235 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_293">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 143.605662 
+L 627.856941 143.605662 
+L 627.856941 118.603309 
+L 602.854588 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_294">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 143.605662 
+L 652.859294 143.605662 
+L 652.859294 118.603309 
+L 627.856941 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_295">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 143.605662 
+L 677.861647 143.605662 
+L 677.861647 118.603309 
+L 652.859294 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_296">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 143.605662 
+L 702.864 143.605662 
+L 702.864 118.603309 
+L 677.861647 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_297">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 143.605662 
+L 727.866353 143.605662 
+L 727.866353 118.603309 
+L 702.864 118.603309 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_298">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 168.608015 
+L 552.849882 168.608015 
+L 552.849882 143.605662 
+L 527.847529 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_299">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 168.608015 
+L 577.852235 168.608015 
+L 577.852235 143.605662 
+L 552.849882 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_300">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 168.608015 
+L 602.854588 168.608015 
+L 602.854588 143.605662 
+L 577.852235 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_301">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 168.608015 
+L 627.856941 168.608015 
+L 627.856941 143.605662 
+L 602.854588 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_302">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 168.608015 
+L 652.859294 168.608015 
+L 652.859294 143.605662 
+L 627.856941 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_303">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 168.608015 
+L 677.861647 168.608015 
+L 677.861647 143.605662 
+L 652.859294 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_304">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 168.608015 
+L 702.864 168.608015 
+L 702.864 143.605662 
+L 677.861647 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_305">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 168.608015 
+L 727.866353 168.608015 
+L 727.866353 143.605662 
+L 702.864 143.605662 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_306">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 193.610368 
+L 552.849882 193.610368 
+L 552.849882 168.608015 
+L 527.847529 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_307">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 193.610368 
+L 577.852235 193.610368 
+L 577.852235 168.608015 
+L 552.849882 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_308">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 193.610368 
+L 602.854588 193.610368 
+L 602.854588 168.608015 
+L 577.852235 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_309">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 193.610368 
+L 627.856941 193.610368 
+L 627.856941 168.608015 
+L 602.854588 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_310">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 193.610368 
+L 652.859294 193.610368 
+L 652.859294 168.608015 
+L 627.856941 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_311">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 193.610368 
+L 677.861647 193.610368 
+L 677.861647 168.608015 
+L 652.859294 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_312">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 193.610368 
+L 702.864 193.610368 
+L 702.864 168.608015 
+L 677.861647 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_313">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 193.610368 
+L 727.866353 193.610368 
+L 727.866353 168.608015 
+L 702.864 168.608015 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_314">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 218.612721 
+L 552.849882 218.612721 
+L 552.849882 193.610368 
+L 527.847529 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_315">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 218.612721 
+L 577.852235 218.612721 
+L 577.852235 193.610368 
+L 552.849882 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_316">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 218.612721 
+L 602.854588 218.612721 
+L 602.854588 193.610368 
+L 577.852235 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_317">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 218.612721 
+L 627.856941 218.612721 
+L 627.856941 193.610368 
+L 602.854588 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_318">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 218.612721 
+L 652.859294 218.612721 
+L 652.859294 193.610368 
+L 627.856941 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_319">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 218.612721 
+L 677.861647 218.612721 
+L 677.861647 193.610368 
+L 652.859294 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_320">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 218.612721 
+L 702.864 218.612721 
+L 702.864 193.610368 
+L 677.861647 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_321">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 218.612721 
+L 727.866353 218.612721 
+L 727.866353 193.610368 
+L 702.864 193.610368 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_322">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 243.615074 
+L 552.849882 243.615074 
+L 552.849882 218.612721 
+L 527.847529 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_323">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 243.615074 
+L 577.852235 243.615074 
+L 577.852235 218.612721 
+L 552.849882 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_324">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 243.615074 
+L 602.854588 243.615074 
+L 602.854588 218.612721 
+L 577.852235 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_325">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 243.615074 
+L 627.856941 243.615074 
+L 627.856941 218.612721 
+L 602.854588 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_326">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 243.615074 
+L 652.859294 243.615074 
+L 652.859294 218.612721 
+L 627.856941 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_327">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 243.615074 
+L 677.861647 243.615074 
+L 677.861647 218.612721 
+L 652.859294 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_328">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 243.615074 
+L 702.864 243.615074 
+L 702.864 218.612721 
+L 677.861647 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_329">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 243.615074 
+L 727.866353 243.615074 
+L 727.866353 218.612721 
+L 702.864 218.612721 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_330">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 268.617426 
+L 552.849882 268.617426 
+L 552.849882 243.615074 
+L 527.847529 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_331">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 268.617426 
+L 577.852235 268.617426 
+L 577.852235 243.615074 
+L 552.849882 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_332">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 268.617426 
+L 602.854588 268.617426 
+L 602.854588 243.615074 
+L 577.852235 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_333">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 268.617426 
+L 627.856941 268.617426 
+L 627.856941 243.615074 
+L 602.854588 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_334">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 268.617426 
+L 652.859294 268.617426 
+L 652.859294 243.615074 
+L 627.856941 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_335">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 268.617426 
+L 677.861647 268.617426 
+L 677.861647 243.615074 
+L 652.859294 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_336">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 268.617426 
+L 702.864 268.617426 
+L 702.864 243.615074 
+L 677.861647 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_337">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 268.617426 
+L 727.866353 268.617426 
+L 727.866353 243.615074 
+L 702.864 243.615074 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_338">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 293.619779 
+L 552.849882 293.619779 
+L 552.849882 268.617426 
+L 527.847529 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_339">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 293.619779 
+L 577.852235 293.619779 
+L 577.852235 268.617426 
+L 552.849882 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_340">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 293.619779 
+L 602.854588 293.619779 
+L 602.854588 268.617426 
+L 577.852235 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_341">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 293.619779 
+L 627.856941 293.619779 
+L 627.856941 268.617426 
+L 602.854588 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_342">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 293.619779 
+L 652.859294 293.619779 
+L 652.859294 268.617426 
+L 627.856941 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_343">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 293.619779 
+L 677.861647 293.619779 
+L 677.861647 268.617426 
+L 652.859294 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_344">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 293.619779 
+L 702.864 293.619779 
+L 702.864 268.617426 
+L 677.861647 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_345">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 293.619779 
+L 727.866353 293.619779 
+L 727.866353 268.617426 
+L 702.864 268.617426 
+z
+" style="fill:#fcfcfb;stroke:#e9e8e4;stroke-linejoin:miter;stroke-width:0.8;"/>
+   </g>
+   <g id="patch_346">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 118.603309 
+L 552.849882 118.603309 
+L 552.849882 93.600956 
+L 527.847529 93.600956 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_347">
+    <path clip-path="url(#p017e79d6f6)" d="M 529.347671 117.103168 
+L 551.349741 117.103168 
+L 551.349741 95.101097 
+L 529.347671 95.101097 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_348">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 118.603309 
+L 577.852235 118.603309 
+L 577.852235 93.600956 
+L 552.849882 93.600956 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_349">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 118.603309 
+L 602.854588 118.603309 
+L 602.854588 93.600956 
+L 577.852235 93.600956 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_350">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 118.603309 
+L 627.856941 118.603309 
+L 627.856941 93.600956 
+L 602.854588 93.600956 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_351">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 118.603309 
+L 652.859294 118.603309 
+L 652.859294 93.600956 
+L 627.856941 93.600956 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_352">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 118.603309 
+L 677.861647 118.603309 
+L 677.861647 93.600956 
+L 652.859294 93.600956 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_353">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 118.603309 
+L 702.864 118.603309 
+L 702.864 93.600956 
+L 677.861647 93.600956 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_354">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 118.603309 
+L 727.866353 118.603309 
+L 727.866353 93.600956 
+L 702.864 93.600956 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_355">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 143.605662 
+L 577.852235 143.605662 
+L 577.852235 118.603309 
+L 552.849882 118.603309 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_356">
+    <path clip-path="url(#p017e79d6f6)" d="M 554.350024 142.105521 
+L 576.352094 142.105521 
+L 576.352094 120.10345 
+L 554.350024 120.10345 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_357">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 143.605662 
+L 552.849882 143.605662 
+L 552.849882 118.603309 
+L 527.847529 118.603309 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_358">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 143.605662 
+L 627.856941 143.605662 
+L 627.856941 118.603309 
+L 602.854588 118.603309 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_359">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 143.605662 
+L 602.854588 143.605662 
+L 602.854588 118.603309 
+L 577.852235 118.603309 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_360">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 143.605662 
+L 677.861647 143.605662 
+L 677.861647 118.603309 
+L 652.859294 118.603309 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_361">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 143.605662 
+L 652.859294 143.605662 
+L 652.859294 118.603309 
+L 627.856941 118.603309 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_362">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 143.605662 
+L 727.866353 143.605662 
+L 727.866353 118.603309 
+L 702.864 118.603309 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_363">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 143.605662 
+L 702.864 143.605662 
+L 702.864 118.603309 
+L 677.861647 118.603309 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_364">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 168.608015 
+L 602.854588 168.608015 
+L 602.854588 143.605662 
+L 577.852235 143.605662 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_365">
+    <path clip-path="url(#p017e79d6f6)" d="M 579.352376 167.107874 
+L 601.354447 167.107874 
+L 601.354447 145.105803 
+L 579.352376 145.105803 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_366">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 168.608015 
+L 627.856941 168.608015 
+L 627.856941 143.605662 
+L 602.854588 143.605662 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_367">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 168.608015 
+L 552.849882 168.608015 
+L 552.849882 143.605662 
+L 527.847529 143.605662 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_368">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 168.608015 
+L 577.852235 168.608015 
+L 577.852235 143.605662 
+L 552.849882 143.605662 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_369">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 168.608015 
+L 702.864 168.608015 
+L 702.864 143.605662 
+L 677.861647 143.605662 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_370">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 168.608015 
+L 727.866353 168.608015 
+L 727.866353 143.605662 
+L 702.864 143.605662 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_371">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 168.608015 
+L 652.859294 168.608015 
+L 652.859294 143.605662 
+L 627.856941 143.605662 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_372">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 168.608015 
+L 677.861647 168.608015 
+L 677.861647 143.605662 
+L 652.859294 143.605662 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_373">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 193.610368 
+L 627.856941 193.610368 
+L 627.856941 168.608015 
+L 602.854588 168.608015 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_374">
+    <path clip-path="url(#p017e79d6f6)" d="M 604.354729 192.110226 
+L 626.3568 192.110226 
+L 626.3568 170.108156 
+L 604.354729 170.108156 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_375">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 193.610368 
+L 602.854588 193.610368 
+L 602.854588 168.608015 
+L 577.852235 168.608015 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_376">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 193.610368 
+L 577.852235 193.610368 
+L 577.852235 168.608015 
+L 552.849882 168.608015 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_377">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 193.610368 
+L 552.849882 193.610368 
+L 552.849882 168.608015 
+L 527.847529 168.608015 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_378">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 193.610368 
+L 727.866353 193.610368 
+L 727.866353 168.608015 
+L 702.864 168.608015 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_379">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 193.610368 
+L 702.864 193.610368 
+L 702.864 168.608015 
+L 677.861647 168.608015 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_380">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 193.610368 
+L 677.861647 193.610368 
+L 677.861647 168.608015 
+L 652.859294 168.608015 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_381">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 193.610368 
+L 652.859294 193.610368 
+L 652.859294 168.608015 
+L 627.856941 168.608015 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_382">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 218.612721 
+L 652.859294 218.612721 
+L 652.859294 193.610368 
+L 627.856941 193.610368 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_383">
+    <path clip-path="url(#p017e79d6f6)" d="M 629.357082 217.112579 
+L 651.359153 217.112579 
+L 651.359153 195.110509 
+L 629.357082 195.110509 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_384">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 218.612721 
+L 677.861647 218.612721 
+L 677.861647 193.610368 
+L 652.859294 193.610368 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_385">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 218.612721 
+L 702.864 218.612721 
+L 702.864 193.610368 
+L 677.861647 193.610368 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_386">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 218.612721 
+L 727.866353 218.612721 
+L 727.866353 193.610368 
+L 702.864 193.610368 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_387">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 218.612721 
+L 552.849882 218.612721 
+L 552.849882 193.610368 
+L 527.847529 193.610368 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_388">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 218.612721 
+L 577.852235 218.612721 
+L 577.852235 193.610368 
+L 552.849882 193.610368 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_389">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 218.612721 
+L 602.854588 218.612721 
+L 602.854588 193.610368 
+L 577.852235 193.610368 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_390">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 218.612721 
+L 627.856941 218.612721 
+L 627.856941 193.610368 
+L 602.854588 193.610368 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_391">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 243.615074 
+L 677.861647 243.615074 
+L 677.861647 218.612721 
+L 652.859294 218.612721 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_392">
+    <path clip-path="url(#p017e79d6f6)" d="M 654.359435 242.114932 
+L 676.361506 242.114932 
+L 676.361506 220.112862 
+L 654.359435 220.112862 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_393">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 243.615074 
+L 652.859294 243.615074 
+L 652.859294 218.612721 
+L 627.856941 218.612721 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_394">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 243.615074 
+L 727.866353 243.615074 
+L 727.866353 218.612721 
+L 702.864 218.612721 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_395">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 243.615074 
+L 702.864 243.615074 
+L 702.864 218.612721 
+L 677.861647 218.612721 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_396">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 243.615074 
+L 577.852235 243.615074 
+L 577.852235 218.612721 
+L 552.849882 218.612721 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_397">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 243.615074 
+L 552.849882 243.615074 
+L 552.849882 218.612721 
+L 527.847529 218.612721 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_398">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 243.615074 
+L 627.856941 243.615074 
+L 627.856941 218.612721 
+L 602.854588 218.612721 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_399">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 243.615074 
+L 602.854588 243.615074 
+L 602.854588 218.612721 
+L 577.852235 218.612721 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_400">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 268.617426 
+L 702.864 268.617426 
+L 702.864 243.615074 
+L 677.861647 243.615074 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_401">
+    <path clip-path="url(#p017e79d6f6)" d="M 679.361788 267.117285 
+L 701.363859 267.117285 
+L 701.363859 245.115215 
+L 679.361788 245.115215 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_402">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 268.617426 
+L 727.866353 268.617426 
+L 727.866353 243.615074 
+L 702.864 243.615074 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_403">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 268.617426 
+L 652.859294 268.617426 
+L 652.859294 243.615074 
+L 627.856941 243.615074 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_404">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 268.617426 
+L 677.861647 268.617426 
+L 677.861647 243.615074 
+L 652.859294 243.615074 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_405">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 268.617426 
+L 602.854588 268.617426 
+L 602.854588 243.615074 
+L 577.852235 243.615074 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_406">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 268.617426 
+L 627.856941 268.617426 
+L 627.856941 243.615074 
+L 602.854588 243.615074 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_407">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 268.617426 
+L 552.849882 268.617426 
+L 552.849882 243.615074 
+L 527.847529 243.615074 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_408">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 268.617426 
+L 577.852235 268.617426 
+L 577.852235 243.615074 
+L 552.849882 243.615074 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_409">
+    <path clip-path="url(#p017e79d6f6)" d="M 702.864 293.619779 
+L 727.866353 293.619779 
+L 727.866353 268.617426 
+L 702.864 268.617426 
+z
+" style="fill:#2a78d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_410">
+    <path clip-path="url(#p017e79d6f6)" d="M 704.364141 292.119638 
+L 726.366212 292.119638 
+L 726.366212 270.117568 
+L 704.364141 270.117568 
+z
+" style="fill:none;stroke:#0b0b0b;stroke-linejoin:miter;stroke-width:2;"/>
+   </g>
+   <g id="patch_411">
+    <path clip-path="url(#p017e79d6f6)" d="M 677.861647 293.619779 
+L 702.864 293.619779 
+L 702.864 268.617426 
+L 677.861647 268.617426 
+z
+" style="fill:#eb6834;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_412">
+    <path clip-path="url(#p017e79d6f6)" d="M 652.859294 293.619779 
+L 677.861647 293.619779 
+L 677.861647 268.617426 
+L 652.859294 268.617426 
+z
+" style="fill:#1baf7a;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_413">
+    <path clip-path="url(#p017e79d6f6)" d="M 627.856941 293.619779 
+L 652.859294 293.619779 
+L 652.859294 268.617426 
+L 627.856941 268.617426 
+z
+" style="fill:#eda100;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_414">
+    <path clip-path="url(#p017e79d6f6)" d="M 602.854588 293.619779 
+L 627.856941 293.619779 
+L 627.856941 268.617426 
+L 602.854588 268.617426 
+z
+" style="fill:#e87ba4;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_415">
+    <path clip-path="url(#p017e79d6f6)" d="M 577.852235 293.619779 
+L 602.854588 293.619779 
+L 602.854588 268.617426 
+L 577.852235 268.617426 
+z
+" style="fill:#008300;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_416">
+    <path clip-path="url(#p017e79d6f6)" d="M 552.849882 293.619779 
+L 577.852235 293.619779 
+L 577.852235 268.617426 
+L 552.849882 268.617426 
+z
+" style="fill:#6250d6;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="patch_417">
+    <path clip-path="url(#p017e79d6f6)" d="M 527.847529 293.619779 
+L 552.849882 293.619779 
+L 552.849882 268.617426 
+L 527.847529 268.617426 
+z
+" style="fill:#e34948;stroke:#fcfcfb;stroke-linejoin:miter;stroke-width:1.5;"/>
+   </g>
+   <g id="text_147">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 108.033695)" x="540.348706" y="108.033695">0,0</text>
+   </g>
+   <g id="text_148">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 108.033695)" x="565.351059" y="108.033695">0,1</text>
+   </g>
+   <g id="text_149">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 108.033695)" x="590.353412" y="108.033695">0,2</text>
+   </g>
+   <g id="text_150">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 108.033695)" x="615.355765" y="108.033695">0,3</text>
+   </g>
+   <g id="text_151">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 108.033695)" x="640.358118" y="108.033695">0,4</text>
+   </g>
+   <g id="text_152">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 108.033695)" x="665.360471" y="108.033695">0,5</text>
+   </g>
+   <g id="text_153">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 108.033695)" x="690.362824" y="108.033695">0,6</text>
+   </g>
+   <g id="text_154">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 108.033695)" x="715.365176" y="108.033695">0,7</text>
+   </g>
+   <g id="text_155">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 133.036048)" x="565.351059" y="133.036048">1,0</text>
+   </g>
+   <g id="text_156">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 133.036048)" x="540.348706" y="133.036048">1,1</text>
+   </g>
+   <g id="text_157">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 133.036048)" x="615.355765" y="133.036048">1,2</text>
+   </g>
+   <g id="text_158">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 133.036048)" x="590.353412" y="133.036048">1,3</text>
+   </g>
+   <g id="text_159">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 133.036048)" x="665.360471" y="133.036048">1,4</text>
+   </g>
+   <g id="text_160">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 133.036048)" x="640.358118" y="133.036048">1,5</text>
+   </g>
+   <g id="text_161">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 133.036048)" x="715.365176" y="133.036048">1,6</text>
+   </g>
+   <g id="text_162">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 133.036048)" x="690.362824" y="133.036048">1,7</text>
+   </g>
+   <g id="text_163">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 158.038401)" x="590.353412" y="158.038401">2,0</text>
+   </g>
+   <g id="text_164">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 158.038401)" x="615.355765" y="158.038401">2,1</text>
+   </g>
+   <g id="text_165">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 158.038401)" x="540.348706" y="158.038401">2,2</text>
+   </g>
+   <g id="text_166">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 158.038401)" x="565.351059" y="158.038401">2,3</text>
+   </g>
+   <g id="text_167">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 158.038401)" x="690.362824" y="158.038401">2,4</text>
+   </g>
+   <g id="text_168">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 158.038401)" x="715.365176" y="158.038401">2,5</text>
+   </g>
+   <g id="text_169">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 158.038401)" x="640.358118" y="158.038401">2,6</text>
+   </g>
+   <g id="text_170">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 158.038401)" x="665.360471" y="158.038401">2,7</text>
+   </g>
+   <g id="text_171">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 183.040754)" x="615.355765" y="183.040754">3,0</text>
+   </g>
+   <g id="text_172">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 183.040754)" x="590.353412" y="183.040754">3,1</text>
+   </g>
+   <g id="text_173">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 183.040754)" x="565.351059" y="183.040754">3,2</text>
+   </g>
+   <g id="text_174">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 183.040754)" x="540.348706" y="183.040754">3,3</text>
+   </g>
+   <g id="text_175">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 183.040754)" x="715.365176" y="183.040754">3,4</text>
+   </g>
+   <g id="text_176">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 183.040754)" x="690.362824" y="183.040754">3,5</text>
+   </g>
+   <g id="text_177">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 183.040754)" x="665.360471" y="183.040754">3,6</text>
+   </g>
+   <g id="text_178">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 183.040754)" x="640.358118" y="183.040754">3,7</text>
+   </g>
+   <g id="text_179">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 208.043107)" x="640.358118" y="208.043107">4,0</text>
+   </g>
+   <g id="text_180">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 208.043107)" x="665.360471" y="208.043107">4,1</text>
+   </g>
+   <g id="text_181">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 208.043107)" x="690.362824" y="208.043107">4,2</text>
+   </g>
+   <g id="text_182">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 208.043107)" x="715.365176" y="208.043107">4,3</text>
+   </g>
+   <g id="text_183">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 208.043107)" x="540.348706" y="208.043107">4,4</text>
+   </g>
+   <g id="text_184">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 208.043107)" x="565.351059" y="208.043107">4,5</text>
+   </g>
+   <g id="text_185">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 208.043107)" x="590.353412" y="208.043107">4,6</text>
+   </g>
+   <g id="text_186">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 208.043107)" x="615.355765" y="208.043107">4,7</text>
+   </g>
+   <g id="text_187">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 233.04546)" x="665.360471" y="233.04546">5,0</text>
+   </g>
+   <g id="text_188">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 233.04546)" x="640.358118" y="233.04546">5,1</text>
+   </g>
+   <g id="text_189">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 233.04546)" x="715.365176" y="233.04546">5,2</text>
+   </g>
+   <g id="text_190">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 233.04546)" x="690.362824" y="233.04546">5,3</text>
+   </g>
+   <g id="text_191">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 233.04546)" x="565.351059" y="233.04546">5,4</text>
+   </g>
+   <g id="text_192">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 233.04546)" x="540.348706" y="233.04546">5,5</text>
+   </g>
+   <g id="text_193">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 233.04546)" x="615.355765" y="233.04546">5,6</text>
+   </g>
+   <g id="text_194">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 233.04546)" x="590.353412" y="233.04546">5,7</text>
+   </g>
+   <g id="text_195">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 258.047812)" x="690.362824" y="258.047812">6,0</text>
+   </g>
+   <g id="text_196">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 258.047812)" x="715.365176" y="258.047812">6,1</text>
+   </g>
+   <g id="text_197">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 258.047812)" x="640.358118" y="258.047812">6,2</text>
+   </g>
+   <g id="text_198">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 258.047812)" x="665.360471" y="258.047812">6,3</text>
+   </g>
+   <g id="text_199">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 258.047812)" x="590.353412" y="258.047812">6,4</text>
+   </g>
+   <g id="text_200">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 258.047812)" x="615.355765" y="258.047812">6,5</text>
+   </g>
+   <g id="text_201">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 258.047812)" x="540.348706" y="258.047812">6,6</text>
+   </g>
+   <g id="text_202">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 258.047812)" x="565.351059" y="258.047812">6,7</text>
+   </g>
+   <g id="text_203">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 283.050165)" x="715.365176" y="283.050165">7,0</text>
+   </g>
+   <g id="text_204">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 283.050165)" x="690.362824" y="283.050165">7,1</text>
+   </g>
+   <g id="text_205">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 283.050165)" x="665.360471" y="283.050165">7,2</text>
+   </g>
+   <g id="text_206">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 283.050165)" x="640.358118" y="283.050165">7,3</text>
+   </g>
+   <g id="text_207">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 283.050165)" x="615.355765" y="283.050165">7,4</text>
+   </g>
+   <g id="text_208">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 283.050165)" x="590.353412" y="283.050165">7,5</text>
+   </g>
+   <g id="text_209">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 283.050165)" x="565.351059" y="283.050165">7,6</text>
+   </g>
+   <g id="text_210">
+    <text style="fill:#ffffff;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:7px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 283.050165)" x="540.348706" y="283.050165">7,7</text>
+   </g>
+   <g id="text_211">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 540.348706, 88.186853)" x="540.348706" y="88.186853">b0</text>
+   </g>
+   <g id="text_212">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 565.351059, 88.186853)" x="565.351059" y="88.186853">b1</text>
+   </g>
+   <g id="text_213">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 590.353412, 88.186853)" x="590.353412" y="88.186853">b2</text>
+   </g>
+   <g id="text_214">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 615.355765, 88.186853)" x="615.355765" y="88.186853">b3</text>
+   </g>
+   <g id="text_215">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 640.358118, 88.186853)" x="640.358118" y="88.186853">b4</text>
+   </g>
+   <g id="text_216">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 665.360471, 88.186853)" x="665.360471" y="88.186853">b5</text>
+   </g>
+   <g id="text_217">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 690.362824, 88.186853)" x="690.362824" y="88.186853">b6</text>
+   </g>
+   <g id="text_218">
+    <text style="fill:#52514e;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:8px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 715.365176, 88.186853)" x="715.365176" y="88.186853">b7</text>
+   </g>
+   <g id="text_219">
+    <text style="fill:#0b0b0b;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:10px;font-style:normal;font-weight:normal;" transform="translate(573.766316 18.398438)">swizzled: tile[r][c ^ r]</text>
+    <text style="fill:#0b0b0b;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;font-size:10px;font-style:normal;font-weight:normal;" transform="translate(568.316316 29.59625)">column 0: one per bank</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p6b814f4050">
+   <rect height="255.024" width="210.019765" x="10.8" y="43.59625"/>
+  </clipPath>
+  <clipPath id="p5f3b5e5b89">
+   <rect height="255.024" width="210.019765" x="266.823529" y="43.59625"/>
+  </clipPath>
+  <clipPath id="p017e79d6f6">
+   <rect height="255.024" width="210.019765" x="522.847059" y="43.59625"/>
+  </clipPath>
+ </defs>
+</svg>
