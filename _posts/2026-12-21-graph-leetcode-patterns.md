@@ -343,7 +343,7 @@ def topo_sort(n: int, edges: Iterable[Sequence[int]]) -> list[int] | None:
 
 ```cpp
 std::optional<std::vector<int>> topo_sort(
-    int n, 
+    int n,
     const std::vector<std::vector<int>>& edges
 ) {
     std::vector<std::vector<int>> g(n);
@@ -363,7 +363,7 @@ std::optional<std::vector<int>> topo_sort(
         for (int v : g[u])
             if (--indeg[v] == 0) q.push(v);
     }
-    if ((int)order.size() != n) 
+    if ((int)order.size() != n)
         return std::nullopt;  // cycle
     return order;
 }
@@ -417,8 +417,8 @@ class DSU:
 struct DSU {
     std::vector<int> parent, size;
 
-    DSU(int n) : parent(n), size(n, 1) { 
-        std::iota(parent.begin(), parent.end(), 0); 
+    DSU(int n) : parent(n), size(n, 1) {
+        std::iota(parent.begin(), parent.end(), 0);
     }
 
     int find(int x) {
@@ -431,9 +431,9 @@ struct DSU {
 
     bool unite(int a, int b) {  // `union` is a keyword in C++
         a = find(a), b = find(b);
-        if (a == b) 
+        if (a == b)
             return false;  // already connected
-        if (size[a] < size[b]) 
+        if (size[a] < size[b])
             std::swap(a, b);
         parent[b] = a;
         size[a] += size[b];
@@ -489,7 +489,7 @@ def dijkstra(g: Mapping[int, Iterable[tuple[int, float]]], src: int) -> dict[int
 ```cpp
 // g[u] = {(v, w), ...}
 std::vector<long long> dijkstra(
-    const std::vector<std::vector<std::pair<int, int>>>& g, 
+    const std::vector<std::vector<std::pair<int, int>>>& g,
     int src
 ) {
     std::vector<long long> dist(g.size(), LLONG_MAX);
@@ -577,8 +577,8 @@ def shortest(start: T, target: T, neighbors: Callable[[T], Iterable[T]]) -> int:
 ```cpp
 template <class State, class Neighbors>  // neighbors(u) returns a vector<State>
 int shortest(
-    const State& start, 
-    const State& target, 
+    const State& start,
+    const State& target,
     Neighbors&& neighbors
 ) {
     if (start == target) return 0;
@@ -589,9 +589,9 @@ int shortest(
         auto [u, d] = q.front();
         q.pop();
         for (const State& v : neighbors(u)) {
-            if (v == target) 
+            if (v == target)
                 return d + 1;
-            if (seen.insert(v).second) 
+            if (seen.insert(v).second)
                 q.push({v, d + 1});
         }
     }
@@ -739,12 +739,12 @@ long long prim_dense(int n, Cost&& cost) {
     for (int iter = 0; iter < n; iter++) {
         int u = -1;
         for (int i = 0; i < n; i++)
-            if (!in_tree[i] && (u == -1 || best[i] < best[u])) 
+            if (!in_tree[i] && (u == -1 || best[i] < best[u]))
                 u = i;
         in_tree[u] = true;
         total += best[u];
         for (int v = 0; v < n; v++)
-            if (!in_tree[v]) 
+            if (!in_tree[v])
                 best[v] = std::min(best[v], (long long)cost(u, v));
     }
     return total;
@@ -792,8 +792,8 @@ def bellman_ford(
 ```cpp
 // edges = {{u, v, w}, ...}
 std::vector<long long> bellman_ford(
-    int n, 
-    const std::vector<std::vector<int>>& edges, 
+    int n,
+    const std::vector<std::vector<int>>& edges,
     int src,
     int max_edges = -1
 ) {
@@ -811,7 +811,7 @@ std::vector<long long> bellman_ford(
                 changed = true;
             }
         }
-        if (!changed) 
+        if (!changed)
             break;
     }
     return dist;
@@ -860,7 +860,7 @@ def zero_one_bfs(
 ```cpp
 // g[u] = {(v, w), ...}, w in {0, 1}
 std::vector<int> zero_one_bfs(
-    const std::vector<std::vector<std::pair<int, int>>>& g, 
+    const std::vector<std::vector<std::pair<int, int>>>& g,
     int src
 ) {
     std::vector<int> dist(g.size(), INT_MAX);
@@ -959,7 +959,7 @@ def heaviest_path(
 
 ```cpp
 std::optional<long long> heaviest_path(
-    int n, 
+    int n,
     const std::vector<std::vector<int>>& edges,
     const std::vector<int>& weight
 ) {
@@ -973,7 +973,7 @@ std::optional<long long> heaviest_path(
     std::vector<long long> best(weight.begin(), weight.end());
     std::queue<int> q;
     for (int u = 0; u < n; u++)
-        if (indeg[u] == 0) 
+        if (indeg[u] == 0)
             q.push(u);
     int seen = 0;
     while (!q.empty()) {
@@ -982,11 +982,11 @@ std::optional<long long> heaviest_path(
         seen++;
         for (int v : g[u]) {
             best[v] = std::max(best[v], best[u] + weight[v]);  // <- the DP
-            if (--indeg[v] == 0) 
+            if (--indeg[v] == 0)
                 q.push(v);
         }
     }
-    if (seen != n) 
+    if (seen != n)
         return std::nullopt;  // cycle
     return *std::max_element(best.begin(), best.end());
 }
@@ -1033,7 +1033,7 @@ int longest_increasing_path(const std::vector<std::vector<int>>& matrix) {
 
     int ans = 0;
     for (int r = 0; r < m; r++)
-        for (int c = 0; c < n; c++) 
+        for (int c = 0; c < n; c++)
             ans = std::max(ans, longest_from(longest_from, r, c));
     return ans;
 }
@@ -1186,7 +1186,7 @@ def tree_centers(n: int, edges: Sequence[Sequence[int]]) -> list[int]:
 
 ```cpp
 std::vector<int> tree_centers(
-    int n, 
+    int n,
     const std::vector<std::vector<int>>& edges
 ) {
     if (n <= 2) {
@@ -1198,7 +1198,7 @@ std::vector<int> tree_centers(
     std::vector<int> deg(n), leaves;
     for (int u = 0; u < n; u++) {
         deg[u] = g[u].size();
-        if (deg[u] == 1) 
+        if (deg[u] == 1)
             leaves.push_back(u);
     }
     int remaining = n;
@@ -1207,7 +1207,7 @@ std::vector<int> tree_centers(
         std::vector<int> next_leaves;
         for (int u : leaves)
             for (int v : g[u])
-                if (--deg[v] == 1) 
+                if (--deg[v] == 1)
                     next_leaves.push_back(v);
         leaves = std::move(next_leaves);
     }
@@ -1339,12 +1339,12 @@ std::vector<std::vector<int>> bridges(
     auto dfs = [&](auto&& self, int u, int parent) -> void {
         disc[u] = low[u] = t++;
         for (int v : g[u]) {
-            if (v == parent) 
+            if (v == parent)
                 continue;
             if (disc[v] == -1) {
                 self(self, v, u);
                 low[u] = std::min(low[u], low[v]);
-                if (low[v] > disc[u]) 
+                if (low[v] > disc[u])
                     out.push_back({u, v});
             } else {
                 low[u] = std::min(low[u], disc[v]);
@@ -1353,7 +1353,7 @@ std::vector<std::vector<int>> bridges(
     };
 
     for (int u = 0; u < n; u++)
-        if (disc[u] == -1) 
+        if (disc[u] == -1)
             dfs(dfs, u, -1);
     return out;
 }
