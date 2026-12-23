@@ -254,7 +254,7 @@ The engine is ~1100 lines because it skips nearly everything that makes an infer
 
 # TODOs
 
-Two things I'd do next, one for each regime: speculative decoding makes a *single* sequence decode faster, and a paged KV cache is what makes *many* sequences possible.
+What I'd do next, split by regime: speculative decoding makes a *single* sequence decode faster; the other three are what it takes to serve *many* sequences at once, and they only pay off together.
 
 **Speculative decoding (batch 1).**
 Decode at batch 1 is bandwidth-bound: every step reads all 27 GB of weights to produce one token, and the arithmetic units mostly wait.
@@ -276,6 +276,20 @@ After the 27 GB of weights there's ~19 GB left, room for ~120k tokens in total.
 Reserving a fixed maximum context for every sequence wastes most of that on space that's never filled; paging instead allocates the cache in small blocks as each sequence grows, and the attention kernels follow a per-sequence block table.
 That's what lets ~29 sequences of 4k tokens share the card, and so what batched decode needs: with many sequences per step, each 27 GB pass over the weights serves many tokens instead of one.
 For a single sequence it buys nothing, which is why it's here rather than in the ladder.
+
+**Ragged / paged attention (batch > 1).**
+Both attention kernels assume one sequence whose keys sit contiguously in one buffer.
+In a batch, every sequence has its own length, and with paging its keys are scattered across blocks.
+So the kernels need two extra inputs, per-sequence lengths and per-sequence block tables, and every K/V tile load becomes "look up which block holds keys $j_0 \ldots j_0 + 63$ of sequence $b$" instead of pointer arithmetic.
+Split-K decode attention extends naturally, since it already treats a sequence as a list of 256-key chunks: make each chunk a page, and the grid becomes (sequence, KV head, page).
+Prefill attention has the same problem one level up, when several prompts of different lengths are packed into one batch.
+
+**Continuous batching (batch > 1).**
+Given paging and ragged attention, the scheduler decides *which* sequences run in each step.
+A static batch (start $B$ requests together, finish when the longest is done) leaves most of the batch idle as short requests finish, and makes new requests wait for the whole batch.
+Continuous batching re-forms the batch every step: finished sequences leave and free their pages, waiting ones join as soon as there's room.
+That's what keeps the batch full under real traffic, and so what turns the weight reuse of batching into actual throughput.
+It also needs a GEMM for the in-between batch sizes: a batch of 8 or 32 decode tokens is too many for the GEMV and wastes most of the WMMA GEMM's 128-token tiles.
 
 [^hipblas]: On ROCm 6.5, llama.cpp's HIP build needs `-DCMAKE_HIP_FLAGS=-DHIPBLAS_V2`, otherwise `hipblasGemmEx` fails to compile against the hipBLAS 2.x compute-type API.
 [^tie]: Small differences in summation order (fp32 accumulation in a different order, bf16 vs fp32 intermediates) move logits by a few hundredths, and that's enough to flip a 0.005 tie. On an 833-token prompt, levels 1, 2, and 5–7 match llama.cpp's greedy continuation exactly (levels 0, 3, and 4 prefill at a few tokens per second, so I didn't run them on it).
