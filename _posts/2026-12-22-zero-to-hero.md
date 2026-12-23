@@ -247,11 +247,35 @@ The engine is ~1100 lines because it skips nearly everything that makes an infer
 * **One sequence at a time.** Everything above is batch size 1. A server decoding many sequences at once turns each decode GEMV into a skinny GEMM that reuses every weight it loads across the batch, which is where most of the real-world throughput comes from. llama.cpp's server does this (parallel slots, continuous batching); this engine doesn't. At batch 1 decode is capped by bandwidth at ~32 tok/s no matter what, so batching is the next big lever, not a further kernel trick.
 * **No tokenizer, no sampling.** The engine takes token ids and emits token ids; I borrowed llama.cpp's tokenizer to produce them. Sampling is greedy argmax only: no temperature, top-k/top-p, repetition penalties, grammars, or chat templates.
 * **One model, one GPU.** The kernels hard-code head dim 128, four query heads per KV head, wave32, and RDNA3's WMMA instructions. No other architecture, no multi-GPU, no CPU offload. And Ministral 3 is multimodal: I ignored the vision encoder entirely.
-* **The simple memory model.** The KV cache is one preallocated buffer per layer with a fixed capacity. No paging, no context shifting when it fills up, no prompt caching, and the whole prompt goes through in one batch rather than in llama.cpp's 512-token micro-batches.
+* **The simple memory model.** The KV cache is one preallocated buffer per layer with a fixed capacity (paging is a TODO, below). No context shifting when it fills up, no prompt caching across requests, and the whole prompt goes through in one batch rather than in llama.cpp's 512-token micro-batches.
 * **Long context, beyond the benchmark.** I measured up to 4096 tokens of context. The YaRN RoPE and the attention-temperature scaling (which only kicks in past 16k positions) follow llama.cpp's code, but I didn't check either against it at those lengths.
 * **Other quantization formats, and integer math.** Only Q8_0, and only by dequantizing to floats inside the kernels. llama.cpp supports dozens of formats (the K-quants, the I-quants, ...), and for quantized weights it never goes back to floats: it first quantizes the *activations* to 8-bit blocks too (`quantize_row_q8_1`), then multiplies int8 by int8. On RDNA3, decode does that with `v_dot4` instructions (four byte products summed into an int32, via `__builtin_amdgcn_sudot4` in `vecdotq.cuh`), and prefill with the int8 WMMA instruction (`__builtin_amdgcn_wmma_i32_16x16x16_iu8_w32`, in `mma.cuh`).
 * **Tuning.** The WMMA GEMM uses one tile shape for every matrix, picked once and never tuned, and I didn't compare it against hipBLASLt. The GEMMs are now most of the prefill time, so they're the likeliest home of the remaining 3% gap at short context, though I haven't profiled it.
-* **Speculative decoding**, which gets around the batch-1 bandwidth bound in a different way: a small draft model proposes several tokens and the big one checks them in a single prefill-like pass.
+
+# TODOs
+
+Two things I'd do next, one for each regime: speculative decoding makes a *single* sequence decode faster, and a paged KV cache is what makes *many* sequences possible.
+
+**Speculative decoding (batch 1).**
+Decode at batch 1 is bandwidth-bound: every step reads all 27 GB of weights to produce one token, and the arithmetic units mostly wait.
+Speculative decoding spends that idle compute: something cheap proposes the next $k$ tokens, and the 14B checks all of them in one pass, which reads the weights once, like a tiny prefill.
+With greedy decoding the output is identical to decoding normally; you just get several tokens per pass over the weights.
+If each proposed token is accepted with probability $lpha$, a pass yields $(1 - lpha^{k+1}) / (1 - lpha)$ tokens on average.
+Two back-of-the-envelope cases, assuming a 5-token check costs about the same as a 1-token step (it should, while the step is bandwidth-bound):
+
+* **Prompt lookup** as the "draft": propose tokens by copying the text that followed the last occurrence of the current n-gram in the context. It's free, and when a coding model is editing code it's repeating most of what it reads, so acceptance is high. At $k = 4$, $lpha = 0.8$ that's 3.4 tokens per pass, so up to ~3× decode.
+* **A small draft model** with the same tokenizer. Its own weight reads eat into the gain: a ~7 GB draft at $k = 4$, $lpha = 0.7$ gives 2.8 tokens per pass but costs ~2× the reads per pass, so ~1.4×.
+
+Either would take decode past the ~32 tok/s that one-token-per-pass can never exceed.
+The engine needs two pieces for it: a GEMV that handles 2–8 tokens at once (5 tokens currently go to the WMMA GEMM, whose tiles are 128 tokens tall; llama.cpp's quantized matrix-vector kernel handles up to 8), and rolling the KV cache back over rejected tokens, which here is just resetting the position.
+The gain shrinks as batch size grows: once many sequences share each weight read, the compute that speculation borrows is no longer idle.
+
+**A paged KV cache (batch > 1).**
+The cache costs 40 layers × (1024 K + 1024 V) × 2 bytes = 160 KB per token.
+After the 27 GB of weights there's ~19 GB left, room for ~120k tokens in total.
+Reserving a fixed maximum context for every sequence wastes most of that on space that's never filled; paging instead allocates the cache in small blocks as each sequence grows, and the attention kernels follow a per-sequence block table.
+That's what lets ~29 sequences of 4k tokens share the card, and so what batched decode needs: with many sequences per step, each 27 GB pass over the weights serves many tokens instead of one.
+For a single sequence it buys nothing, which is why it's here rather than in the ladder.
 
 [^hipblas]: On ROCm 6.5, llama.cpp's HIP build needs `-DCMAKE_HIP_FLAGS=-DHIPBLAS_V2`, otherwise `hipblasGemmEx` fails to compile against the hipBLAS 2.x compute-type API.
 [^tie]: Small differences in summation order (fp32 accumulation in a different order, bf16 vs fp32 intermediates) move logits by a few hundredths, and that's enough to flip a 0.005 tie. On an 833-token prompt, levels 1, 2, and 5–7 match llama.cpp's greedy continuation exactly (levels 0, 3, and 4 prefill at a few tokens per second, so I didn't run them on it).
