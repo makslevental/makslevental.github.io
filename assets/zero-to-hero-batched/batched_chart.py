@@ -16,16 +16,17 @@ for r in csv.DictReader(open(sys.argv[1])):
     data[r["series"]][int(r["B"])] = float(r["tg"])
 out = sys.argv[2]
 
-# Levels 0-3 in the fixed categorical order; llama.cpp in neutral ink.
+# Levels in the fixed categorical order (level 4 only changes Q8_0); llama.cpp in neutral ink.
 SERIES = [("level 0", "s1", "0: sequential"),
           ("level 1", "s2", "1: batched pass"),
           ("level 2", "s3", "2: WMMA GEMV"),
-          ("level 3", "s4", "3: + multi-token GEMV"),
+          ("level 3", "s4", "3: + multi-token"),
+          ("level 5", "s5", "5: shared activations"),
           ("llama.cpp", "ref", "llama.cpp")]
 BS = [1, 2, 4, 8, 16, 32, 64]
 
 W, PW, PH = 920, 380, 250
-LEFT, GAP, TOP = 56, 76, 88
+LEFT, GAP, TOP = 56, 76, 108
 H = TOP + PH + 46
 
 
@@ -63,11 +64,11 @@ svg = [f'<svg class="zthb-chart" viewBox="0 0 {W} {H}" width="100%" role="img" '
        '<title id="zthb-title">Batched decode throughput and time per step, by ladder level and llama.cpp</title>',
        '<desc id="zthb-desc">Line charts; the same numbers are in the ladder table.</desc>',
        """<style>
-.zthb-chart { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --ref: var(--fg, #1f2328);
+.zthb-chart { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --ref: var(--fg, #1f2328);
   font-family: var(--font-sans, sans-serif); }
-:root[data-theme="dark"] .zthb-chart { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; }
+:root[data-theme="dark"] .zthb-chart { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zthb-chart {
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; } }
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; } }
 .zthb-chart text { fill: var(--fg, #1f2328); font-size: 13px; }
 .zthb-chart .muted { fill: var(--muted, #59636e); font-size: 12px; }
 .zthb-chart .head { font-weight: 600; font-size: 14px; }
@@ -80,19 +81,19 @@ svg = [f'<svg class="zthb-chart" viewBox="0 0 {W} {H}" width="100%" role="img" '
 .zthb-chart .s2 { stroke: var(--s2); } .zthb-chart .dot.s2 { fill: var(--s2); stroke: var(--bg, #fff); }
 .zthb-chart .s3 { stroke: var(--s3); } .zthb-chart .dot.s3 { fill: var(--s3); stroke: var(--bg, #fff); }
 .zthb-chart .s4 { stroke: var(--s4); } .zthb-chart .dot.s4 { fill: var(--s4); stroke: var(--bg, #fff); }
+.zthb-chart .s5 { stroke: var(--s5); } .zthb-chart .dot.s5 { fill: var(--s5); stroke: var(--bg, #fff); }
 .zthb-chart .ref { stroke: var(--ref); } .zthb-chart .dot.ref { fill: var(--ref); stroke: var(--bg, #fff); }
 .zthb-chart .key { stroke-width: 2; }
 </style>"""]
 
-# legend row
-lx = LEFT
-for name, cls, label in SERIES:
-    svg.append(f'<line class="key {cls}" x1="{lx}" x2="{lx + 18}" y1="18" y2="18"/>'
-               f'<circle class="dot {cls}" cx="{lx + 9}" cy="18" r="4"/>')
-    svg.append(f'<text x="{lx + 24}" y="22">{label}</text>')
-    lx += 24 + 8 * len(label) + 26
+# legend: a fixed grid, 3 entries per row (text widths aren't reliable to estimate)
+for i, (name, cls, label) in enumerate(SERIES):
+    lx, ly = LEFT + (i % 3) * 280, 16 + (i // 3) * 22
+    svg.append(f'<line class="key {cls}" x1="{lx}" x2="{lx + 18}" y1="{ly}" y2="{ly}"/>'
+               f'<circle class="dot {cls}" cx="{lx + 9}" cy="{ly}" r="4"/>')
+    svg.append(f'<text x="{lx + 24}" y="{ly + 4}">{label}</text>')
 
-svg += panel(LEFT, "Decode throughput (tok/s, all sequences)", 700, [0, 100, 200, 300, 400, 500, 600, 700],
+svg += panel(LEFT, "Decode throughput (tok/s, all sequences)", 800, [0, 200, 400, 600, 800],
              lambda b, tg: tg, None, None, clip=1e9)
 svg += panel(LEFT + PW + GAP, "Time per decode step (ms, lower is better)", 160, [0, 40, 80, 120, 160],
              lambda b, tg: 1000 * b / tg, None, None, clip=160)

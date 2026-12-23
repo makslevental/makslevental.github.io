@@ -1,40 +1,47 @@
 series,B,tg
-llama.cpp,1,42.09
-llama.cpp,2,78.27
-llama.cpp,4,148.93
-llama.cpp,8,232.5
-llama.cpp,16,454.67
-llama.cpp,32,743.06
-llama.cpp,64,986.74
-level 4,1,42.82
-level 4,2,82.2
-level 4,4,149.0
-level 4,8,251.94
-level 4,16,475.94
-level 4,32,716.0
-level 4,64,893.39
-level 3,1,42.71
-level 3,2,82.08
-level 3,4,148.59
-level 3,8,119.17
-level 3,16,234.02
-level 3,32,410.59
-level 3,64,658.1
-level 2,1,42.8
-level 2,2,30.51
-level 2,4,60.42
-level 2,8,119.17
-level 2,16,233.39
-level 2,32,410.69
-level 2,64,657.4
-level 1,1,42.79
-level 1,2,27.73
-level 1,4,54.84
-level 1,8,108.1
-level 1,16,210.54
-level 1,32,389.73
-level 1,64,680.91
-level 0,1,42.79
-level 0,2,42.79
-level 0,4,42.79
-level 0,8,42.8
+llama.cpp,1,42.06
+llama.cpp,2,78.3
+llama.cpp,4,149.04
+llama.cpp,8,233.19
+llama.cpp,16,454.71
+llama.cpp,32,741.92
+llama.cpp,64,979.37
+level 5,1,42.8
+level 5,2,82.16
+level 5,4,148.39
+level 5,8,256.78
+level 5,16,479.93
+level 5,32,810.9
+level 5,64,1150.27
+level 4,1,42.8
+level 4,2,82.11
+level 4,4,147.85
+level 4,8,250.66
+level 4,16,474.1
+level 4,32,713.23
+level 4,64,889.55
+level 3,1,42.72
+level 3,2,82.06
+level 3,4,148.04
+level 3,8,119.14
+level 3,16,232.82
+level 3,32,408.93
+level 3,64,655.21
+level 2,1,42.79
+level 2,2,30.42
+level 2,4,60.28
+level 2,8,119.23
+level 2,16,233.63
+level 2,32,410.66
+level 2,64,654.99
+level 1,1,42.76
+level 1,2,27.64
+level 1,4,54.67
+level 1,8,107.76
+level 1,16,209.58
+level 1,32,388.49
+level 1,64,679.55
+level 0,1,42.78
+level 0,2,42.76
+level 0,4,42.77
+level 0,8,42.78

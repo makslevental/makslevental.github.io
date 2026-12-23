@@ -9,6 +9,7 @@
 // prefill (S_PP) and decode (S_TG) throughput. --level N switches on the first
 // N batching optimizations (0 = decode the sequences one after another).
 #include <hip/hip_runtime.h>
+#include <type_traits>
 #include <algorithm>
 #include <chrono>
 #include <cmath>

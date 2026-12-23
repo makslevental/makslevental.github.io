@@ -9,6 +9,7 @@
 // prefill (S_PP) and decode (S_TG) throughput. --level N switches on the first
 // N batching optimizations (0 = decode the sequences one after another).
 #include <hip/hip_runtime.h>
+#include <type_traits>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -835,6 +836,31 @@ static State make_state(const Model &m, int max_T, int max_seqs, int ctx) {
 constexpr int NT = 256;  // threads per block for elementwise kernels
 static uint16_t *g_xb;  // scratch for the bf16 activations
 
+template <uint32_t WT, bool ACC, int MF, int KT>
+static void launch_wgemv_t(const Config &cfg, const Weight &W, float *Y, int T, int kslice, dim3 grid) {
+  gemm_skinny<WT, ACC, MF, KT><<<grid, 256, 0, g_stream>>>(W.d, g_xb, Y, T, W.K, W.N, kslice);
+}
+
+template <uint32_t WT, bool ACC>
+static void launch_wgemv_a(const Config &cfg, const Weight &W, float *Y, int T, int kslice, dim3 grid, int mf, int kt) {
+  auto go = [&](auto mf_c, auto kt_c) {
+    launch_wgemv_t<WT, ACC, decltype(mf_c)::value, decltype(kt_c)::value>(cfg, W, Y, T, kslice, grid);
+  };
+  using K64 = std::integral_constant<int, 64>;
+  using K128 = std::integral_constant<int, 128>;
+  if (mf == 1) kt == 128 ? go(std::integral_constant<int, 1>{}, K128{}) : go(std::integral_constant<int, 1>{}, K64{});
+  else if (mf == 2) kt == 128 ? go(std::integral_constant<int, 2>{}, K128{}) : go(std::integral_constant<int, 2>{}, K64{});
+  else kt == 128 ? go(std::integral_constant<int, 4>{}, K128{}) : go(std::integral_constant<int, 4>{}, K64{});
+}
+
+// The WMMA GEMV for T <= 64 tokens: MF 16-row fragments, KT-deep tiles.
+template <uint32_t WT>
+static void launch_wgemv(const Config &cfg, const Weight &W, float *Y, int T, int kslice, dim3 grid, int mf, int kt,
+                         bool accum) {
+  if (accum) launch_wgemv_a<WT, true>(cfg, W, Y, T, kslice, grid, mf, kt);
+  else launch_wgemv_a<WT, false>(cfg, W, Y, T, kslice, grid, mf, kt);
+}
+
 // Which kernel a matmul over T tokens uses.
 enum Kernel { K_GEMV, K_GEMV_NB, K_WGEMV, K_GEMM };
 static Kernel pick(const Config &cfg, const Weight &W, int T) {
@@ -866,15 +892,9 @@ static void matmul(const Config &cfg, const Weight &W, const float *X, float *Y,
     to_bf16_pad<<<cdiv((long)16 * mf * W.K, NT), NT, 0, g_stream>>>(X, g_xb, T, 16 * mf, W.K);
     if (nz > 1 && epi == STORE) CHECK(hipMemsetAsync(Y, 0, (size_t)T * W.N * sizeof(float), g_stream));
     dim3 grid(cdiv(waves, 8), 1, nz);
-#define SK(WT, A, MF, KT) gemm_skinny<WT, A, MF, KT><<<grid, 256, 0, g_stream>>>(W.d, g_xb, Y, T, W.K, W.N, kslice)
-#define L(WT)                                                                                      \
-  if (mf == 1 && kt == 64) { if (epi == ACCUM) SK(WT, true, 1, 64); else SK(WT, false, 1, 64); }   \
-  else if (mf == 1) { if (epi == ACCUM) SK(WT, true, 1, 128); else SK(WT, false, 1, 128); }        \
-  else if (mf == 2) { if (epi == ACCUM) SK(WT, true, 2, 64); else SK(WT, false, 2, 64); }          \
-  else { if (epi == ACCUM) SK(WT, true, 4, 64); else SK(WT, false, 4, 64); }
+#define L(WT) launch_wgemv<WT>(cfg, W, Y, T, kslice, grid, mf, kt, epi == ACCUM);
     DISPATCH_WTYPE(W.type, L);
 #undef L
-#undef SK
     return;
   }
   dim3 grid(W.N / 128, cdiv(T, 128));

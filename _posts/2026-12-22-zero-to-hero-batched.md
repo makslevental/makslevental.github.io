@@ -9,7 +9,7 @@ tags: [gpu, amd, performance, llm]
 measure: 920px
 ---
 
-**TL;DR**: Four additions to part 1's single-sequence engine make it decode many sequences at once: one forward pass for the whole batch, a "WMMA GEMV" for the skinny matmuls a batch produces (split-K, coalesced weight streaming, the next tile always in flight), a multi-token GEMV for batches of 2–4, and, for Q8_0 weights, a prefetch that actually prefetches. In BF16 the engine beats llama.cpp at every batch size from 4 to 64, by up to 31%, and decodes 64 sequences at 653 tok/s; in Q8_0 it's ahead up to $B = 16$ and 4–9% behind at 32 and 64. Most of the work was one kernel, and most of the lessons were part 1's again: coalesce your loads, and keep enough bytes in flight.
+**TL;DR**: Five additions to part 1's single-sequence engine make it decode many sequences at once: one forward pass for the whole batch, a "WMMA GEMV" for the skinny matmuls a batch produces (split-K, coalesced weight streaming, the next tile always in flight), a multi-token GEMV for batches of 2–4, a prefetch that actually prefetches for Q8_0 weights, and one shared copy of the activations per block instead of one per wave. The engine then beats llama.cpp at every batch size from 4 to 64 in BF16 (by up to 37%; 786 tok/s at 64 sequences) and from 8 to 64 in Q8_0 (by up to 17%; 1150 tok/s), and is within 2% of it at the smaller batches. Nearly all of the work was one kernel, and nearly all of the lessons were part 1's again: coalesce your loads, and keep enough bytes in flight.
 <!--more-->
 
 In part 1 I built a single-file HIP inference engine for Ministral 3 14B, starting from the most naive kernels I could write, and optimized it rung by rung until it matched llama.cpp on an AMD W7900.
@@ -44,9 +44,9 @@ Here is llama.cpp:
 
 | BF16, llama.cpp | B = 1 | 2 | 4 | 8 | 16 | 32 | 64 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| decode, tok/s (all sequences) | 25.1 | 47.6 | 75.7 | 123.9 | 199.7 | 351.7 | 623.5 |
-| decode, ms per step | 39.9 | 42.0 | 52.9 | 64.6 | 80.1 | 91.0 | 102.6 |
-| prefill, tok/s | 1894 | 1882 | 1870 | 1870 | 1865 | 1854 | 1851 |
+| decode, tok/s (all sequences) | 25.1 | 47.5 | 75.6 | 123.8 | 199.3 | 351.7 | 621.4 |
+| decode, ms per step | 39.9 | 42.1 | 52.9 | 64.6 | 80.3 | 91.0 | 103.0 |
+| prefill, tok/s | 1901 | 1870 | 1861 | 1857 | 1852 | 1847 | 1844 |
 
 Prefill barely changes with $B$: 512 tokens of one prompt is already a big matrix-matrix product, so there's nothing for batching to add, and I won't touch prefill in this post.
 
@@ -58,19 +58,20 @@ By the estimate above, a $B = 64$ step should cost around 50 ms: ~38 ms of weigh
 | level | adds | bottleneck it removes | B = 2 | 4 | 8 | 16 | 32 | 64 |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
 | 0 | one sequence after another | – | 26.0 | 26.0 | 26.0 | | | |
-| 1 | one forward pass for the batch | reading the weights once per *token* | 20.6 | 40.7 | 79.1 | 157.0 | 289.6 | 478.5 |
-| 2 | the "WMMA GEMV" | skinny matmuls on 128-row tiles | 35.3 | 69.6 | 136.3 | 261.4 | 417.6 | 650.6 |
-| 3 | a multi-token GEMV for $B \le 4$ | 16-row fragments for 2 tokens | 46.3 | 82.2 | 136.1 | 260.7 | 417.0 | 653.4 |
-| | **llama.cpp** | | **47.6** | **75.7** | **123.9** | **199.7** | **351.7** | **623.5** |
+| 1 | one forward pass for the batch | reading the weights once per *token* | 20.5 | 40.6 | 78.9 | 157.0 | 287.9 | 475.9 |
+| 2 | the "WMMA GEMV" | skinny matmuls on 128-row tiles | 35.2 | 69.6 | 136.3 | 260.8 | 417.3 | 653.7 |
+| 3 | a multi-token GEMV for $B \le 4$ | 16-row fragments for 2 tokens | 46.4 | 81.5 | 136.5 | 261.8 | 417.5 | 654.3 |
+| 5 | shared activations | every wave re-reading the activations | 46.4 | 81.7 | 142.3 | 271.3 | 482.2 | 785.9 |
+| | **llama.cpp** | | **47.5** | **75.6** | **123.8** | **199.3** | **351.7** | **621.4** |
 
 Decode throughput in tok/s summed over all $B$ sequences, BF16; $B = 1$ is 26.0 tok/s at every level (it's part 1's engine), and level 0 is flat by construction, so I only ran it to $B = 8$.
-(Level 4 only changes Q8_0 weights; it's in the Q8_0 section below.)
-Every level is a standalone file in [`assets/zero-to-hero-batched`](https://github.com/makslevental/makslevental.github.io/tree/master/assets/zero-to-hero-batched) (`level0.hip` … `level4.hip`), building with `hipcc -O3 --offload-arch=gfx1100 levelN.hip`.
+(Level 4 only changes Q8_0 weights, so it's in the Q8_0 section below, together with the Q8_0 numbers.)
+Every level is a standalone file in [`assets/zero-to-hero-batched`](https://github.com/makslevental/makslevental.github.io/tree/master/assets/zero-to-hero-batched) (`level0.hip` … `level5.hip`), building with `hipcc -O3 --offload-arch=gfx1100 levelN.hip`.
 
 {% include zero-to-hero-batched/decode.svg %}
 
 The right panel is the one to read: a flat line means the step costs the same no matter how many sequences share it, i.e. it's still paying mostly for reading the weights, and every level lowers that line.
-Levels 2 and 3 coincide from $B = 8$ up, because level 3 only changes batches of 2–4.
+Levels 2 and 3 coincide from $B = 8$ up, because level 3 only changes batches of 2–4, and level 5 coincides with level 3 below $B = 8$, because it only changes the WMMA GEMV.
 
 ## Level 0: one sequence after another
 
@@ -90,8 +91,8 @@ That needs three things that a single sequence never did:
 
 The matmuls themselves are unchanged: with more than one token they go to part 1's prefill GEMM, the 128 × 128-tile WMMA kernel.
 
-Result: **slower than level 0 at $B = 2$** (20.6 vs 26.0 tok/s), then faster from $B = 4$, reaching 478 tok/s at $B = 64$, 77% of llama.cpp.
-The step time explains both: it's ~97 ms at $B = 2$, ~101 ms at $B = 8$, ~134 ms at $B = 64$, almost independent of $B$.
+Result: **slower than level 0 at $B = 2$** (20.5 vs 26.0 tok/s), then faster from $B = 4$, reaching 476 tok/s at $B = 64$, 77% of llama.cpp.
+The step time explains both: it's ~98 ms at $B = 2$, ~101 ms at $B = 8$, ~134 ms at $B = 64$, almost independent of $B$.
 The prefill GEMM always computes a full 128-row tile, so a batch of 2 pays for 128 rows of matrix-core work, ~3.5 TFLOP per step, which at part 1's ~50 TFLOP/s is ~70 ms on its own: the step is paying for arithmetic on padding, not for reading the weights.
 
 ## Level 2: the "WMMA GEMV"
@@ -128,31 +129,19 @@ for (int k0 = kbeg; k0 < kend; k0 += KT) {
 }
 ```
 
-Result: the step time drops to 57–61 ms from $B = 2$ to $B = 16$ and 98 ms at $B = 64$, so throughput is **136, 261, 418 and 651 tok/s at $B = 8$, 16, 32 and 64**: 10%, 31%, 19% and 4% faster than llama.cpp[^runs].
+Result: the step time drops to 57–61 ms from $B = 2$ to $B = 16$ and 98 ms at $B = 64$, so throughput is **136, 261, 417 and 654 tok/s at $B = 8$, 16, 32 and 64**: 10%, 31%, 19% and 5% faster than llama.cpp[^runs].
 At small $B$ the WMMA wastes most of its 16 rows (a batch of 2 uses 2 of them), but the matrix cores are so fast that the wasted work, ~9 ms per step at $B = 2$, hides under the weight reads.
 
 ## Level 3: a multi-token GEMV for $B \le 4$
 
-Below $B = 8$ level 2 is still behind llama.cpp (35.3 vs 47.6 tok/s at $B = 2$): 57 ms per step for what should cost about as much as $B = 1$, ~39 ms.
+Below $B = 8$ level 2 is still behind llama.cpp (35.2 vs 47.5 tok/s at $B = 2$): 57 ms per step for what should cost about as much as $B = 1$, ~39 ms.
 For 2–4 tokens the natural kernel is part 1's GEMV itself, one wave per weight row with coalesced 16-byte loads, extended to dot each loaded chunk with up to 4 tokens' activations.
 
 My first version of that read the activations as fp32 ([`asides/gemv_nb_fp32.hip`]({{ "/assets/zero-to-hero-batched/asides/gemv_nb_fp32.hip" | absolute_url }})), and stopped scaling almost immediately: 42.8, 49.2 and 71.0 tok/s at $B = 2$, 4 and 8.
 For every 2 bytes of weights, each token's activations cost 4 bytes out of the cache, so at $B = 4$ the kernel reads 8× more activation bytes than weight bytes, and the cache, not DRAM, becomes the limit.
 With the activations in bf16 (they're already converted for level 2), a token costs as many bytes as the weights, which at $B = 2$ is the same ratio as part 1's GEMV at $B = 1$.
 
-Result: **46.3 tok/s at $B = 2$** (43 ms per step, 0.97× llama.cpp) and **82.2 at $B = 4$** (49 ms, 1.09×).
-
-# Where it ends up
-
-| BF16, decode tok/s | B = 1 | 2 | 4 | 8 | 16 | 32 | 64 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| llama.cpp | 25.1 | 47.6 | 75.7 | 123.9 | 199.7 | 351.7 | 623.5 |
-| this engine (level 3) | 26.0 | 46.3 | 82.2 | 136.1 | 260.7 | 417.0 | 653.4 |
-| ratio | 1.04× | 0.97× | 1.09× | 1.10× | 1.31× | 1.19× | 1.05× |
-
-From $B = 4$ to $B = 64$ the engine is ahead, most at $B = 16$, where its step (61 ms) is still close to the single-sequence cost and llama.cpp's (80 ms) has already doubled.
-At $B = 64$ the two are close again, and both are far from the ~50 ms estimate at the top: 98 ms per step here, 103 ms for llama.cpp. Where the other ~50 ms goes, whether the matmuls stop overlapping their arithmetic with the weight reads, or the KV-cache reads and attention cost more than estimated, is the next thing to profile.
-Prefill, which this post doesn't touch, stays about 5% behind llama.cpp (~1760 against ~1850–1890 tok/s).
+Result: **46.4 tok/s at $B = 2$** (43 ms per step, 0.98× llama.cpp) and **81.5 at $B = 4$** (49 ms, 1.08×).
 
 # Q8_0, and level 4
 
@@ -160,10 +149,10 @@ Run the same ladder on the Q8_0 weights from part 1 (8.5 bits per weight, 14.4 G
 
 | Q8_0, decode tok/s | B = 1 | 2 | 4 | 8 | 16 | 32 | 64 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| llama.cpp | 42.1 | 78.3 | 148.9 | 232.5 | 454.7 | 743.1 | 986.7 |
-| level 3 | 42.7 | 82.1 | 148.6 | 119.2 | 234.0 | 410.6 | 658.1 |
-| **level 4** | **42.8** | **82.2** | **149.0** | **251.9** | **475.9** | **716.0** | **893.4** |
-| level 4 / llama.cpp | 1.02× | 1.05× | 1.00× | 1.08× | 1.05× | 0.96× | 0.91× |
+| llama.cpp | 42.1 | 78.3 | 149.0 | 233.2 | 454.7 | 741.9 | 979.4 |
+| level 3 | 42.7 | 82.1 | 148.0 | 119.1 | 232.8 | 408.9 | 655.2 |
+| **level 4** | **42.8** | **82.1** | **147.8** | **250.7** | **474.1** | **713.2** | **889.5** |
+| level 4 / llama.cpp | 1.02× | 1.05× | 0.99× | 1.08× | 1.04× | 0.96× | 0.91× |
 
 At $B = 8$, level 3's Q8_0 step takes 67 ms, *longer* than its BF16 step (59 ms), even though there are half as many bytes to read.
 A profile says the same thing per kernel (taken on the repacked layout from the aside below, which has the same problem): the WMMA GEMV's plain-store call averages 464 µs on Q8_0 against 435 µs on BF16, the accumulating one 294 against 216.
@@ -184,12 +173,54 @@ template <> struct Raw8<GGML_Q8_0> {
 ```
 
 That needs one more adjustment: with 128-$k$ tiles a lane now holds 8 of these raw chunks, which is too many registers, so Q8_0 uses 64-$k$ tiles for the 16-row case too (with 128-$k$ tiles the raw prefetch only reaches 123 and 239 tok/s at $B = 8$ and 16).
-Result: **119 → 252 tok/s at $B = 8$, 234 → 476 at $B = 16$, 658 → 893 at $B = 64$**, ahead of llama.cpp up to $B = 16$ and 4–9% behind at 32 and 64.
+Result: **119 → 251 tok/s at $B = 8$, 233 → 474 at $B = 16$, 655 → 890 at $B = 64$**, ahead of llama.cpp up to $B = 16$ and 4–9% behind at 32 and 64.
 At $B \le 4$ nothing changes, because those batches never reach this kernel.
 
 > **Aside: aligning the quants.** Part 1 guessed that Q8_0's 34-byte blocks, which leave the int8 quants 2-byte aligned, were why Q8_0 decode only reached 73% of peak bandwidth at $B = 1$. So before finding the prefetch problem I tried repacking every Q8_0 row at load time into $K$ int8 quants (16-byte aligned) followed by its $K/32$ scales, the same size ([`asides/q8_repack.hip`]({{ "/assets/zero-to-hero-batched/asides/q8_repack.hip" | absolute_url }})). At $B = 1$ it gained 3% (42.7 → 43.9 tok/s): alignment is a small part of that gap. At $B = 4$ it lost 7%, presumably because the scales now sit on separate cache lines. Combined with the raw prefetch it reached 245 and 469 tok/s at $B = 8$ and 16, less than the raw prefetch on the original layout, so it's gone.
 
-The remaining gap at $B \ge 32$ is where llama.cpp's design differs most: as part 1 found in its source, it never goes back to floats for quantized weights, but quantizes the activations to int8 too and multiplies int8 by int8 on the int8 WMMA instruction. My kernel dequantizes every weight to bf16 first. Whether that per-weight work, or the int8 instruction itself, is what wins at large batch I haven't measured.
+That leaves a gap at $B \ge 32$, and the obvious suspect is where llama.cpp's design differs most: as part 1 found in its source, it never goes back to floats for quantized weights, but quantizes the activations to int8 too and multiplies int8 by int8. It turns out not to be that.
+
+## Level 5: one copy of the activations per block
+
+At this point the BF16 engine is 5% ahead of llama.cpp at $B = 64$, and the Q8_0 one 9% behind, so it's worth asking where a $B = 64$ step goes. A kernel trace of the BF16 step:
+
+| $B = 64$, BF16 decode step | level 4 | level 5 |
+|---|---:|---:|
+| matmuls (WMMA GEMV) | 81.6 ms | 66.5 ms |
+| attention (split-K + merge) | 10.0 ms | 9.8 ms |
+| everything else | 1.8 ms | 2.1 ms |
+| GPU idle between kernels | 3.7 ms | 3.6 ms |
+| **step** | **97.1 ms** | **81.9 ms** |
+
+Attention is about what the estimate at the top said: ~5.5 GB of fp16 KV cache in 10 ms.
+The matmuls are not: 27 GB of weights at ~330 GB/s, 38% of peak bandwidth, and 1.7 TFLOP at ~21 TFLOP/s, so they're limited by neither.
+
+The suspect is the A operand.
+In the WMMA GEMV every wave loads the batch's activation fragments for itself, straight from cache, and in the operand layout that's the same 16-rows-per-instruction pattern the weights had before level 2 coalesced them.
+At $B = 64$ a wave has 4 activation fragments to every weight fragment, so it pulls 4× more activation bytes than weight bytes through the cache; at $B \le 16$ it's 1×, which is why the kernel looked fine there.
+The fix ([`level5.hip`]({{ "/assets/zero-to-hero-batched/level5.hip" | absolute_url }})) is the classic one: the block loads each activation tile once into LDS, coalesced (consecutive threads read consecutive 16-byte pieces of a row), alongside the weight tile, and all 8 waves read their fragments from there.
+With the activations out of the registers' way, the 32- and 64-row cases can also use the deeper 128-$k$ tiles that only the 16-row case could afford before (BF16 only; Q8_0's raw prefetch still needs the registers).
+
+Result, BF16: **137 → 142 tok/s at $B = 8$, 263 → 271 at 16, 417 → 482 at 32, 653 → 786 at 64**.
+Q8_0, where the same re-reading was hiding behind level 4: **713 → 811 tok/s at $B = 32$ and 890 → 1150 at $B = 64$**, which turns llama.cpp's lead there into a 9% and 17% deficit for llama.cpp.
+So the Q8_0 gap at large batch wasn't int8 arithmetic at all; it was the same activation traffic, just more visible because the weights take half as long to read.
+
+The step is still 82 ms, not the ~50 ms the estimate allowed: the matmuls now stream the weights at ~406 GB/s (47% of peak) and do ~26 TFLOP/s, so they're still limited by neither, and I don't know yet by what.
+
+# Where it ends up
+
+| decode tok/s | B = 1 | 2 | 4 | 8 | 16 | 32 | 64 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BF16, llama.cpp | 25.1 | 47.5 | 75.6 | 123.8 | 199.3 | 351.7 | 621.4 |
+| BF16, this engine | 26.0 | 46.4 | 81.7 | 142.3 | 271.3 | 482.2 | 785.9 |
+| *ratio* | *1.04×* | *0.98×* | *1.08×* | *1.15×* | *1.36×* | *1.37×* | *1.26×* |
+| Q8_0, llama.cpp | 42.1 | 78.3 | 149.0 | 233.2 | 454.7 | 741.9 | 979.4 |
+| Q8_0, this engine | 42.8 | 82.2 | 148.4 | 256.8 | 479.9 | 810.9 | 1150.3 |
+| *ratio* | *1.02×* | *1.05×* | *1.00×* | *1.10×* | *1.06×* | *1.09×* | *1.17×* |
+
+In BF16 the engine is ahead from $B = 4$ and at $B = 2$ it's 2% behind; in Q8_0 it's level or ahead everywhere.
+The margin is largest at $B = 16$–32 in BF16, where its step (59 and 66 ms) is still close to the single-sequence cost and llama.cpp's (80 and 91 ms) isn't.
+Prefill, which this post doesn't touch, stays about 5% behind llama.cpp (~1760 against ~1840–1900 tok/s in BF16).
 
 # What's next
 
@@ -209,5 +240,5 @@ And once the cache, not the batch kernels, decides how many sequences run, an **
 
 All of these matter as soon as the traffic looks like real traffic, so they're part 3: a serving workload (hundreds of requests with random prompt and output lengths, arriving over time, some sharing prefixes), measured as throughput, time to first token, and time between tokens, against `llama-server`. Part 3 also picks up the one batch-1 trick left over from part 1, speculative decoding.
 
-[^runs]: The numbers in this post come from one final run of the whole sweep ([`results.log`]({{ "/assets/zero-to-hero-batched/results.log" | absolute_url }})); the intermediate numbers in the level 2 story come from the experiments as I ran them, and the same configuration varies by a few percent between runs.
+[^runs]: The tables in this post come from one final run of the whole sweep ([`results.log`]({{ "/assets/zero-to-hero-batched/results.log" | absolute_url }})); the intermediate numbers in the level 2 story come from the experiments as I ran them, and the same configuration varies by a few percent between runs.
 [^atomics]: The split-K matmuls (level 2) add partial sums with float atomics, so the order of the additions, and therefore the last bits of the result, can differ from run to run. On the 10-token prompt, which has a 0.005 near-tie at token 19 (see part 1), that occasionally flips the tie; the 833-token prompt matches llama.cpp exactly every time.
