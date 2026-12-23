@@ -1292,7 +1292,7 @@ std::vector<int> sum_of_distances(int n, const std::vector<std::vector<int>>& ed
 }
 ```
 
-Note the trick of recording a preorder with an explicit stack and then iterating it forwards (top-down) or backwards (bottom-up): no recursion and no recursion-limit headaches.
+Note the trick of recording a preorder with an explicit stack and then iterating it forwards (top-down) or backwards (bottom-up) (i.e., no recursion).
 
 **Gotchas**:
 - Double BFS only works for diameter when *all* paths are fair game. When there's a constraint on which edges can be used ([2246](https://leetcode.com/problems/longest-path-with-different-adjacent-characters/): adjacent nodes must have different characters), use the "top two chains" DP instead: for each node, the longest path *through* it is 1 + its two longest valid child chains, and it passes its single longest chain up to its parent.
@@ -1603,23 +1603,27 @@ struct LCA {
         up.push_back(parent);
         for (int j = 1; j < LOG; j++) {
             std::vector<int> next(n);
-            for (int v = 0; v < n; v++) next[v] = up[j - 1][up[j - 1][v]];
+            for (int v = 0; v < n; v++)
+                next[v] = up[j - 1][up[j - 1][v]];
             up.push_back(std::move(next));
         }
     }
 
     int kth_ancestor(int v, int k) const {
         for (int j = 0; j < LOG; j++)
-            if (k >> j & 1) v = up[j][v];
+            if (k >> j & 1)
+                v = up[j][v];
         return v;
     }
 
     int query(int u, int v) const {
-        if (depth[u] < depth[v]) std::swap(u, v);
+        if (depth[u] < depth[v])
+            std::swap(u, v);
         u = kth_ancestor(u, depth[u] - depth[v]);
         if (u == v) return u;
         for (int j = LOG - 1; j >= 0; j--)
-            if (up[j][u] != up[j][v]) u = up[j][u], v = up[j][v];
+            if (up[j][u] != up[j][v])
+                u = up[j][u], v = up[j][v];
         return up[0][u];
     }
 };
