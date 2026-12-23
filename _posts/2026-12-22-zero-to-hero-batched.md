@@ -156,6 +156,11 @@ It deliberately didn't do the other two, because `llama-batched-bench` can't see
 * **Continuous batching** decides which sequences run in each step, so that the batch stays full when requests have different lengths and arrive at different times. In this benchmark all $B$ sequences start together, decode exactly 128 tokens, and finish together, so there's nothing to schedule.
 * **A paged KV cache** lets the cache grow in small blocks per sequence instead of reserving each sequence's maximum up front, which is what decides how many sequences fit at once. Here every sequence has the same 640 tokens, so 64 fixed slots take ~6.7 GB and fit easily.
 
-Both matter as soon as the traffic looks like real traffic, so that's part 3: a serving workload (hundreds of requests with random prompt and output lengths, arriving over time), measured as throughput and per-request latency against `llama-server`, which does continuous batching over a shared KV cache.
+Two more serving optimizations are in the same boat:
+
+* **Chunked prefill**: split a newly arrived long prompt into chunks that run in the same steps as everyone else's decode tokens, so that a 4k-token prompt doesn't stall every running sequence for the 2–3 seconds its prefill takes.
+* **Prefix caching**: keep the KV cache of prefixes that many requests share (a system prompt, a conversation's history) instead of prefilling them again for every request. On top of a paged cache that's mostly bookkeeping: several sequences' block tables point at the same blocks.
+
+All four matter as soon as the traffic looks like real traffic, so that's part 3: a serving workload (hundreds of requests with random prompt and output lengths, arriving over time, some sharing prefixes), measured as throughput, time to first token, and time between tokens, against `llama-server`.
 
 [^atomics]: The split-K matmuls (level 2) add partial sums with float atomics, so the order of the additions, and therefore the last bits of the result, can differ from run to run. On the 10-token prompt, which has a 0.005 near-tie at token 19 (see part 1), that occasionally flips the tie; the 833-token prompt matches llama.cpp exactly every time.
