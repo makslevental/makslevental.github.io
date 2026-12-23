@@ -13,7 +13,7 @@ render_with_liquid: false
 
 <!--more-->
 
-# Preliminaries: graph representations?
+# Preliminaries: graph representations
 
 Most LeetCode graph problems hand you the graph in one of three forms:
 
@@ -92,11 +92,11 @@ void for_each_neighbor(const Grid& grid, int r, int c, F&& f) {
 }
 ```
 
-Note that grid cells are just `(r, c)` tuples, which are hashable, so they can go straight into sets and dicts.
+Note that grid cells are just `(r, c)` tuples, which are hashable, so they can be used as keys in dicts and elements in sets.
 
 # 1. BFS {#bfs}
 
-**Tells**: "minimum number of steps", "shortest path", "nearest", "how many minutes until" - on an **unweighted** graph (or a grid where every move costs the same).
+**Tells**: "minimum number of steps", "shortest path", "nearest", "how many minutes until" on an **unweighted** graph (or a grid where every move costs the same).
 
 BFS explores vertices in order of their distance from the source(s), so the first time you reach a vertex you've reached it by a shortest path.
 
@@ -154,13 +154,16 @@ Notice that `sources` is a list. That means **multi-source BFS** is the same alg
 
 # 2. DFS / flood fill {#dfs}
 
-**Tells**: "number of islands/provinces/groups", "is there a path", "can every node reach", "mark all cells connected to" - anything about **connectivity** where you don't care about distance.
+**Tells**: "number of islands/provinces/groups", "is there a path", "can every node reach", "mark all cells connected to", i.e., anything about connectivity where you don't care about distance.
 
-When you don't need shortest paths, the order you explore in doesn't matter, and DFS is the simplest way to "paint" everything reachable from a vertex.
+When you don't need the shortest paths, the order you explore in doesn't matter, and DFS is the simplest way to "paint" everything reachable from a vertex.
 The canonical impl is "loop over all vertices; if not yet visited, start a new component and flood it":
 
 ```python
-def count_components(nodes: Iterable[T], neighbors: Callable[[T], Iterable[T]]) -> int:
+def count_components(
+        nodes: Iterable[T], 
+        neighbors: Callable[[T], Iterable[T]]
+) -> int:
     seen: set[T] = set()
     count = 0
     for s in nodes:
@@ -320,7 +323,7 @@ bool has_cycle(const std::vector<std::vector<int>>& g) {
 **Tells**: "prerequisites", "dependencies", "order of tasks/courses", "can all be finished", "build order" - a **directed** graph where edges mean "must come before".
 
 A topological order exists iff the graph is a DAG (no cycles).
-Kahn's algorithm is the version I'd reach for, where the basic idea is repeatedly pull out vertices with no remaining incoming edges.
+Kahn's algorithm is a good form because it's easy to remember: the basic idea is repeatedly pull out vertices with no remaining incoming edges.
 
 ```python
 def topo_sort(n: int, edges: Iterable[Sequence[int]]) -> list[int] | None:
@@ -442,11 +445,6 @@ struct DSU {
 };
 ```
 
-The return value of `union` is the whole point for half of these problems.
-[684. Redundant Connection](https://leetcode.com/problems/redundant-connection/) is literally "return the first edge where `union` returns `False`".
-[1319](https://leetcode.com/problems/number-of-operations-to-make-network-connected/) is "if there are fewer than `n - 1` cables, -1; otherwise, number of components minus one".
-[990](https://leetcode.com/problems/satisfiability-of-equality-equations/) is "union every `==`, then check that no `!=` has both sides in the same set".
-
 **Gotchas**:
 - Without path compression *and* union by size/rank the tree can degenerate into a linked list. Either one alone is usually fine on LeetCode; both together give the famous inverse-Ackermann bound.
 - Vertices that aren't integers (emails in [721. Accounts Merge](https://leetcode.com/problems/accounts-merge/)) - either map them to ids first or use a `dict` for `parent` with `parent.setdefault(x, x)` in `find`.
@@ -467,11 +465,14 @@ The return value of `union` is the whole point for half of these problems.
 **Tells**: "shortest/cheapest/minimum time" on a graph with **non-negative edge weights** that aren't all equal.
 
 Dijkstra is BFS where the queue is a priority queue keyed on distance-so-far.
-Python's `heapq` has no decrease-key, so the standard move is "lazy deletion": push duplicates and skip the stale ones when they pop.
+Python's `heapq` has no decrease-key, so the standard move is "lazy deletion", i.e., push duplicates and skip the stale ones when they pop.
 
 ```python
 # g[u] = [(v, w), ...]
-def dijkstra(g: Mapping[int, Iterable[tuple[int, float]]], src: int) -> dict[int, float]:
+def dijkstra(
+        g: Mapping[int, Iterable[tuple[int, float]]], 
+        src: int
+) -> dict[int, float]:
     dist: dict[int, float] = {src: 0}
     pq: list[tuple[float, int]] = [(0, src)]
     while pq:
@@ -500,7 +501,8 @@ std::vector<long long> dijkstra(
     while (!pq.empty()) {
         auto [d, u] = pq.top();
         pq.pop();
-        if (d > dist[u]) continue;  // stale entry
+        if (d > dist[u]) 
+            continue;  // stale entry
         for (auto [v, w] : g[u]) {
             long long nd = d + w;
             if (nd < dist[v]) {
@@ -554,12 +556,15 @@ The interesting variants change what "path cost" means:
 
 **Tells**: "minimum number of moves/transformations/mutations to get from X to Y", where X and Y are *not* nodes in a given graph but strings, board configurations, or tuples.
 
-This is the pattern that's most often missed, because the problem statement never says "graph".
-But if you can describe the problem as "here's a state, here are the legal moves, what's the fewest moves to the goal?", then states are vertices, moves are edges, and it's pattern 1.
+If you can describe the problem as "here's a state, here are the legal moves, what's the fewest moves to the goal?", then states are vertices, moves are edges, and it's pattern 1.
 The only new thing is that you generate neighbors on the fly instead of looking them up:
 
 ```python
-def shortest(start: T, target: T, neighbors: Callable[[T], Iterable[T]]) -> int:
+def shortest(
+        start: T, 
+        target: T, 
+        neighbors: Callable[[T], Iterable[T]]
+) -> int:
     if start == target:
         return 0
     seen, q = {start}, deque([(start, 0)])
@@ -646,7 +651,8 @@ bool is_bipartite(const std::vector<std::vector<int>>& g) {
     int n = g.size();
     std::vector<int> color(n, -1);
     for (int s = 0; s < n; s++) {
-        if (color[s] != -1) continue;
+        if (color[s] != -1) 
+            continue;
         color[s] = 0;
         std::queue<int> q;
         q.push(s);
@@ -678,9 +684,9 @@ bool is_bipartite(const std::vector<std::vector<int>>& g) {
 
 # 8. Minimum spanning tree {#mst}
 
-**Tells**: "minimum cost to connect all", "every pair must be reachable", "cheapest network" - you're choosing a *subset* of weighted edges that connects everything.
+**Tells**: "minimum cost to connect all", "every pair must be reachable", "cheapest network", i.e., you're choosing a *subset* of weighted edges that connects everything.
 
-Note the difference from shortest paths: Dijkstra minimizes the cost from one source to each vertex; an MST minimizes the *total* cost of the edges needed to connect everything.
+Note the difference from shortest paths: Dijkstra minimizes the cost from one source to each vertex while an MST minimizes the *total* cost of the edges needed to connect everything.
 **Kruskal's** algorithm is a two-liner once you have union-find from pattern 4: sort edges by weight, take each edge that doesn't create a cycle.
 
 ```python
@@ -764,8 +770,9 @@ long long prim_dense(int n, Cost&& cost) {
 
 **Tells**: "shortest path with **at most K edges/stops**", or negative edge weights, or "detect a negative cycle".
 
-Bellman-Ford relaxes *every* edge, `n - 1` times.
-After round `i`, `dist[v]` is at most the cost of the cheapest path to `v` using at most `i` edges - and that "at most `i` edges" property is exactly why it's the right tool for hop-limited problems, where Dijkstra is awkward.
+Bellman-Ford is similar to Dijkstra except relaxes *every* edge, `n - 1` times.
+After round `i`, `dist[v]` is at most the cost of the cheapest path to `v` using at most `i` edges. 
+That "at most `i` edges" property is exactly why it's the right tool for hop-limited problems, where Dijkstra is awkward.
 
 ```python
 def bellman_ford(
@@ -873,8 +880,10 @@ std::vector<int> zero_one_bfs(
         for (auto [v, w] : g[u]) {
             if (dist[u] + w < dist[v]) {
                 dist[v] = dist[u] + w;
-                if (w == 0) dq.push_front(v);
-                else dq.push_back(v);
+                if (w == 0) 
+                    dq.push_front(v);
+                else 
+                    dq.push_back(v);
             }
         }
     }
@@ -1054,8 +1063,8 @@ int longest_increasing_path(const std::vector<std::vector<int>>& matrix) {
 
 **Tells**: the input is a single array `edges` or `nxt` where `edges[i]` is "the one node `i` points to" (or -1) - "favorite person", "next index", "jump by `nums[i]`".
 
-Every vertex has at most one outgoing edge, which gives the graph a very rigid structure. Each weakly connected component (connected when you ignore edge directions) contains **at most one cycle**:
-- If every vertex in it has an outgoing edge, it's **exactly one cycle with trees hanging into it** (like a "ρ": a tail leading into a loop).
+Every vertex has at most one outgoing edge[^functional], which gives the graph a very rigid structure. Each weakly connected component (connected when you ignore edge directions) contains **at most one cycle**:
+- If every vertex in it has an outgoing edge, it's **exactly one cycle with trees hanging into it** (like a rho "ρ": a tail leading into a loop).
 - If some vertex has none (`-1`), it has no cycle at all: it's a single tree, with that vertex as the root.
 
 That means you never need a general DFS: from any start, just follow the pointers, and you either fall off (-1) or end up going around a cycle.
@@ -1658,3 +1667,5 @@ Once you have the LCA, the distance between `u` and `v` in a tree is `depth[u] +
 # Footnotes
 
 [^monotone]: The property Dijkstra actually needs is that extending a path never makes it cheaper. That holds for sums of non-negative weights, for `max`, and for products of numbers in $$[0, 1]$$ (when maximizing). It fails for sums with negative weights, which is the whole reason Bellman-Ford exists.
+
+[^functional]: The name comes from the fact that the edges *are* a function. When every vertex has exactly one successor, the edge set is the graph of a function $$f: V \to V$$ (one edge $$u \to f(u)$$ per vertex), and "following the pointers from $$u$$" means computing $$u, f(u), f(f(u)), \ldots$$. Allowing `-1` makes $$f$$ a *partial* function, undefined at the vertices with no successor. Iterating a function on a finite set must eventually repeat a value, and from then on it cycles: a tail leading into a loop, which is the ρ. That's also where Pollard's rho factoring algorithm gets its name: it iterates a function modulo $$n$$ and finds the cycle with Floyd's tortoise-and-hare.
