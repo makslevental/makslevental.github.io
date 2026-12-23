@@ -165,12 +165,13 @@ __global__ void rope_naive(float *x, int T, int n_heads, int hd, const int *posp
 }
 
 // Copy this batch's K/V rows into the cache (layout [ctx][n_kv*hd] per layer).
-__global__ void kv_store_naive(const float *k, const float *v, float *kc, float *vc, int T, int dkv, const int *posp) {
+template <typename KV>
+__global__ void kv_store_naive(const float *k, const float *v, KV *kc, KV *vc, int T, int dkv, const int *posp) {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= T * dkv) return;
   size_t dst = (size_t)*posp * dkv + i;
-  kc[dst] = k[i];
-  vc[dst] = v[i];
+  kc[dst] = (KV)k[i];
+  vc[dst] = (KV)v[i];
 }
 
 // One thread per (token, head): scores -> softmax -> weighted sum of V.
@@ -405,8 +406,7 @@ static void gate_up(const Config &cfg, const Layer &L, State &s, int T) {
 }
 
 // Runs the T tokens in s.tok at positions *s.pos.. through the model, leaves
-// the last token's logits in s.logits. Launches only (no host sync), so it
-// can be captured into a graph.
+// the last token's logits in s.logits. Launches only (no host sync).
 static void forward(const Config &cfg, const Model &m, State &s, int T) {
   const HParams &hp = m.hp;
   const int D = hp.d_model, hd = hp.head_dim;
@@ -435,11 +435,8 @@ static void forward(const Config &cfg, const Model &m, State &s, int T) {
 // One generation step: forward over the T tokens in s.tok, pick the argmax,
 // write it to s.tok[0], advance *s.pos by T. Returns the token.
 static int step(const Config &cfg, const Model &m, State &s, int T, std::vector<float> &logits_host) {
-  auto body = [&] {
-    forward(cfg, m, s, T);
-    advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
-  };
-  body();
+  forward(cfg, m, s, T);
+  advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
   CHECK(hipGetLastError());
   // copy all the logits back and argmax on the host
   logits_host.resize(m.hp.n_vocab);
@@ -478,12 +475,19 @@ static double now() {
 int main(int argc, char **argv) {
   if (argc < 3) { fprintf(stderr, "usage: engine MODEL [--level N] gen|bench ...\n"); return 1; }
   int level = 0;
+  std::string off;  // --off a,b,...: switch individual optimizations back off (ablations)
   std::vector<std::string> args(argv + 2, argv + argc);
   for (size_t i = 0; i < args.size();) {
     if (args[i] == "--level") { level = std::stoi(args[i + 1]); args.erase(args.begin() + i, args.begin() + i + 2); }
+    else if (args[i] == "--off") { off = args[i + 1]; args.erase(args.begin() + i, args.begin() + i + 2); }
     else i++;
   }
   Config cfg = Config::from_level(level);
+  for (size_t a = 0, b; a < off.size(); a = b + 1) {
+    b = off.find(',', a);
+    if (b == std::string::npos) b = off.size();
+    std::string o = off.substr(a, b - a);
+  }
   CHECK(hipStreamCreateWithFlags(&g_stream, hipStreamNonBlocking));
   Model m = load_model(argv[1]);
   const int n_vocab = m.hp.n_vocab;
@@ -533,7 +537,7 @@ int main(int argc, char **argv) {
       double mean = 0, sd = 0;
       for (double t : ts) mean += t / ts.size();
       for (double t : ts) sd += (t - mean) * (t - mean) / std::max<size_t>(ts.size() - 1, 1);
-      printf("level %d  %s%d @ d%d: %8.2f ± %.2f tok/s\n", cfg.level, name, n, depth, mean, sqrt(sd));
+      printf("level %d%s%s  %s%d @ d%d: %8.2f ± %.2f tok/s\n", cfg.level, off.empty() ? "" : " off=", off.c_str(), name, n, depth, mean, sqrt(sd));
       fflush(stdout);
     };
     if (n_p > 0)

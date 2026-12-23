@@ -3,8 +3,8 @@
 usage: results_to_csv.py results.log ladder.csv"""
 import re, sys
 
-NAMES = ["naive", "coalesced GEMV", "parallel RMSNorm", "fusion", "HIP graph",
-         "WMMA GEMM", "split-K decode attn", "WMMA flash attn"]
+NAMES = ["naive", "coalesced GEMV", "parallel RMSNorm", "split-K decode attn",
+         "WMMA GEMM", "WMMA flash attn", "fusion"]
 vals, section = {}, None
 for line in open(sys.argv[1]):
     if line.startswith("=="):
@@ -16,5 +16,5 @@ with open(sys.argv[2], "w") as f:
     f.write("level,name,pp512,tg128\n")
     for L in sorted(vals):
         f.write(f"{L},{NAMES[L]},{vals[L]['pp512']},{vals[L]['tg128']}\n")
-missing = sorted(set(range(8)) - set(vals))
+missing = sorted(set(range(len(NAMES))) - set(vals))
 print("missing levels:", missing) if missing else None

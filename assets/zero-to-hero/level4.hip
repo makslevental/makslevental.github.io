@@ -33,15 +33,15 @@ struct Config {
   int level = 0;
   bool gemv = false;     // 1: decode matmuls: one wave per row, coalesced 16 B loads
   bool norm = false;     // 2: rmsnorm: one block per row
-  bool fuse = false;     // 3: merged QKV + gate/up, fused epilogues, device argmax
-  bool graph = false;    // 4: replay the decode step as a HIP graph
+  bool kvdec = false;    // 3: fp16 KV cache + split-K ("flash-decoding") decode attention
+  bool wmma = false;     // 4: prefill matmuls: WMMA (matrix core) GEMM
   static Config from_level(int l) {
     Config c;
     c.level = l;
     c.gemv = l >= 1;
     c.norm = l >= 2;
-    c.fuse = l >= 3;
-    c.graph = l >= 4;
+    c.kvdec = l >= 3;
+    c.wmma = l >= 4;
     return c;
   }
 };
@@ -70,7 +70,6 @@ enum Epi { STORE = 0, ACCUM = 1, SWIGLU = 2 };
 
 struct Layer {
   Weight wq, wk, wv, wo, wg, wu, wd;
-  Weight wqkv, wgu;  // views: q|k|v and gate|up are uploaded back-to-back, so merging is free
   const float *attn_norm, *ffn_norm;
 };
 
@@ -88,6 +87,10 @@ struct Model {
 __device__ __forceinline__ float bf16_lo(uint32_t u) { return __uint_as_float(u << 16); }
 __device__ __forceinline__ float bf16_hi(uint32_t u) { return __uint_as_float(u & 0xffff0000u); }
 __device__ __forceinline__ float bf16_to_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
+__device__ __forceinline__ uint16_t f32_to_bf16(float f) {  // round to nearest even
+  uint32_t u = __float_as_uint(f);
+  return (uint16_t)((u + 0x7fffu + ((u >> 16) & 1)) >> 16);
+}
 
 template <uint32_t T>
 __device__ __forceinline__ float load_w(const void *W, size_t i) {
@@ -176,12 +179,13 @@ __global__ void rope_naive(float *x, int T, int n_heads, int hd, const int *posp
 }
 
 // Copy this batch's K/V rows into the cache (layout [ctx][n_kv*hd] per layer).
-__global__ void kv_store_naive(const float *k, const float *v, float *kc, float *vc, int T, int dkv, const int *posp) {
+template <typename KV>
+__global__ void kv_store_naive(const float *k, const float *v, KV *kc, KV *vc, int T, int dkv, const int *posp) {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= T * dkv) return;
   size_t dst = (size_t)*posp * dkv + i;
-  kc[dst] = k[i];
-  vc[dst] = v[i];
+  kc[dst] = (KV)k[i];
+  vc[dst] = (KV)v[i];
 }
 
 // One thread per (token, head): scores -> softmax -> weighted sum of V.
@@ -325,73 +329,174 @@ __global__ void __launch_bounds__(256) rmsnorm_par(const float *x, const float *
 }
 
 // ---------------------------------------------------------------------------
-// Level 3: fused kernels
+// Level 4: WMMA GEMM (RDNA3 matrix cores, bf16 in, fp32 accumulate).
+// A standard LDS-tiled WMMA GEMM with bf16 inputs: activations are
+// converted fp32 -> bf16 while staging into LDS, weights are copied as is
+// (or dequantized from Q8_0). 128x128 block tile, 8 waves in a 2x4 grid.
 // ---------------------------------------------------------------------------
-// qkv: [T][dq + 2 dkv] straight out of the merged QKV matmul. Ropes q into
-// `q`, ropes k and copies v straight into the KV cache (of element type KV).
-template <typename KV>
-__global__ void rope_kv_fused(const float *qkv, float *q, KV *kc, KV *vc, int T, int n_head, int n_kv,
-                              const int *posp, Rope r) {
-  constexpr int HD = 128, HALF = HD / 2;
-  int idx = blockIdx.x * blockDim.x + threadIdx.x;
-  int pairs = (n_head + 2 * n_kv) * HALF;  // q pairs, k pairs, v pairs per token
-  if (idx >= T * pairs) return;
-  int t = idx / pairs, p = idx % pairs, head = p / HALF, i = p % HALF;
-  int pos = *posp + t, dq = n_head * HD, dkv = n_kv * HD;
-  const float *src = qkv + (size_t)t * (dq + 2 * dkv) + head * HD + 2 * i;
-  float x0 = src[0], x1 = src[1];
-  if (head >= n_head + n_kv) {  // v: plain copy
-    KV *dst = vc + (size_t)pos * dkv + (head - n_head - n_kv) * HD + 2 * i;
-    dst[0] = (KV)x0; dst[1] = (KV)x1;
+typedef short short8 __attribute__((ext_vector_type(8)));
+typedef short short16 __attribute__((ext_vector_type(16)));
+typedef float float8 __attribute__((ext_vector_type(8)));
+
+template <uint32_t WT>
+__device__ __forceinline__ short8 load_w8_bf16(const void *W, size_t row, int K, int k) {
+  if constexpr (WT == GGML_BF16) return *(const short8 *)((const uint16_t *)W + row * K + k);
+  short8 r;
+  if constexpr (WT == GGML_Q8_0) {
+    const uint8_t *blk = (const uint8_t *)W + (row * (K / 32) + k / 32) * 34;
+    float d = (float)*(const _Float16 *)blk;
+    const uint16_t *qs = (const uint16_t *)(blk + 2 + k % 32);
+    for (int i = 0; i < 4; i++) {
+      uint16_t v = qs[i];
+      r[2 * i] = f32_to_bf16(d * (int8_t)(v & 0xff));
+      r[2 * i + 1] = f32_to_bf16(d * (int8_t)(v >> 8));
+    }
+  } else {
+    for (int i = 0; i < 8; i++) r[i] = f32_to_bf16(load_w<WT>(W, row * K + k + i));
+  }
+  return r;
+}
+
+template <uint32_t WT, bool ACC>
+__global__ void __launch_bounds__(256) gemm_wmma(const void *W, const float *X, float *Y, int T, int K, int N) {
+  constexpr int BM = 128, BN = 128, BK = 64, CH = BK / 8;  // 8 x 16 B chunks per LDS row
+  __shared__ short8 As[BM * CH], Bs[BN * CH];
+  auto slot = [](int r, int c) { return r * CH + (c ^ (r % CH)); };  // XOR swizzle
+  const int tid = threadIdx.x, lane = tid & 31, wave = tid >> 5;
+  const int wm = wave >> 2, wn = wave & 3;  // each wave owns a 64 x 32 piece of the tile
+  const int bm = blockIdx.y * BM, bn = blockIdx.x * BN;
+  float8 acc[4][2] = {};
+  for (int k0 = 0; k0 < K; k0 += BK) {
+    for (int i = 0; i < BM * CH / 256; i++) {
+      int q = tid + i * 256, r = q / CH, c = q % CH;
+      short8 a = {};
+      if (bm + r < T) {
+        const float4 *x4 = (const float4 *)(X + (size_t)(bm + r) * K + k0 + c * 8);
+        float4 lo = x4[0], hi = x4[1];
+        a = short8{(short)f32_to_bf16(lo.x), (short)f32_to_bf16(lo.y), (short)f32_to_bf16(lo.z),
+                   (short)f32_to_bf16(lo.w), (short)f32_to_bf16(hi.x), (short)f32_to_bf16(hi.y),
+                   (short)f32_to_bf16(hi.z), (short)f32_to_bf16(hi.w)};
+      }
+      As[slot(r, c)] = a;
+      Bs[slot(r, c)] = load_w8_bf16<WT>(W, bn + r, K, k0 + c * 8);
+    }
+    __syncthreads();
+#pragma unroll
+    for (int kk = 0; kk < BK / 16; kk++) {
+      short16 a[4], b[2];
+      for (int f = 0; f < 4; f++) {
+        int r = wm * 64 + f * 16 + (lane & 15);
+        a[f] = __builtin_shufflevector(As[slot(r, 2 * kk)], As[slot(r, 2 * kk + 1)], 0, 1, 2, 3, 4, 5, 6, 7, 8,
+                                       9, 10, 11, 12, 13, 14, 15);
+      }
+      for (int f = 0; f < 2; f++) {
+        int r = wn * 32 + f * 16 + (lane & 15);
+        b[f] = __builtin_shufflevector(Bs[slot(r, 2 * kk)], Bs[slot(r, 2 * kk + 1)], 0, 1, 2, 3, 4, 5, 6, 7, 8,
+                                       9, 10, 11, 12, 13, 14, 15);
+      }
+      for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 2; j++) acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(a[i], b[j], acc[i][j]);
+    }
+    __syncthreads();
+  }
+  // accumulator element e of lane l is row 2e + l/16, column l%16
+  for (int i = 0; i < 4; i++)
+    for (int j = 0; j < 2; j++)
+      for (int e = 0; e < 8; e++) {
+        int m = bm + wm * 64 + i * 16 + 2 * e + (lane >> 4);
+        int n = bn + wn * 32 + j * 16 + (lane & 15);
+        if (m >= T) continue;
+        size_t o = (size_t)m * N + n;
+        Y[o] = ACC ? Y[o] + acc[i][j][e] : acc[i][j][e];
+      }
+}
+
+// ---------------------------------------------------------------------------
+// Level 3: split-K decode attention ("flash-decoding") over an fp16 KV cache.
+// Block (kv head g, split sp) handles keys [sp*CHUNK, (sp+1)*CHUNK) for the
+// N_REP query heads sharing g, and writes an unnormalized partial output plus
+// its (max, sum); attn_decode_merge combines the splits. The grid covers the
+// whole context capacity so that it never changes between steps; splits past
+// the current position exit immediately.
+// ---------------------------------------------------------------------------
+constexpr int DEC_CHUNK = 256;
+
+template <int N_REP>
+__global__ void __launch_bounds__(DEC_CHUNK) attn_decode_split(const float *q, const _Float16 *kc, const _Float16 *vc,
+                                                              float *opart, float2 *ml, int n_kv, const int *posp,
+                                                              int n_splits, float scale) {
+  constexpr int HD = 128;
+  __shared__ float qs[N_REP][HD];
+  __shared__ float ps[N_REP][DEC_CHUNK];
+  __shared__ float2 part[4][N_REP][HD / 2];
+  __shared__ float red[32];
+  const int g = blockIdx.x, sp = blockIdx.y, tid = threadIdx.x, h0 = g * N_REP, dkv = n_kv * HD;
+  const int n_keys = *posp + 1, j0 = sp * DEC_CHUNK, n = min(DEC_CHUNK, n_keys - j0);
+  if (n <= 0) {
+    if (tid < N_REP) ml[(h0 + tid) * n_splits + sp] = make_float2(-INFINITY, 0.f);
     return;
   }
-  float c, s;
-  rope_cos_sin(r, pos, i, c, s);
-  float y0 = x0 * c - x1 * s, y1 = x0 * s + x1 * c;
-  if (head < n_head) {
-    float sc = attn_temp(r, pos);
-    float *dst = q + (size_t)t * dq + head * HD + 2 * i;
-    dst[0] = y0 * sc; dst[1] = y1 * sc;
-  } else {
-    KV *dst = kc + (size_t)pos * dkv + (head - n_head) * HD + 2 * i;
-    dst[0] = (KV)y0; dst[1] = (KV)y1;
-  }
-}
-
-// gu: [T][2N] (gate | up) -> g: [T][N]
-__global__ void swiglu_split(const float *gu, float *g, int T, int N) {
-  int i = blockIdx.x * blockDim.x + threadIdx.x;
-  if (i >= T * N) return;
-  int t = i / N, n = i % N;
-  g[i] = silu(gu[(size_t)t * 2 * N + n]) * gu[(size_t)t * 2 * N + N + n];
-}
-
-// Single block: argmax over logits; writes the token into tok[0] (the next
-// step's input) and tok_out (what the host reads back).
-__global__ void __launch_bounds__(1024) argmax_dev(const float *logits, int n, int *tok, int *tok_out) {
-  __shared__ float sv[32];
-  __shared__ int si[32];
-  float best = -INFINITY;
-  int bi = 0;
-  for (int i = threadIdx.x; i < n; i += blockDim.x)
-    if (logits[i] > best) { best = logits[i]; bi = i; }
-  for (int o = 16; o > 0; o /= 2) {
-    float ov = __shfl_xor(best, o);
-    int oi = __shfl_xor(bi, o);
-    if (ov > best || (ov == best && oi < bi)) { best = ov; bi = oi; }
-  }
-  int lane = threadIdx.x % 32, wave = threadIdx.x / 32;
-  if (lane == 0) { sv[wave] = best; si[wave] = bi; }
+  for (int i = tid; i < N_REP * HD; i += DEC_CHUNK) qs[i / HD][i % HD] = q[(size_t)h0 * HD + i] * scale;
   __syncthreads();
-  if (wave == 0) {
-    best = sv[lane]; bi = si[lane];
-    for (int o = 16; o > 0; o /= 2) {
-      float ov = __shfl_xor(best, o);
-      int oi = __shfl_xor(bi, o);
-      if (ov > best || (ov == best && oi < bi)) { best = ov; bi = oi; }
+  // scores: one key per thread, all N_REP heads at once (K is read once)
+  float sc[N_REP];
+  for (int h = 0; h < N_REP; h++) sc[h] = -INFINITY;
+  if (tid < n) {
+    const uint4 *k = (const uint4 *)(kc + (size_t)(j0 + tid) * dkv + g * HD);
+    for (int h = 0; h < N_REP; h++) sc[h] = 0;
+#pragma unroll 4
+    for (int c = 0; c < HD / 8; c++) {
+      uint4 raw = k[c];
+      const _Float16 *kh = (const _Float16 *)&raw;
+      for (int i = 0; i < 8; i++)
+        for (int h = 0; h < N_REP; h++) sc[h] += (float)kh[i] * qs[h][c * 8 + i];
     }
-    if (lane == 0) { tok[0] = bi; *tok_out = bi; }
   }
+  float mx[N_REP], sum[N_REP];
+  for (int h = 0; h < N_REP; h++) {
+    mx[h] = block_reduce<true>(sc[h], red);
+    float p = tid < n ? expf(sc[h] - mx[h]) : 0.f;
+    ps[h][tid] = p;
+    sum[h] = block_reduce<false>(p, red);
+  }
+  // P·V: thread owns a pair of dims for every head, keys interleaved 4 ways
+  const int dp = tid % (HD / 2), ks = tid / (HD / 2);
+  float2 acc[N_REP] = {};
+  for (int j = ks; j < n; j += 4) {
+    typedef _Float16 half2_t __attribute__((ext_vector_type(2)));
+    half2_t v = *(const half2_t *)(vc + (size_t)(j0 + j) * dkv + g * HD + 2 * dp);
+    for (int h = 0; h < N_REP; h++) {
+      acc[h].x += ps[h][j] * (float)v[0];
+      acc[h].y += ps[h][j] * (float)v[1];
+    }
+  }
+  for (int h = 0; h < N_REP; h++) part[ks][h][dp] = acc[h];
+  __syncthreads();
+  if (ks == 0) {
+    for (int h = 0; h < N_REP; h++) {
+      float2 o = part[0][h][dp];
+      for (int i = 1; i < 4; i++) { o.x += part[i][h][dp].x; o.y += part[i][h][dp].y; }
+      ((float2 *)(opart + ((size_t)(h0 + h) * n_splits + sp) * HD))[dp] = o;
+    }
+    if (dp < N_REP) ml[(h0 + dp) * n_splits + sp] = make_float2(mx[dp], sum[dp]);
+  }
+}
+
+// One block (128 threads = head dims) per query head.
+__global__ void __launch_bounds__(128) attn_decode_merge(const float *opart, const float2 *ml, float *out, int n_splits) {
+  constexpr int HD = 128;
+  const int h = blockIdx.x, d = threadIdx.x;
+  float M = -INFINITY;
+  for (int sp = 0; sp < n_splits; sp++) M = fmaxf(M, ml[h * n_splits + sp].x);
+  float num = 0, den = 0;
+  for (int sp = 0; sp < n_splits; sp++) {
+    float2 v = ml[h * n_splits + sp];
+    if (v.x == -INFINITY) continue;
+    float w = expf(v.x - M);
+    num += w * opart[((size_t)h * n_splits + sp) * HD + d];
+    den += w * v.y;
+  }
+  out[(size_t)h * HD + d] = num / den;
 }
 
 // ---------------------------------------------------------------------------
@@ -474,11 +579,9 @@ static Model load_model(const char *path) {
     Layer L;
     auto qkv = upload_concat(g, {n("attn_q"), n("attn_k"), n("attn_v")}, m.weight_bytes);
     L.wq = qkv[0]; L.wk = qkv[1]; L.wv = qkv[2];
-    L.wqkv = Weight{L.wq.d, L.wq.type, L.wq.K, L.wq.N + L.wk.N + L.wv.N};
     L.wo = upload_concat(g, {n("attn_output")}, m.weight_bytes)[0];
     auto gu = upload_concat(g, {n("ffn_gate"), n("ffn_up")}, m.weight_bytes);
     L.wg = gu[0]; L.wu = gu[1];
-    L.wgu = Weight{L.wg.d, L.wg.type, L.wg.K, 2 * L.wg.N};
     L.wd = upload_concat(g, {n("ffn_down")}, m.weight_bytes)[0];
     L.attn_norm = upload_f32(g.tensor(n("attn_norm")));
     L.ffn_norm = upload_f32(g.tensor(n("ffn_norm")));
@@ -494,11 +597,13 @@ static Model load_model(const char *path) {
 struct State {
   int max_T, ctx;
   int *tok, *pos;
-  int *tok_out, *tok_out_host;
   float *x, *xn, *q, *k, *v, *att, *g, *u, *logits;
   float *S;  // attention scores scratch for the naive / block attention
   std::vector<float *> kc, vc;
-  hipGraphExec_t graph = nullptr;
+  std::vector<_Float16 *> kc16, vc16;  // fp16 KV cache (replaces kc, vc)
+  int n_splits;                        // split-K decode attention partials:
+  float *opart;                        //   [n_head][n_splits][hd]
+  float2 *ml;                          //   [n_head][n_splits] (max, sum)
 };
 
 static State make_state(const Config &cfg, const Model &m, int max_T, int ctx) {
@@ -510,8 +615,6 @@ static State make_state(const Config &cfg, const Model &m, int max_T, int ctx) {
   auto alloc = [](size_t n) { float *p; CHECK(hipMalloc(&p, n * sizeof(float))); return p; };
   CHECK(hipMalloc(&s.tok, max_T * sizeof(int)));
   CHECK(hipMalloc(&s.pos, sizeof(int)));
-  CHECK(hipMalloc(&s.tok_out, sizeof(int)));
-  CHECK(hipHostMalloc(&s.tok_out_host, sizeof(int)));
   s.x = alloc((size_t)max_T * hp.d_model);
   s.xn = alloc((size_t)max_T * hp.d_model);
   s.q = alloc((size_t)max_T * dq);
@@ -522,6 +625,19 @@ static State make_state(const Config &cfg, const Model &m, int max_T, int ctx) {
   s.u = alloc((size_t)max_T * 2 * hp.n_ff);  // also holds the merged gate|up output
   s.logits = alloc(hp.n_vocab);
   s.S = alloc((size_t)max_T * hp.n_head * ctx);
+  if (cfg.kvdec) {
+    for (int l = 0; l < hp.n_layer; l++) {
+      _Float16 *k, *v;
+      CHECK(hipMalloc(&k, (size_t)ctx * dkv * 2));
+      CHECK(hipMalloc(&v, (size_t)ctx * dkv * 2));
+      s.kc16.push_back(k);
+      s.vc16.push_back(v);
+    }
+    s.n_splits = cdiv(ctx, DEC_CHUNK);
+    s.opart = alloc((size_t)hp.n_head * s.n_splits * hp.head_dim);
+    CHECK(hipMalloc(&s.ml, (size_t)hp.n_head * s.n_splits * sizeof(float2)));
+    return s;
+  }
   for (int l = 0; l < hp.n_layer; l++) {
     s.kc.push_back(alloc((size_t)ctx * dkv));
     s.vc.push_back(alloc((size_t)ctx * dkv));
@@ -552,16 +668,19 @@ static void matmul(const Config &cfg, const Weight &W, const float *X, float *Y,
 #undef L
     return;
   }
+  if (T > 1 && cfg.wmma) {
+    dim3 grid(W.N / 128, cdiv(T, 128));
+#define L(WT)                                                                               \
+  if (epi == ACCUM) gemm_wmma<WT, true><<<grid, 256, 0, g_stream>>>(W.d, X, Y, T, W.K, W.N); \
+  else gemm_wmma<WT, false><<<grid, 256, 0, g_stream>>>(W.d, X, Y, T, W.K, W.N);
+    DISPATCH_WTYPE(W.type, L);
+#undef L
+    return;
+  }
   if (epi != STORE) throw std::runtime_error("naive matmul has no epilogues");
 #define L(WT) matmul_naive<WT><<<cdiv((long)T * W.N, NT), NT, 0, g_stream>>>(W.d, X, Y, T, W.K, W.N)
   DISPATCH_WTYPE(W.type, L);
 #undef L
-}
-
-// Can the matmul used for T tokens fuse the residual add / SwiGLU into its epilogue?
-static bool has_epilogue(const Config &cfg, int T) {
-  bool prefill_gemm = false;  // the naive prefill matmul has no epilogue
-  return cfg.fuse && (T == 1 ? cfg.gemv : prefill_gemm);
 }
 
 static void rmsnorm(const Config &cfg, const float *x, const float *w, float *y, int T, int D, float eps) {
@@ -577,34 +696,38 @@ static void qkv_rope(const Config &cfg, const Model &m, State &s, int l, int T, 
   const HParams &hp = m.hp;
   const Layer &L = m.layers[l];
   const int hd = hp.head_dim, dkv = hp.n_kv_head * hd;
-  if (cfg.fuse) {
-    float *qkv = s.k;
-    matmul(cfg, L.wqkv, s.xn, qkv, T);
-    const int grid = cdiv((long)T * (hp.n_head + 2 * hp.n_kv_head) * hd / 2, NT);
-    rope_kv_fused<<<grid, NT, 0, g_stream>>>(qkv, s.q, s.kc[l], s.vc[l], T, hp.n_head, hp.n_kv_head, s.pos, rope);
-    return;
-  }
   matmul(cfg, L.wq, s.xn, s.q, T);
   matmul(cfg, L.wk, s.xn, s.k, T);
   matmul(cfg, L.wv, s.xn, s.v, T);
   rope_naive<<<cdiv((long)T * hp.n_head * hd / 2, NT), NT, 0, g_stream>>>(s.q, T, hp.n_head, hd, s.pos, rope, true);
   rope_naive<<<cdiv((long)T * hp.n_kv_head * hd / 2, NT), NT, 0, g_stream>>>(s.k, T, hp.n_kv_head, hd, s.pos, rope, false);
+  if (cfg.kvdec) {
+    kv_store_naive<<<cdiv((long)T * dkv, NT), NT, 0, g_stream>>>(s.k, s.v, s.kc16[l], s.vc16[l], T, dkv, s.pos);
+    return;
+  }
   kv_store_naive<<<cdiv((long)T * dkv, NT), NT, 0, g_stream>>>(s.k, s.v, s.kc[l], s.vc[l], T, dkv, s.pos);
 }
 
 static void attention(const Config &cfg, const Model &m, State &s, int l, int T, float scale) {
   const HParams &hp = m.hp;
   const int grid = cdiv((long)T * hp.n_head, 64);
+  if (cfg.kvdec) {  // the cache is fp16 from here on
+    if (T == 1) {
+      attn_decode_split<4><<<dim3(hp.n_kv_head, s.n_splits), DEC_CHUNK, 0, g_stream>>>(
+          s.q, s.kc16[l], s.vc16[l], s.opart, s.ml, hp.n_kv_head, s.pos, s.n_splits, scale);
+      attn_decode_merge<<<hp.n_head, 128, 0, g_stream>>>(s.opart, s.ml, s.att, s.n_splits);
+      return;
+    }
+    attention_naive<<<grid, 64, 0, g_stream>>>(s.q, s.kc16[l], s.vc16[l], s.att, s.S, T, hp.n_head, hp.n_kv_head,
+                                               hp.head_dim, s.pos, s.ctx, scale);
+    return;
+  }
   attention_naive<<<grid, 64, 0, g_stream>>>(s.q, s.kc[l], s.vc[l], s.att, s.S, T, hp.n_head, hp.n_kv_head,
                                              hp.head_dim, s.pos, s.ctx, scale);
 }
 
 // s.x += X · W^T (the residual connection)
 static void residual_matmul(const Config &cfg, const Weight &W, const float *X, State &s, int T) {
-  if (has_epilogue(cfg, T)) {
-    matmul(cfg, W, X, s.x, T, ACCUM);
-    return;
-  }
   matmul(cfg, W, X, s.xn, T);
   add_naive<<<cdiv((long)T * W.N, NT), NT, 0, g_stream>>>(s.x, s.xn, T * W.N);
 }
@@ -612,23 +735,13 @@ static void residual_matmul(const Config &cfg, const Weight &W, const float *X, 
 // s.g = silu(xn · Wg^T) * (xn · Wu^T)
 static void gate_up(const Config &cfg, const Layer &L, State &s, int T) {
   const int F = L.wg.N;
-  if (has_epilogue(cfg, T) && T == 1) {
-    matmul(cfg, L.wgu, s.xn, s.g, T, SWIGLU);
-    return;
-  }
-  if (cfg.fuse) {
-    matmul(cfg, L.wgu, s.xn, s.u, T);
-    swiglu_split<<<cdiv((long)T * F, NT), NT, 0, g_stream>>>(s.u, s.g, T, F);
-    return;
-  }
   matmul(cfg, L.wg, s.xn, s.g, T);
   matmul(cfg, L.wu, s.xn, s.u, T);
   silu_mul_naive<<<cdiv((long)T * F, NT), NT, 0, g_stream>>>(s.g, s.u, T * F);
 }
 
 // Runs the T tokens in s.tok at positions *s.pos.. through the model, leaves
-// the last token's logits in s.logits. Launches only (no host sync), so it
-// can be captured into a graph.
+// the last token's logits in s.logits. Launches only (no host sync).
 static void forward(const Config &cfg, const Model &m, State &s, int T) {
   const HParams &hp = m.hp;
   const int D = hp.d_model, hd = hp.head_dim;
@@ -657,30 +770,9 @@ static void forward(const Config &cfg, const Model &m, State &s, int T) {
 // One generation step: forward over the T tokens in s.tok, pick the argmax,
 // write it to s.tok[0], advance *s.pos by T. Returns the token.
 static int step(const Config &cfg, const Model &m, State &s, int T, std::vector<float> &logits_host) {
-  auto body = [&] {
-    forward(cfg, m, s, T);
-    if (cfg.fuse) {
-      argmax_dev<<<1, 1024, 0, g_stream>>>(s.logits, m.hp.n_vocab, s.tok, s.tok_out);
-      CHECK(hipMemcpyAsync(s.tok_out_host, s.tok_out, sizeof(int), hipMemcpyDeviceToHost, g_stream));
-    }
-    advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
-  };
-  if (T == 1 && cfg.graph) {
-    if (!s.graph) {  // capture once, replay every step after
-      hipGraph_t g;
-      CHECK(hipStreamBeginCapture(g_stream, hipStreamCaptureModeGlobal));
-      body();
-      CHECK(hipStreamEndCapture(g_stream, &g));
-      CHECK(hipGraphInstantiate(&s.graph, g, nullptr, nullptr, 0));
-    }
-    CHECK(hipGraphLaunch(s.graph, g_stream));
-  } else
-  body();
+  forward(cfg, m, s, T);
+  advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
   CHECK(hipGetLastError());
-  if (cfg.fuse) {
-    CHECK(hipStreamSynchronize(g_stream));
-    return *s.tok_out_host;
-  }
   // copy all the logits back and argmax on the host
   logits_host.resize(m.hp.n_vocab);
   CHECK(hipMemcpyAsync(logits_host.data(), s.logits, m.hp.n_vocab * 4, hipMemcpyDeviceToHost, g_stream));
@@ -718,12 +810,23 @@ static double now() {
 int main(int argc, char **argv) {
   if (argc < 3) { fprintf(stderr, "usage: engine MODEL [--level N] gen|bench ...\n"); return 1; }
   int level = 0;
+  std::string off;  // --off a,b,...: switch individual optimizations back off (ablations)
   std::vector<std::string> args(argv + 2, argv + argc);
   for (size_t i = 0; i < args.size();) {
     if (args[i] == "--level") { level = std::stoi(args[i + 1]); args.erase(args.begin() + i, args.begin() + i + 2); }
+    else if (args[i] == "--off") { off = args[i + 1]; args.erase(args.begin() + i, args.begin() + i + 2); }
     else i++;
   }
   Config cfg = Config::from_level(level);
+  for (size_t a = 0, b; a < off.size(); a = b + 1) {
+    b = off.find(',', a);
+    if (b == std::string::npos) b = off.size();
+    std::string o = off.substr(a, b - a);
+    if (o == "gemv") cfg.gemv = false;
+    if (o == "norm") cfg.norm = false;
+    if (o == "kvdec") cfg.kvdec = false;
+    if (o == "wmma") cfg.wmma = false;
+  }
   CHECK(hipStreamCreateWithFlags(&g_stream, hipStreamNonBlocking));
   Model m = load_model(argv[1]);
   const int n_vocab = m.hp.n_vocab;
@@ -773,7 +876,7 @@ int main(int argc, char **argv) {
       double mean = 0, sd = 0;
       for (double t : ts) mean += t / ts.size();
       for (double t : ts) sd += (t - mean) * (t - mean) / std::max<size_t>(ts.size() - 1, 1);
-      printf("level %d  %s%d @ d%d: %8.2f ± %.2f tok/s\n", cfg.level, name, n, depth, mean, sqrt(sd));
+      printf("level %d%s%s  %s%d @ d%d: %8.2f ± %.2f tok/s\n", cfg.level, off.empty() ? "" : " off=", off.c_str(), name, n, depth, mean, sqrt(sd));
       fflush(stdout);
     };
     if (n_p > 0)

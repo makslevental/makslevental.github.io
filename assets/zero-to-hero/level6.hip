@@ -33,19 +33,19 @@ struct Config {
   int level = 0;
   bool gemv = false;     // 1: decode matmuls: one wave per row, coalesced 16 B loads
   bool norm = false;     // 2: rmsnorm: one block per row
-  bool fuse = false;     // 3: merged QKV + gate/up, fused epilogues, device argmax
-  bool graph = false;    // 4: replay the decode step as a HIP graph
-  bool wmma = false;     // 5: prefill matmuls: WMMA (matrix core) GEMM
-  bool kvdec = false;    // 6: fp16 KV cache + split-K ("flash-decoding") decode attention
+  bool kvdec = false;    // 3: fp16 KV cache + split-K ("flash-decoding") decode attention
+  bool wmma = false;     // 4: prefill matmuls: WMMA (matrix core) GEMM
+  bool fa_wmma = false;  // 5: prefill attention: flash attention on WMMA
+  bool fuse = false;     // 6: merged QKV + gate/up, fused epilogues, device argmax
   static Config from_level(int l) {
     Config c;
     c.level = l;
     c.gemv = l >= 1;
     c.norm = l >= 2;
-    c.fuse = l >= 3;
-    c.graph = l >= 4;
-    c.wmma = l >= 5;
-    c.kvdec = l >= 6;
+    c.kvdec = l >= 3;
+    c.wmma = l >= 4;
+    c.fa_wmma = l >= 5;
+    c.fuse = l >= 6;
     return c;
   }
 };
@@ -184,12 +184,13 @@ __global__ void rope_naive(float *x, int T, int n_heads, int hd, const int *posp
 }
 
 // Copy this batch's K/V rows into the cache (layout [ctx][n_kv*hd] per layer).
-__global__ void kv_store_naive(const float *k, const float *v, float *kc, float *vc, int T, int dkv, const int *posp) {
+template <typename KV>
+__global__ void kv_store_naive(const float *k, const float *v, KV *kc, KV *vc, int T, int dkv, const int *posp) {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= T * dkv) return;
   size_t dst = (size_t)*posp * dkv + i;
-  kc[dst] = k[i];
-  vc[dst] = v[i];
+  kc[dst] = (KV)k[i];
+  vc[dst] = (KV)v[i];
 }
 
 // One thread per (token, head): scores -> softmax -> weighted sum of V.
@@ -333,7 +334,7 @@ __global__ void __launch_bounds__(256) rmsnorm_par(const float *x, const float *
 }
 
 // ---------------------------------------------------------------------------
-// Level 3: fused kernels
+// Level 6: fused kernels
 // ---------------------------------------------------------------------------
 // qkv: [T][dq + 2 dkv] straight out of the merged QKV matmul. Ropes q into
 // `q`, ropes k and copies v straight into the KV cache (of element type KV).
@@ -403,7 +404,7 @@ __global__ void __launch_bounds__(1024) argmax_dev(const float *logits, int n, i
 }
 
 // ---------------------------------------------------------------------------
-// Level 5: WMMA GEMM (RDNA3 matrix cores, bf16 in, fp32 accumulate).
+// Level 4: WMMA GEMM (RDNA3 matrix cores, bf16 in, fp32 accumulate).
 // A standard LDS-tiled WMMA GEMM with bf16 inputs: activations are
 // converted fp32 -> bf16 while staging into LDS, weights are copied as is
 // (or dequantized from Q8_0). 128x128 block tile, 8 waves in a 2x4 grid.
@@ -486,11 +487,11 @@ __global__ void __launch_bounds__(256) gemm_wmma(const void *W, const float *X, 
 }
 
 // ---------------------------------------------------------------------------
-// Level 6: split-K decode attention ("flash-decoding") over an fp16 KV cache.
+// Level 3: split-K decode attention ("flash-decoding") over an fp16 KV cache.
 // Block (kv head g, split sp) handles keys [sp*CHUNK, (sp+1)*CHUNK) for the
 // N_REP query heads sharing g, and writes an unnormalized partial output plus
 // its (max, sum); attn_decode_merge combines the splits. The grid covers the
-// whole context capacity so that it never changes (graph replay); splits past
+// whole context capacity so that it never changes between steps; splits past
 // the current position exit immediately.
 // ---------------------------------------------------------------------------
 constexpr int DEC_CHUNK = 256;
@@ -571,6 +572,116 @@ __global__ void __launch_bounds__(128) attn_decode_merge(const float *opart, con
     den += w * v.y;
   }
   out[(size_t)h * HD + d] = num / den;
+}
+
+// ---------------------------------------------------------------------------
+// Level 5: flash attention for prefill on WMMA (fp16 in, fp32 accumulate).
+// Block = one KV head x 16 tokens, 4 waves: wave w is query head g*4 + w, so
+// the 4 GQA heads share every K/V tile in LDS. Per 64-key tile, each wave
+// does S = Q K^T (4 x 8 WMMAs), the online softmax on the accumulators,
+// stages P through LDS (accumulator layout != A-operand layout), then
+// O += P V (4 x 8 WMMAs) with V stored transposed in LDS. All three LDS
+// tiles use the XOR swizzle from the GEMM.
+// ---------------------------------------------------------------------------
+typedef _Float16 half8 __attribute__((ext_vector_type(8)));
+typedef _Float16 half16 __attribute__((ext_vector_type(16)));
+
+__global__ void __launch_bounds__(128) flash_attn_wmma(const float *q, const _Float16 *kc, const _Float16 *vc,
+                                                      float *out, int T, int n_head, int n_kv, const int *posp,
+                                                      float scale) {
+  constexpr int N_REP = 4, HD = 128, TQ = 16, KT = 64;
+  constexpr int KCH = HD / 8, VCH = KT / 8;  // 16 B chunks per row of Ks / of Vt and Ps
+  __shared__ half8 Ks[KT * KCH];             // [key][dim]
+  __shared__ half8 Vt[HD * VCH];             // [dim][key]
+  __shared__ half8 Ps[N_REP][TQ * VCH];      // per wave: [query row][key]
+  auto kslot = [](int r, int c) { return r * KCH + (c ^ (r % KCH)); };
+  auto vslot = [](int r, int c) { return r * VCH + (c ^ (r % VCH)); };
+  const int tid = threadIdx.x, lane = tid & 31, w = tid >> 5, col = lane & 15, half_ = lane >> 4;
+  const int g = blockIdx.y, h = g * N_REP + w, t0 = blockIdx.x * TQ;
+  const int pos0 = *posp, dkv = n_kv * HD;
+  const int n_keys = pos0 + min(t0 + TQ, T);
+
+  // Q as A operands: lane holds query row `col`, 16 dims per k-step.
+  half16 qa[HD / 16];
+  {
+    const float4 *qr = (const float4 *)(q + ((size_t)min(t0 + col, T - 1) * n_head + h) * HD);
+    for (int kk = 0; kk < HD / 16; kk++)
+      for (int i = 0; i < 4; i++) {
+        float4 v = qr[kk * 4 + i];
+        qa[kk][4 * i] = (_Float16)(v.x * scale); qa[kk][4 * i + 1] = (_Float16)(v.y * scale);
+        qa[kk][4 * i + 2] = (_Float16)(v.z * scale); qa[kk][4 * i + 3] = (_Float16)(v.w * scale);
+      }
+  }
+  // Accumulator element e of a lane is row 2e + half_, column col.
+  float8 o[HD / 16] = {};
+  float m[8], l[8];
+  for (int e = 0; e < 8; e++) { m[e] = -INFINITY; l[e] = 0.f; }
+
+  for (int j0 = 0; j0 < n_keys; j0 += KT) {
+    for (int i = tid; i < KT * KCH; i += 128) {
+      int r = i / KCH, c = i % KCH;
+      half8 kv = {}, vv = {};
+      if (j0 + r < n_keys) {
+        kv = *(const half8 *)(kc + (size_t)(j0 + r) * dkv + g * HD + c * 8);
+        vv = *(const half8 *)(vc + (size_t)(j0 + r) * dkv + g * HD + c * 8);
+      }
+      Ks[kslot(r, c)] = kv;
+      _Float16 *vt = (_Float16 *)Vt;
+      for (int e = 0; e < 8; e++) vt[vslot(c * 8 + e, r / 8) * 8 + r % 8] = vv[e];
+    }
+    __syncthreads();
+
+    float8 s[KT / 16] = {};
+    for (int nt = 0; nt < KT / 16; nt++)
+      for (int kk = 0; kk < HD / 16; kk++) {
+        int r = nt * 16 + col;
+        half16 b = __builtin_shufflevector(Ks[kslot(r, 2 * kk)], Ks[kslot(r, 2 * kk + 1)], 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+                                           10, 11, 12, 13, 14, 15);
+        s[nt] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(qa[kk], b, s[nt]);
+      }
+
+    _Float16 *ps = (_Float16 *)Ps[w];
+    for (int e = 0; e < 8; e++) {
+      const int row = 2 * e + half_, last = pos0 + t0 + row;  // causal limit of this row
+      float mx = -INFINITY;
+      for (int nt = 0; nt < KT / 16; nt++) {
+        if (j0 + nt * 16 + col > last) s[nt][e] = -INFINITY;
+        mx = fmaxf(mx, s[nt][e]);
+      }
+      for (int off = 1; off < 16; off *= 2) mx = fmaxf(mx, __shfl_xor(mx, off));  // across the 16 columns
+      float mnew = fmaxf(m[e], mx), alpha = expf(m[e] - mnew);
+      m[e] = mnew;
+      l[e] *= alpha;  // l stays a per-lane partial sum; reduced once at the end
+      for (int nt = 0; nt < HD / 16; nt++) o[nt][e] *= alpha;
+      for (int nt = 0; nt < KT / 16; nt++) {
+        float p = expf(s[nt][e] - mnew);
+        l[e] += p;
+        int key = nt * 16 + col;
+        ps[vslot(row, key / 8) * 8 + key % 8] = (_Float16)p;
+      }
+    }
+    __syncthreads();
+
+    for (int kk = 0; kk < KT / 16; kk++) {
+      half16 a = __builtin_shufflevector(Ps[w][vslot(col, 2 * kk)], Ps[w][vslot(col, 2 * kk + 1)], 0, 1, 2, 3, 4, 5, 6,
+                                         7, 8, 9, 10, 11, 12, 13, 14, 15);
+      for (int nt = 0; nt < HD / 16; nt++) {
+        int r = nt * 16 + col;
+        half16 b = __builtin_shufflevector(Vt[vslot(r, 2 * kk)], Vt[vslot(r, 2 * kk + 1)], 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+                                           10, 11, 12, 13, 14, 15);
+        o[nt] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(a, b, o[nt]);
+      }
+    }
+    __syncthreads();
+  }
+  for (int e = 0; e < 8; e++) {
+    float lt = l[e];
+    for (int off = 1; off < 16; off *= 2) lt += __shfl_xor(lt, off);
+    int t = t0 + 2 * e + half_;
+    if (t >= T) continue;
+    float *orow = out + ((size_t)t * n_head + h) * HD;
+    for (int nt = 0; nt < HD / 16; nt++) orow[nt * 16 + col] = o[nt][e] / lt;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -681,7 +792,6 @@ struct State {
   int n_splits;                        // split-K decode attention partials:
   float *opart;                        //   [n_head][n_splits][hd]
   float2 *ml;                          //   [n_head][n_splits] (max, sum)
-  hipGraphExec_t graph = nullptr;
 };
 
 static State make_state(const Config &cfg, const Model &m, int max_T, int ctx) {
@@ -799,6 +909,10 @@ static void qkv_rope(const Config &cfg, const Model &m, State &s, int l, int T, 
   matmul(cfg, L.wv, s.xn, s.v, T);
   rope_naive<<<cdiv((long)T * hp.n_head * hd / 2, NT), NT, 0, g_stream>>>(s.q, T, hp.n_head, hd, s.pos, rope, true);
   rope_naive<<<cdiv((long)T * hp.n_kv_head * hd / 2, NT), NT, 0, g_stream>>>(s.k, T, hp.n_kv_head, hd, s.pos, rope, false);
+  if (cfg.kvdec) {
+    kv_store_naive<<<cdiv((long)T * dkv, NT), NT, 0, g_stream>>>(s.k, s.v, s.kc16[l], s.vc16[l], T, dkv, s.pos);
+    return;
+  }
   kv_store_naive<<<cdiv((long)T * dkv, NT), NT, 0, g_stream>>>(s.k, s.v, s.kc[l], s.vc[l], T, dkv, s.pos);
 }
 
@@ -810,6 +924,11 @@ static void attention(const Config &cfg, const Model &m, State &s, int l, int T,
       attn_decode_split<4><<<dim3(hp.n_kv_head, s.n_splits), DEC_CHUNK, 0, g_stream>>>(
           s.q, s.kc16[l], s.vc16[l], s.opart, s.ml, hp.n_kv_head, s.pos, s.n_splits, scale);
       attn_decode_merge<<<hp.n_head, 128, 0, g_stream>>>(s.opart, s.ml, s.att, s.n_splits);
+      return;
+    }
+    if (cfg.fa_wmma) {
+      flash_attn_wmma<<<dim3(cdiv(T, 16), hp.n_kv_head), 128, 0, g_stream>>>(s.q, s.kc16[l], s.vc16[l], s.att, T,
+                                                                             hp.n_head, hp.n_kv_head, s.pos, scale);
       return;
     }
     attention_naive<<<grid, 64, 0, g_stream>>>(s.q, s.kc16[l], s.vc16[l], s.att, s.S, T, hp.n_head, hp.n_kv_head,
@@ -848,8 +967,7 @@ static void gate_up(const Config &cfg, const Layer &L, State &s, int T) {
 }
 
 // Runs the T tokens in s.tok at positions *s.pos.. through the model, leaves
-// the last token's logits in s.logits. Launches only (no host sync), so it
-// can be captured into a graph.
+// the last token's logits in s.logits. Launches only (no host sync).
 static void forward(const Config &cfg, const Model &m, State &s, int T) {
   const HParams &hp = m.hp;
   const int D = hp.d_model, hd = hp.head_dim;
@@ -878,27 +996,12 @@ static void forward(const Config &cfg, const Model &m, State &s, int T) {
 // One generation step: forward over the T tokens in s.tok, pick the argmax,
 // write it to s.tok[0], advance *s.pos by T. Returns the token.
 static int step(const Config &cfg, const Model &m, State &s, int T, std::vector<float> &logits_host) {
-  auto body = [&] {
-    forward(cfg, m, s, T);
-    if (cfg.fuse) {
-      argmax_dev<<<1, 1024, 0, g_stream>>>(s.logits, m.hp.n_vocab, s.tok, s.tok_out);
-      CHECK(hipMemcpyAsync(s.tok_out_host, s.tok_out, sizeof(int), hipMemcpyDeviceToHost, g_stream));
-    }
-    advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
-  };
-  if (T == 1 && cfg.graph) {
-    if (!s.graph) {  // capture once, replay every step after
-      hipGraph_t g;
-      CHECK(hipStreamBeginCapture(g_stream, hipStreamCaptureModeGlobal));
-      body();
-      CHECK(hipStreamEndCapture(g_stream, &g));
-      CHECK(hipGraphInstantiate(&s.graph, g, nullptr, nullptr, 0));
-    }
-    CHECK(hipGraphLaunch(s.graph, g_stream));
-  } else
-  body();
+  forward(cfg, m, s, T);
+  advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
   CHECK(hipGetLastError());
-  if (cfg.fuse) {
+  if (cfg.fuse) {  // argmax on the GPU: 4 bytes come back instead of 512 KB of logits
+    argmax_dev<<<1, 1024, 0, g_stream>>>(s.logits, m.hp.n_vocab, s.tok, s.tok_out);
+    CHECK(hipMemcpyAsync(s.tok_out_host, s.tok_out, sizeof(int), hipMemcpyDeviceToHost, g_stream));
     CHECK(hipStreamSynchronize(g_stream));
     return *s.tok_out_host;
   }
@@ -939,12 +1042,26 @@ static double now() {
 int main(int argc, char **argv) {
   if (argc < 3) { fprintf(stderr, "usage: engine MODEL [--level N] gen|bench ...\n"); return 1; }
   int level = 0;
+  std::string off;  // --off a,b,...: switch individual optimizations back off (ablations)
   std::vector<std::string> args(argv + 2, argv + argc);
   for (size_t i = 0; i < args.size();) {
     if (args[i] == "--level") { level = std::stoi(args[i + 1]); args.erase(args.begin() + i, args.begin() + i + 2); }
+    else if (args[i] == "--off") { off = args[i + 1]; args.erase(args.begin() + i, args.begin() + i + 2); }
     else i++;
   }
   Config cfg = Config::from_level(level);
+  for (size_t a = 0, b; a < off.size(); a = b + 1) {
+    b = off.find(',', a);
+    if (b == std::string::npos) b = off.size();
+    std::string o = off.substr(a, b - a);
+    if (o == "gemv") cfg.gemv = false;
+    if (o == "norm") cfg.norm = false;
+    if (o == "kvdec") cfg.kvdec = false;
+    if (o == "wmma") cfg.wmma = false;
+    if (o == "fa_wmma") cfg.fa_wmma = false;
+    if (o == "fuse") cfg.fuse = false;
+  }
+  if (cfg.fa_wmma && !cfg.kvdec) { fprintf(stderr, "fa_wmma needs the fp16 KV cache (kvdec)\n"); return 1; }
   CHECK(hipStreamCreateWithFlags(&g_stream, hipStreamNonBlocking));
   Model m = load_model(argv[1]);
   const int n_vocab = m.hp.n_vocab;
@@ -994,7 +1111,7 @@ int main(int argc, char **argv) {
       double mean = 0, sd = 0;
       for (double t : ts) mean += t / ts.size();
       for (double t : ts) sd += (t - mean) * (t - mean) / std::max<size_t>(ts.size() - 1, 1);
-      printf("level %d  %s%d @ d%d: %8.2f ± %.2f tok/s\n", cfg.level, name, n, depth, mean, sqrt(sd));
+      printf("level %d%s%s  %s%d @ d%d: %8.2f ± %.2f tok/s\n", cfg.level, off.empty() ? "" : " off=", off.c_str(), name, n, depth, mean, sqrt(sd));
       fflush(stdout);
     };
     if (n_p > 0)
