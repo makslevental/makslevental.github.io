@@ -3,6 +3,8 @@
 // so reword cards freely but never reuse an id for a different question. Append new "tells"
 // phrases at the end of their list (their ids are positional).
 
+import { CODE_CARDS } from "./code-cards.js";
+
 export const PATTERNS = {
   "bfs": "BFS",
   "dfs": "DFS / flood fill",
@@ -389,6 +391,10 @@ export const CARDS = [
       id: `recall-${pattern}-${kind}`, type: "recall", kind, pattern,
       prompt: RECALL_PROMPTS[kind](PATTERNS[pattern]), answer: answers[kind],
     }))),
+  ...CODE_CARDS.map(([pattern, slug, prompt, code, answer, wrong, detail]) => ({
+    id: `code-${pattern}-${slug}`, type: "recall", kind: "code", pattern, prompt,
+    ...(code ? { code } : {}), answer, wrong, detail,
+  })),
 ];
 
 export const DECK = { patterns: PATTERNS, confusion: CONFUSION, cards: CARDS };

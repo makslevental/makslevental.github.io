@@ -12,7 +12,8 @@ import {
 } from "./store.js";
 
 const POST = "../graph-leetcode-patterns/";
-const KIND_LABEL = { idea: "Key idea", gotcha: "Gotcha", complexity: "Complexity" };
+const KIND_LABEL = { idea: "Key idea", gotcha: "Gotcha", complexity: "Complexity",
+                     code: "Python" };
 const GRADES = ["Again", "Hard", "Good", "Easy"];
 const $ = (selector) => document.querySelector(selector);
 const main = $("#main");
@@ -91,12 +92,21 @@ function answer(card, grade, reason) {
   persist();
 }
 
+// Card text with `backticks` rendered as inline code (as text nodes, never HTML).
+function rich(text) {
+  return text.split("`").map((part, i) => (i % 2 ? el("code", {}, part) : part));
+}
+
+function snippet(code) {
+  return code ? el("pre", { class: "snippet" }, el("code", {}, code)) : null;
+}
+
 function reveal(card, explanation = null) {
   return el("div", { class: "reveal" },
-    el("p", { class: "answer" }, card.answer),
-    explanation?.why ? el("p", { class: "explain" }, explanation.why) : null,
-    explanation?.whyNot ? el("p", { class: "explain" }, explanation.whyNot) : null,
-    card.detail ? el("p", { class: "detail" }, card.detail) : null,
+    el("p", { class: "answer" }, ...rich(card.answer)),
+    explanation?.why ? el("p", { class: "explain" }, ...rich(explanation.why)) : null,
+    explanation?.whyNot ? el("p", { class: "explain" }, ...rich(explanation.whyNot)) : null,
+    card.detail ? el("p", { class: "detail" }, ...rich(card.detail)) : null,
     el("p", { class: "detail" },
       el("a", { href: `${POST}#${card.pattern}` }, "Read the section →")));
 }
@@ -108,7 +118,8 @@ function showCard({ card, reason }, done = render) {
   const badge = card.type === "recognition" ? "Recognition" : KIND_LABEL[card.kind];
   const article = el("article", { class: "card" },
     el("span", { class: "badge" }, badge),
-    el("p", { class: "prompt" }, card.prompt));
+    el("p", { class: "prompt" }, ...rich(card.prompt)),
+    snippet(card.code));
   const controls = el("div", { class: "controls" });
   main.replaceChildren(article, controls);
   if (data.settings.mode === "choice") showChoices(card, reason, article, controls, done);
@@ -131,7 +142,7 @@ function showChoices(card, reason, article, controls, done) {
   const options = choiceOptions(card, DECK);
   const buttons = options.map((option, i) => el("button",
     { class: "option", type: "button", onclick: guarded(() => pick(i)) },
-    el("span", { class: "key" }, `${i + 1}  `), option.text));
+    el("span", { class: "key" }, `${i + 1}  `), ...rich(option.text)));
   controls.replaceChildren(...buttons);
   keyHandler = (e) => {
     const i = Number(e.key) - 1;
@@ -234,15 +245,17 @@ function showBrowse() {
       const badge = c.type === "recognition" ? "Recognition" : KIND_LABEL[c.kind];
       const item = el("li", { class: "browse-card", id: `card-${c.id}` },
         el("span", { class: "badge" }, badge),
-        el("p", { class: "browse-prompt" }, c.prompt),
+        el("p", { class: "browse-prompt" }, ...rich(c.prompt)),
+        snippet(c.code),
         el("div", { class: "browse-answer" },
-          el("p", { class: "answer" }, c.answer),
-          c.detail ? el("p", { class: "detail" }, c.detail) : null),
+          el("p", { class: "answer" }, ...rich(c.answer)),
+          c.detail ? el("p", { class: "detail" }, ...rich(c.detail)) : null),
         el("div", { class: "browse-row" },
           el("p", { class: "status" }, cardStatus(data.cards[c.id], reviews.get(c.id) ?? 0, now)),
           el("button", { class: "secondary study", type: "button",
                          onclick: () => studyFromList(c, pattern) }, "Study")));
-      item.dataset.text = [c.prompt, c.answer, c.detail ?? "", title].join(" ").toLowerCase();
+      item.dataset.text = [c.prompt, c.code ?? "", c.answer, c.detail ?? "", title, badge]
+        .join(" ").toLowerCase();
       return item;
     });
     const group = el("details", { class: "browse-group" },

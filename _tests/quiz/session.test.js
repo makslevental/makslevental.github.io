@@ -167,6 +167,10 @@ test("explainWrong says why the answer fits and what the wrong pick is for", () 
   for (const c of DECK.cards) {
     for (const o of choiceOptions(c, DECK).filter((x) => !x.correct)) {
       const x = explainWrong(c, o.text, DECK);
+      if (c.wrong) {
+        assert.ok(c.detail, c.id);  // hand-written cards explain themselves
+        continue;
+      }
       assert.ok(x.whyNot, `${c.id} / ${o.text}`);
       if (c.type === "recognition") assert.ok(x.why, c.id);
     }
@@ -187,4 +191,10 @@ test("studyReason: new, due, or ahead of schedule", () => {
   const card = recordReview(emptyData(), "r1", 3, T, { mode: "flip", options }).cards.r1;
   assert.equal(studyReason(card, T + MINUTE), "ahead");
   assert.equal(studyReason(card, T + HOUR), "due");
+});
+
+test("cards with hand-written wrong answers use exactly those as options", () => {
+  const card = DECK.cards.find((c) => c.id === "code-bfs-deque");
+  const texts = choiceOptions(card, DECK).map((o) => o.text).sort();
+  assert.deepEqual(texts, [card.answer, ...card.wrong].sort());
 });

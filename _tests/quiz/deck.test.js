@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CARDS, CONFUSION, DECK, PATTERNS } from "../../quiz/deck.js";
 
-const KINDS = ["idea", "gotcha", "complexity"];
+const KINDS = ["idea", "gotcha", "complexity"];  // one of each per pattern
 
-test("there are 17 patterns and about 150 cards", () => {
+test("there are 17 patterns and about 220 cards", () => {
   assert.equal(Object.keys(PATTERNS).length, 17);
-  assert.ok(CARDS.length >= 140 && CARDS.length <= 200, `${CARDS.length} cards`);
+  assert.ok(CARDS.length >= 200 && CARDS.length <= 260, `${CARDS.length} cards`);
   assert.equal(DECK.cards, CARDS);
 });
 
@@ -25,7 +25,7 @@ test("every card is well formed", () => {
       assert.equal(c.kind, undefined, c.id);
       assert.equal(c.answer, PATTERNS[c.pattern], c.id);
     } else {
-      assert.ok(KINDS.includes(c.kind), `${c.id}: kind ${c.kind}`);
+      assert.ok([...KINDS, "code"].includes(c.kind), `${c.id}: kind ${c.kind}`);
     }
   }
 });
@@ -48,9 +48,31 @@ test("confusion groups only name real patterns", () => {
 
 test("no line of text has trailing whitespace or a double space", () => {
   for (const c of CARDS) {
-    for (const s of [c.prompt, c.answer, c.detail ?? ""]) {
+    for (const s of [c.prompt, c.answer, c.detail ?? "", ...(c.wrong ?? [])]) {
       assert.equal(s, s.trim(), c.id);
       assert.ok(!s.includes("  "), c.id);
+    }
+  }
+});
+
+test("Python cards have 3 distinct wrong answers, an explanation, balanced backticks", () => {
+  const code = CARDS.filter((c) => c.kind === "code");
+  assert.ok(code.length >= 50, `${code.length} Python cards`);
+  for (const p of Object.keys(PATTERNS)) {
+    assert.ok(code.some((c) => c.pattern === p), `no Python card for ${p}`);
+  }
+  for (const c of code) {
+    assert.equal(c.wrong.length, 3, c.id);
+    assert.equal(new Set([c.answer, ...c.wrong]).size, 4, `${c.id}: duplicate option`);
+    assert.ok(c.detail, `${c.id}: no explanation`);
+    if (c.code !== undefined) assert.ok(c.code.length > 0 && c.code === c.code.trimEnd(), c.id);
+    for (const s of [c.prompt, c.answer, c.detail, ...c.wrong]) {
+      assert.equal(s.split("`").length % 2, 1, `${c.id}: unbalanced backticks in ${s}`);
+    }
+  }
+  for (const c of CARDS.filter((x) => x.kind !== "code")) {
+    for (const s of [c.prompt, c.answer, c.detail ?? ""]) {
+      assert.equal(s.split("`").length % 2, 1, `${c.id}: unbalanced backticks`);
     }
   }
 });

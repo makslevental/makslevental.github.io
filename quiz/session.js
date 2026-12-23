@@ -84,6 +84,11 @@ export function shuffle(items, random) {
 
 // Up to 4 options: the right answer plus distractors (confusable patterns first), unique text.
 export function choiceOptions(card, deck, random = Math.random) {
+  if (card.wrong) {  // hand-written distractors
+    const picked = [...new Set(card.wrong)].filter((t) => t !== card.answer).slice(0, 3);
+    return shuffle([card.answer, ...picked], random)
+      .map((text) => ({ text, correct: text === card.answer }));
+  }
   const pool = card.type === "recognition"
     ? Object.entries(deck.patterns)
         .filter(([p]) => p !== card.pattern)
@@ -118,6 +123,7 @@ export function formatDuration(ms) {
 // A brief explanation for a wrong multiple-choice pick: why the right answer fits, and what the
 // picked answer is for instead. Built from the deck's own cards (key ideas and tells).
 export function explainWrong(card, pickedText, deck) {
+  if (card.wrong) return { why: null, whyNot: null };  // the card's own detail explains it
   const byId = (id) => deck.cards.find((c) => c.id === id);
   const name = (p) => deck.patterns[p];
   if (card.type === "recognition") {

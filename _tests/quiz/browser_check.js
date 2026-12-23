@@ -128,7 +128,8 @@ try {
           const prompt = document.querySelector(".prompt").textContent;
           const card = CARDS.find((c) => c.prompt === prompt);
           [...document.querySelectorAll(".option")]
-            .find((b) => b.lastChild.textContent !== card.answer).click();
+            .find((b) => b.textContent.slice(b.firstChild.textContent.length)
+              !== card.answer.replaceAll(String.fromCharCode(96), "")).click();
         })`);
         check(await evaluate("!!document.querySelector('.option.wrong')"),
               `${name}: wrong pick not marked`);
