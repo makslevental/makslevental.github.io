@@ -200,7 +200,8 @@ __device__ __forceinline__ float row_dot(const void *W, size_t row, const float 
       }
       acc += d * s;
     }
-  } else {
+  }
+  else {
     for (int k = lane; k < K; k += 32) acc += load_w<WT>(W, row * K + k) * x[k];
   }
   return wave_sum(acc);
@@ -332,7 +333,8 @@ __device__ __forceinline__ short8 load_w8_bf16(const void *W, size_t row, int K,
       r[2 * i] = f32_to_bf16(d * (int8_t)(v & 0xff));
       r[2 * i + 1] = f32_to_bf16(d * (int8_t)(v >> 8));
     }
-  } else {
+  }
+  else {
     for (int i = 0; i < 8; i++) r[i] = f32_to_bf16(load_w<WT>(W, row * K + k + i));
   }
   return r;
@@ -610,6 +612,7 @@ static const float *upload_f32(const GgufTensor &t) {
 
 // Uploads several weights (same K and type) back-to-back into one buffer, so
 // that together they form one bigger matrix with the rows concatenated.
+
 static std::vector<Weight> upload_concat(const Gguf &g, const std::vector<std::string> &names, size_t &total) {
   size_t bytes = 0;
   for (auto &n : names) bytes += g.tensor(n).nbytes;

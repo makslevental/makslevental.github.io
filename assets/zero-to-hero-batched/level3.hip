@@ -206,7 +206,8 @@ __device__ __forceinline__ float row_dot(const void *W, size_t row, const float 
       }
       acc += d * s;
     }
-  } else {
+  }
+  else {
     for (int k = lane; k < K; k += 32) acc += load_w<WT>(W, row * K + k) * x[k];
   }
   return wave_sum(acc);
@@ -338,7 +339,8 @@ __device__ __forceinline__ short8 load_w8_bf16(const void *W, size_t row, int K,
       r[2 * i] = f32_to_bf16(d * (int8_t)(v & 0xff));
       r[2 * i + 1] = f32_to_bf16(d * (int8_t)(v >> 8));
     }
-  } else {
+  }
+  else {
     for (int i = 0; i < 8; i++) r[i] = f32_to_bf16(load_w<WT>(W, row * K + k + i));
   }
   return r;
@@ -618,6 +620,14 @@ __global__ void to_bf16_pad(const float *X, uint16_t *Xb, int T, int T_pad, int 
   Xb[i] = i < (size_t)T * K ? f32_to_bf16(X[i]) : 0;
 }
 
+// The prefetch buffer: 8 weights as loaded, converted to bf16 when they're
+// written to LDS.
+template <uint32_t WT> struct Raw8 {
+  short8 v;
+  __device__ void load(const void *W, size_t row, int K, int k) { v = load_w8_bf16<WT>(W, row, K, k); }
+  __device__ short8 bf16() const { return v; }
+};
+
 template <uint32_t WT, bool ACC, int MF, int KT>
 __global__ void __launch_bounds__(256) gemm_skinny(const void *W, const uint16_t *Xb, float *Y, int T, int K, int N,
                                                    int kslice) {
@@ -632,15 +642,15 @@ __global__ void __launch_bounds__(256) gemm_skinny(const void *W, const uint16_t
   constexpr int RPL = 32 / CH;           // rows covered by one coalesced load instruction
   const int lr = lane / CH, lc = lane % CH;
   float8 acc[MF] = {};
-  short8 w[LOADS];
+  Raw8<WT> w[LOADS];
   auto load = [&](int k0) {
-    for (int i = 0; i < LOADS; i++)
-      w[i] = live ? load_w8_bf16<WT>(W, n0 + RPL * i + lr, K, k0 + lc * 8) : short8{};
+    if (live)
+      for (int i = 0; i < LOADS; i++) w[i].load(W, n0 + RPL * i + lr, K, k0 + lc * 8);
   };
   load(kbeg);
   for (int k0 = kbeg; k0 < kend; k0 += KT) {
     __syncthreads();
-    for (int i = 0; i < LOADS; i++) Ws[wave][slot(RPL * i + lr, lc)] = w[i];
+    for (int i = 0; i < LOADS; i++) Ws[wave][slot(RPL * i + lr, lc)] = live ? w[i].bf16() : short8{};
     __syncthreads();
     if (k0 + KT < kend) load(k0 + KT);   // next tile in flight during the WMMAs
 #pragma unroll
@@ -695,7 +705,8 @@ __device__ __forceinline__ void row_dot_nb(const void *W, size_t row, const uint
           for (int e = 0; e < 8; e++) acc[j] += wf[e] * xf[e];
         }
     }
-  } else {  // Q8_0: one lane per 32-weight block
+  }
+  else {  // Q8_0: one lane per 32-weight block
     static_assert(WT == GGML_Q8_0, "multi-token GEMV: BF16 or Q8_0 weights");
     const uint8_t *w = (const uint8_t *)W + row * (K / 32) * 34;
     for (int bl = lane; bl < K / 32; bl += 32) {
@@ -761,6 +772,7 @@ static const float *upload_f32(const GgufTensor &t) {
 
 // Uploads several weights (same K and type) back-to-back into one buffer, so
 // that together they form one bigger matrix with the rows concatenated.
+
 static std::vector<Weight> upload_concat(const Gguf &g, const std::vector<std::string> &names, size_t &total) {
   size_t bytes = 0;
   for (auto &n : names) bytes += g.tensor(n).nbytes;
@@ -942,7 +954,7 @@ static void matmul(const Config &cfg, const Weight &W, const float *X, float *Y,
   if (epi == SWIGLU) throw std::runtime_error("this matmul has no SwiGLU epilogue");
   if (k == K_WGEMV) {
     const int mf = T <= 16 ? 1 : T <= 32 ? 2 : 4, waves = W.N / 16;
-    const int kt = mf == 1 ? 128 : 64;  // deeper tiles (more loads in flight) only pay when registers allow
+    int kt = mf == 1 ? 128 : 64;  // deeper tiles (more loads in flight) only pay when registers allow
     // ~16 waves per CU on 96 CUs, in slices of at least 256 k
     const int splits = std::max(1, std::min(W.K / 256, cdiv(96 * 16, waves)));
     const int kslice = cdiv(cdiv(W.K, splits), kt) * kt, nz = cdiv(W.K, kslice);
@@ -951,7 +963,8 @@ static void matmul(const Config &cfg, const Weight &W, const float *X, float *Y,
     dim3 grid(cdiv(waves, 8), 1, nz);
 #define SK(WT, A, MF, KT) gemm_skinny<WT, A, MF, KT><<<grid, 256, 0, g_stream>>>(W.d, g_xb, Y, T, W.K, W.N, kslice)
 #define L(WT)                                                                                      \
-  if (mf == 1) { if (epi == ACCUM) SK(WT, true, 1, 128); else SK(WT, false, 1, 128); }             \
+  if (mf == 1 && kt == 64) { if (epi == ACCUM) SK(WT, true, 1, 64); else SK(WT, false, 1, 64); }   \
+  else if (mf == 1) { if (epi == ACCUM) SK(WT, true, 1, 128); else SK(WT, false, 1, 128); }        \
   else if (mf == 2) { if (epi == ACCUM) SK(WT, true, 2, 64); else SK(WT, false, 2, 64); }          \
   else { if (epi == ACCUM) SK(WT, true, 4, 64); else SK(WT, false, 4, 64); }
     DISPATCH_WTYPE(W.type, L);
