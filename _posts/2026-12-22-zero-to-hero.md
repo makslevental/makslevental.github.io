@@ -241,7 +241,17 @@ TBD: discussion.
 
 # What I didn't do
 
-TBD: batching / continuous batching, other quantization formats, sampling, the int8-dot path llama.cpp uses for quantized weights, CPU offload, etc.
+Matching llama.cpp on one benchmark is not the same as being llama.cpp.
+The engine is ~1100 lines because it skips nearly everything that makes an inference engine *usable*, and it's worth being explicit about what, since some of these would change the numbers:
+
+* **One sequence at a time.** Everything above is batch size 1. A server decoding many sequences at once turns each decode GEMV into a skinny GEMM that reuses every weight it loads across the batch, which is where most of the real-world throughput comes from. llama.cpp's server does this (parallel slots, continuous batching); this engine doesn't. At batch 1 decode is capped by bandwidth at ~32 tok/s no matter what, so batching is the next big lever, not a further kernel trick.
+* **No tokenizer, no sampling.** The engine takes token ids and emits token ids; I borrowed llama.cpp's tokenizer to produce them. Sampling is greedy argmax only: no temperature, top-k/top-p, repetition penalties, grammars, or chat templates.
+* **One model, one GPU.** The kernels hard-code head dim 128, four query heads per KV head, wave32, and RDNA3's WMMA instructions. No other architecture, no multi-GPU, no CPU offload. And Ministral 3 is multimodal: I ignored the vision encoder entirely.
+* **The simple memory model.** The KV cache is one preallocated buffer per layer with a fixed capacity. No paging, no context shifting when it fills up, no prompt caching, and the whole prompt goes through in one batch rather than in llama.cpp's 512-token micro-batches.
+* **Long context, beyond the benchmark.** I measured up to 4096 tokens of context. The YaRN RoPE and the attention-temperature scaling (which only kicks in past 16k positions) follow llama.cpp's code, but I didn't check either against it at those lengths.
+* **Other quantization formats.** Only Q8_0, and only by dequantizing to floats inside the kernels. llama.cpp supports dozens of formats (the K-quants, the I-quants, ...) and, for quantized weights, multiplies with integer dot-product instructions against quantized activations instead (TBD: confirm the exact path it takes on RDNA3).
+* **Tuning.** The WMMA GEMM uses one tile shape for every matrix, picked once and never tuned, and I didn't compare it against hipBLASLt. The GEMMs are now most of the prefill time, so they're the likeliest home of the remaining 3% gap at short context, though I haven't profiled it.
+* **Speculative decoding**, which gets around the batch-1 bandwidth bound in a different way: a small draft model proposes several tokens and the big one checks them in a single prefill-like pass.
 
 [^hipblas]: On ROCm 6.5, llama.cpp's HIP build needs `-DCMAKE_HIP_FLAGS=-DHIPBLAS_V2`, otherwise `hipblasGemmEx` fails to compile against the hipBLAS 2.x compute-type API.
 [^tie]: Small differences in summation order (fp32 accumulation in a different order, bf16 vs fp32 intermediates) move logits by a few hundredths, and that's enough to flip a 0.005 tie. On an 833-token prompt, levels 1, 2, and 5–7 match llama.cpp's greedy continuation exactly (levels 0, 3, and 4 prefill at a few tokens per second, so I didn't run them on it).
