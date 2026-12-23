@@ -1054,7 +1054,10 @@ int longest_increasing_path(const std::vector<std::vector<int>>& matrix) {
 
 **Tells**: the input is a single array `edges` or `nxt` where `edges[i]` is "the one node `i` points to" (or -1) - "favorite person", "next index", "jump by `nums[i]`".
 
-When every vertex has exactly one outgoing edge, the graph has very rigid structure: each weakly connected component is **exactly one cycle with trees hanging into it** (like a "ρ").
+Every vertex has at most one outgoing edge, which gives the graph a very rigid structure. Each weakly connected component (connected when you ignore edge directions) contains **at most one cycle**:
+- If every vertex in it has an outgoing edge, it's **exactly one cycle with trees hanging into it** (like a "ρ": a tail leading into a loop).
+- If some vertex has none (`-1`), it has no cycle at all: it's a single tree, with that vertex as the root.
+
 That means you never need a general DFS: from any start, just follow the pointers, and you either fall off (-1) or end up going around a cycle.
 To find all cycles in $$O(n)$$, walk from each unvisited vertex, stamping every vertex with "who started this walk" and "at which step":
 
