@@ -161,7 +161,7 @@ The canonical impl is "loop over all vertices; if not yet visited, start a new c
 
 ```python
 def count_components(
-        nodes: Iterable[T], 
+        nodes: Iterable[T],
         neighbors: Callable[[T], Iterable[T]]
 ) -> int:
     seen: set[T] = set()
@@ -470,7 +470,7 @@ Python's `heapq` has no decrease-key, so the standard move is "lazy deletion", i
 ```python
 # g[u] = [(v, w), ...]
 def dijkstra(
-        g: Mapping[int, Iterable[tuple[int, float]]], 
+        g: Mapping[int, Iterable[tuple[int, float]]],
         src: int
 ) -> dict[int, float]:
     dist: dict[int, float] = {src: 0}
@@ -501,7 +501,7 @@ std::vector<long long> dijkstra(
     while (!pq.empty()) {
         auto [d, u] = pq.top();
         pq.pop();
-        if (d > dist[u]) 
+        if (d > dist[u])
             continue;  // stale entry
         for (auto [v, w] : g[u]) {
             long long nd = d + w;
@@ -561,8 +561,8 @@ The only new thing is that you generate neighbors on the fly instead of looking 
 
 ```python
 def shortest(
-        start: T, 
-        target: T, 
+        start: T,
+        target: T,
         neighbors: Callable[[T], Iterable[T]]
 ) -> int:
     if start == target:
@@ -651,7 +651,7 @@ bool is_bipartite(const std::vector<std::vector<int>>& g) {
     int n = g.size();
     std::vector<int> color(n, -1);
     for (int s = 0; s < n; s++) {
-        if (color[s] != -1) 
+        if (color[s] != -1)
             continue;
         color[s] = 0;
         std::queue<int> q;
@@ -771,7 +771,7 @@ long long prim_dense(int n, Cost&& cost) {
 **Tells**: "shortest path with **at most K edges/stops**", or negative edge weights, or "detect a negative cycle".
 
 Bellman-Ford is similar to Dijkstra except relaxes *every* edge, `n - 1` times.
-After round `i`, `dist[v]` is at most the cost of the cheapest path to `v` using at most `i` edges. 
+After round `i`, `dist[v]` is at most the cost of the cheapest path to `v` using at most `i` edges.
 That "at most `i` edges" property is exactly why it's the right tool for hop-limited problems, where Dijkstra is awkward.
 
 ```python
@@ -880,9 +880,9 @@ std::vector<int> zero_one_bfs(
         for (auto [v, w] : g[u]) {
             if (dist[u] + w < dist[v]) {
                 dist[v] = dist[u] + w;
-                if (w == 0) 
+                if (w == 0)
                     dq.push_front(v);
-                else 
+                else
                     dq.push_back(v);
             }
         }
@@ -1668,4 +1668,4 @@ Once you have the LCA, the distance between `u` and `v` in a tree is `depth[u] +
 
 [^monotone]: The property Dijkstra actually needs is that extending a path never makes it cheaper. That holds for sums of non-negative weights, for `max`, and for products of numbers in $$[0, 1]$$ (when maximizing). It fails for sums with negative weights, which is the whole reason Bellman-Ford exists.
 
-[^functional]: The name comes from the fact that the edges *are* a function. When every vertex has exactly one successor, the edge set is the graph of a function $$f: V \to V$$ (one edge $$u \to f(u)$$ per vertex), and "following the pointers from $$u$$" means computing $$u, f(u), f(f(u)), \ldots$$. Allowing `-1` makes $$f$$ a *partial* function, undefined at the vertices with no successor. Iterating a function on a finite set must eventually repeat a value, and from then on it cycles: a tail leading into a loop, which is the ρ. That's also where Pollard's rho factoring algorithm gets its name: it iterates a function modulo $$n$$ and finds the cycle with Floyd's tortoise-and-hare.
+[^functional]: The name _functional_ comes from the fact that the edges *are* a function. When every vertex has exactly one successor, the edge set is the graph of a function $$f: V \to V$$ (one edge $$u \to f(u)$$ per vertex), and "following the pointers from $$u$$" means computing $$u, f(u), f(f(u)), \ldots$$. Allowing `-1` makes $$f$$ a *partial* function, undefined at the vertices with no successor. Iterating a function on a finite set must eventually repeat a value, and from then on it cycles: a tail leading into a loop, which is the ρ. That's also where Pollard's rho factoring algorithm gets its name: it iterates a function modulo $$n$$ and finds the cycle with Floyd's tortoise-and-hare.
