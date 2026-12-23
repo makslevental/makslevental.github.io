@@ -35,10 +35,10 @@ Where does batch > 1 come from? Mostly serving several users, but not only: para
 Same GPU (Radeon PRO W7900, `gfx1100`, ROCm 6.5), same model (Ministral 3 14B Instruct, BF16), same llama.cpp commit (`5c9cd37`) as part 1.
 
 **The benchmark** is llama.cpp's `llama-batched-bench`: for each $B$, prefill $B$ prompts of 512 tokens, then decode 128 tokens for all of them at once, and report aggregate throughput for both phases.
-My engine has a mode that does the same thing (`bbench`).
+My engine has a mode that does the same thing (`bbench`), except that it prefills the $B$ prompts one after another rather than packing them into one batch, which doesn't matter for prefill throughput (see below).
 I sweep $B = 1, 2, 4, \ldots, 64$.
 
-**Correctness.** `bgen` decodes several prompts in one batch, alternating a 10-token and an 833-token prompt so that the sequences in a batch have different lengths, and every sequence's greedy continuation is compared with llama.cpp's for that prompt. All levels match at $B$ up to 70, for BF16 and Q8_0[^atomics].
+**Correctness.** `bgen` decodes several prompts in one batch, alternating a 10-token and an 833-token prompt so that the sequences in a batch have different lengths, and every sequence's greedy continuation is compared with llama.cpp's for that prompt. Every level matches at $B = 4$, and the final levels at every batch size up to 70, for BF16 and Q8_0[^atomics].
 
 Here is llama.cpp:
 
@@ -51,7 +51,7 @@ Here is llama.cpp:
 Prefill barely changes with $B$: 512 tokens of one prompt is already a big matrix-matrix product, so there's nothing for batching to add, and I won't touch prefill in this post.
 
 Throughput grows with $B$, but each step also gets slower: from 40 ms at $B = 1$ to 103 ms at $B = 64$.
-By the estimate above, a $B = 64$ step should cost not much more than reading the weights once.
+By the estimate above, a $B = 64$ step should cost around 50 ms: ~38 ms of weight reads, the matrix-core work overlapping them, and ~8 ms for the KV cache.
 
 # The ladder
 
@@ -92,7 +92,7 @@ The matmuls themselves are unchanged: with more than one token they go to part 1
 
 Result: **slower than level 0 at $B = 2$** (20.6 vs 26.0 tok/s), then faster from $B = 4$, reaching 478 tok/s at $B = 64$, 77% of llama.cpp.
 The step time explains both: it's ~97 ms at $B = 2$, ~101 ms at $B = 8$, ~134 ms at $B = 64$, almost independent of $B$.
-The prefill GEMM always computes a full 128-row tile, so a batch of 2 pays for 128 rows of matrix-core work, ~3.5 TFLOP per step, and that, not reading the weights, is what takes 98 ms.
+The prefill GEMM always computes a full 128-row tile, so a batch of 2 pays for 128 rows of matrix-core work, ~3.5 TFLOP per step, which at part 1's ~50 TFLOP/s is ~70 ms on its own: the step is paying for arithmetic on padding, not for reading the weights.
 
 ## Level 2: the "WMMA GEMV"
 
@@ -108,7 +108,7 @@ Each block loads a 32 KB weight tile into LDS, waits at a barrier, multiplies, w
 **Straight to registers.** So drop the LDS: each wave owns 16 output columns, and loads its 16 weight rows directly into the WMMA B-operand registers. This is *slower again*: ~101 ms per step at $B = 2$.
 In the operand layout, lane $l$ holds 16 consecutive $k$ of row $l \bmod 16$, so one load instruction across the wave touches 16 different rows: exactly the uncoalesced pattern that part 1's level 1 was about.
 
-**Coalesced, with the next tile in flight.** The fix is the same as in part 1: make each load instruction read contiguous memory, here 4 rows × 128 contiguous bytes, and use a small wave-private LDS tile only to re-lay the data out into operand order.
+**Coalesced, with the next tile in flight.** The fix is the same as in part 1: make each load instruction read contiguous memory (4 rows × 128 contiguous bytes, or 2 × 256 with the deeper tile below), and use a small wave-private LDS tile only to re-lay the data out into operand order.
 The next tile's loads are issued before the current tile's WMMAs, and the activations are converted to bf16 once per matmul so the A operand is a plain 32-byte load.
 With 128-$k$ tiles for the 16-row case (more bytes in flight per wave) and 64-$k$ tiles for 32 and 64 rows (where the deeper tile costs too many registers), that's the kernel in [`level2.hip`]({{ "/assets/zero-to-hero-batched/level2.hip" | absolute_url }}):
 
@@ -151,8 +151,8 @@ Result: **46.3 tok/s at $B = 2$** (43 ms per step, 0.97× llama.cpp) and **82.2 
 | ratio | 1.04× | 0.97× | 1.09× | 1.10× | 1.31× | 1.19× | 1.05× |
 
 From $B = 4$ to $B = 64$ the engine is ahead, most at $B = 16$, where its step (61 ms) is still close to the single-sequence cost and llama.cpp's (80 ms) has already doubled.
-At $B = 64$ both are converging on the point where a step is no longer just reading weights: 98 ms against ~38 ms of weight reads, with 64 tokens' worth of matrix-core work and ~6 GB of KV cache to read on top.
-Prefill is unchanged from part 1, ~1760 tok/s against llama.cpp's ~1850–1890.
+At $B = 64$ the two are close again, and both are far from the ~50 ms estimate at the top: 98 ms per step here, 103 ms for llama.cpp. Where the other ~50 ms goes, whether the matmuls stop overlapping their arithmetic with the weight reads, or the KV-cache reads and attention cost more than estimated, is the next thing to profile.
+Prefill, which this post doesn't touch, stays about 5% behind llama.cpp (~1760 against ~1850–1890 tok/s).
 
 # Q8_0, and level 4
 
