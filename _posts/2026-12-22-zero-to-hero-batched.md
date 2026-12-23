@@ -163,6 +163,6 @@ Two more serving optimizations are in the same boat:
 
 And once the cache, not the batch kernels, decides how many sequences run, an **8-bit KV cache** roughly doubles that number, and at long context it also halves what attention reads, which at $B = 32$ × 4k tokens is ~21 GB per step, comparable to the weights.
 
-All of these matter as soon as the traffic looks like real traffic, so that's part 3: a serving workload (hundreds of requests with random prompt and output lengths, arriving over time, some sharing prefixes), measured as throughput, time to first token, and time between tokens, against `llama-server`.
+All of these matter as soon as the traffic looks like real traffic, so they're part 3: a serving workload (hundreds of requests with random prompt and output lengths, arriving over time, some sharing prefixes), measured as throughput, time to first token, and time between tokens, against `llama-server`. Part 3 also picks up the one batch-1 trick left over from part 1, speculative decoding.
 
 [^atomics]: The split-K matmuls (level 2) add partial sums with float atomics, so the order of the additions, and therefore the last bits of the result, can differ from run to run. On the 10-token prompt, which has a 0.005 near-tie at token 19 (see part 1), that occasionally flips the tie; the 833-token prompt matches llama.cpp exactly every time.
