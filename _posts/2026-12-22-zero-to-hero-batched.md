@@ -161,6 +161,8 @@ Two more serving optimizations are in the same boat:
 * **Chunked prefill**: split a newly arrived long prompt into chunks that run in the same steps as everyone else's decode tokens, so that a 4k-token prompt doesn't stall every running sequence for the 2–3 seconds its prefill takes.
 * **Prefix caching**: keep the KV cache of prefixes that many requests share (a system prompt, a conversation's history) instead of prefilling them again for every request. On top of a paged cache that's mostly bookkeeping: several sequences' block tables point at the same blocks.
 
-All four matter as soon as the traffic looks like real traffic, so that's part 3: a serving workload (hundreds of requests with random prompt and output lengths, arriving over time, some sharing prefixes), measured as throughput, time to first token, and time between tokens, against `llama-server`.
+And once the cache, not the batch kernels, decides how many sequences run, an **8-bit KV cache** roughly doubles that number, and at long context it also halves what attention reads, which at $B = 32$ × 4k tokens is ~21 GB per step, comparable to the weights.
+
+All of these matter as soon as the traffic looks like real traffic, so that's part 3: a serving workload (hundreds of requests with random prompt and output lengths, arriving over time, some sharing prefixes), measured as throughput, time to first token, and time between tokens, against `llama-server`.
 
 [^atomics]: The split-K matmuls (level 2) add partial sums with float atomics, so the order of the additions, and therefore the last bits of the result, can differ from run to run. On the 10-token prompt, which has a 0.005 near-tie at token 19 (see part 1), that occasionally flips the tie; the 833-token prompt matches llama.cpp exactly every time.
