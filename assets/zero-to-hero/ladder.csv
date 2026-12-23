@@ -1,0 +1,8 @@
+level,name,pp512,tg128
+0,naive,2.64,3.07
+1,coalesced GEMV,2.65,8.89
+2,parallel RMSNorm,2.65,12.75
+3,split-K decode attn,2.65,25.80
+4,WMMA GEMM,572.09,25.78
+5,WMMA flash attn,1663.53,25.77
+6,fusion,1811.47,26.49

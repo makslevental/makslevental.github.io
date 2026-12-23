@@ -9,7 +9,7 @@ tags: [gpu, amd, performance, llm]
 measure: 920px
 ---
 
-**TL;DR**: A naive single-file HIP inference engine for a 14B-parameter LLM runs prefill **TBD×** and decode **TBD×** slower than llama.cpp on an AMD W7900. Six optimizations, each removing a different bottleneck, bring it to within a few percent of llama.cpp, and past it at long context. Most of the decode win comes from one kernel (the matrix-vector product), most of the prefill win from another (the matrix-matrix product on the matrix cores), and attention only starts to matter once both of those are fixed.
+**TL;DR**: A naive single-file HIP inference engine for a 14B-parameter LLM runs prefill 700× and decode 8× slower than llama.cpp on an AMD W7900. Six optimizations, each removing a different bottleneck, bring it to 97% of llama.cpp's prefill throughput and 5% past its decode. Decode needs three of them (a coalesced matrix-vector product, a parallel RMSNorm, and split-K attention); prefill needs two (matrix-core GEMM and matrix-core flash attention); kernel fusion adds the last few percent. Things that are supposed to matter, like HIP graphs, measured as exactly nothing.
 <!--more-->
 
 llama.cpp is fast.
@@ -81,12 +81,14 @@ Here is where llama.cpp lands:
 |---:|---|---|---:|---:|
 | 0 | naive engine | – | 2.64 | 3.07 |
 | 1 | coalesced GEMV | decode matmuls | 2.65 | 8.89 |
-| 2 | block-parallel RMSNorm | a serial reduction | 2.64 | 12.75 |
-| 3 | fp16 KV cache + split-K decode attention | decode attention | TBD | TBD |
-| 4 | WMMA GEMM | prefill matmuls | TBD | TBD |
-| 5 | WMMA flash attention | prefill attention | TBD | TBD |
-| 6 | fusion | kernel count, memory round trips | TBD | TBD |
+| 2 | block-parallel RMSNorm | a serial reduction | 2.65 | 12.75 |
+| 3 | fp16 KV cache + split-K decode attention | decode attention | 2.65 | 25.80 |
+| 4 | WMMA GEMM | prefill matmuls | 572 | 25.78 |
+| 5 | WMMA flash attention | prefill attention | 1664 | 25.77 |
+| 6 | fusion | kernel count, memory round trips | 1811 | 26.49 |
 | | **llama.cpp** | | **1859** | **25.3** |
+
+{% include zero-to-hero/ladder.svg %}
 
 Each level removes a different bottleneck, and they're in the order that lets each one's gain show: a fix can only show up once whatever is bigger than it has been removed.
 Every level is a standalone file in [`assets/zero-to-hero`](https://github.com/makslevental/makslevental.github.io/tree/master/assets/zero-to-hero) (`level0.hip` … `level6.hip`, plus a [GGUF reader]({{ "/assets/zero-to-hero/gguf.h" | absolute_url }})), and each builds with `hipcc -O3 --offload-arch=gfx1100 levelN.hip`.
@@ -136,7 +138,7 @@ acc = wave_sum(acc);
 
 Result: **3.07 → 8.89 tok/s**, 326 ms per token down to 112 ms.
 Prefill doesn't use this kernel ($T > 1$ still goes to the naive matmul), so it doesn't move.
-112 ms is still 3× the 38 ms the weights need at the bandwidth this kernel eventually reaches (level 3), so something else is now in the way.
+112 ms is still 3× the 39 ms this same kernel needs once nothing else is in the way (level 3), so something else is now the bottleneck.
 
 ## Level 2: block-parallel RMSNorm
 
@@ -149,8 +151,8 @@ The difference is 34 ms per token, i.e. each single-threaded RMSNorm was taking 
 
 ## Level 3: fp16 KV cache + split-K decode attention
 
-At 12.75 tok/s a token takes 78 ms, and the GEMVs account for about 38 of them.
-The other ~40 ms is the naive attention kernel.
+At 12.75 tok/s a token takes 78 ms, and the GEMVs account for about 39 of them.
+The other ~39 ms is the naive attention kernel.
 It gives each (token, head) to a single thread; for decode that is 32 threads in total, on a GPU that wants tens of thousands.
 Each of them computes up to 128 dot products of length 128 against the cached keys and then, for each of the 128 output dimensions, walks every cached value, serially.
 That's ~1 ms per layer, even though the KV cache at this depth is only about a megabyte per layer.
@@ -160,30 +162,30 @@ Two changes fix it:
 * **Split-K ("flash-decoding").** Split each head's keys into 256-key chunks, give each chunk to its own 256-thread block, have each block write an unnormalized partial output together with its softmax max and sum, and merge the chunks in a second small kernel. The 4 query heads that share a KV head (GQA) are handled by the same block, so each K/V row is read once. The grid is sized for the full context capacity and chunks past the current position exit immediately, so the launch configuration never changes from step to step.
 * **An fp16 KV cache**, which halves the bytes attention reads (llama.cpp's default too).
 
-Result: **12.75 → TBD tok/s** at d0.
-TBD: bandwidth fraction (expect ~83%), comparison with llama.cpp.
+Result: **12.75 → 25.80 tok/s** at d0, a factor of 2.
+25.80 tok/s × 27.0 GB is 697 GB/s, 81% of the card's peak bandwidth, and already 2% faster than llama.cpp's 25.3.
 At d4096, where there are 17 chunks per KV head and so 136 blocks share the work, decode goes **TBD → TBD tok/s** (llama.cpp: 24.7).
 
 > **Aside: a block per head.** An earlier version replaced the naive kernel with one 128-thread block per head ([`asides/attention_par.hip`]({{ "/assets/zero-to-hero/asides/attention_par.hip" | absolute_url }})). It's enough at short context, but at d4096 it gets 12.4 tok/s against 25.6 for split-K: 32 blocks can't pull full bandwidth out of a 96-CU GPU.
 
-After level 3, decode is done: TBD.
+After level 3, decode is essentially done: the only later change to it is fusion's 3%.
 
 ## Level 4: WMMA GEMM (prefill matmuls)
 
-Prefill is still running the naive matmul at **TBD tok/s**, 200 seconds for a 512-token prompt.
+Prefill is still running the naive matmul at **2.65 tok/s**, over three minutes for a 512-token prompt.
 For $T = 512$, the matmuls are real matrix-matrix products, and the right tool is the matrix cores.
 The kernel is a standard LDS-tiled WMMA GEMM: each 256-thread block computes a 128 × 128 output tile, stages 128 × 64 tiles of activations and weights through LDS (converting the fp32 activations to bf16 on the way in), and each wave issues `v_wmma_f32_16x16x16_bf16` on 16 × 16 fragments ([`level4.hip`]({{ "/assets/zero-to-hero/level4.hip" | absolute_url }})).
 The LDS tiles are XOR-swizzled (`slot = r * 8 + (c ^ (r % 8))`) so that neither the coalesced stores into LDS nor the per-lane fragment reads hit bank conflicts.
 
-Result: **TBD → TBD tok/s**, the biggest single step in the ladder.
-That's still only TBD% of llama.cpp, and the GEMM isn't the reason: two levels from now the same GEMM, unchanged, supports TBD tok/s.
+Result: **2.65 → 572 tok/s**, a factor of 216, the biggest single step in the ladder.
+That's still only 31% of llama.cpp, and the GEMM isn't the reason: two levels from now the same GEMM, unchanged, supports 1811 tok/s.
 What's left is, again, the naive attention, this time the prefill version: one thread per (token, head), each walking up to 512 keys serially.
 
 > **Aside: tiling without matrix cores.** Before WMMA I tried the classic SIMT version: 64 × 64 LDS tiles, each thread accumulating a 4 × 4 block in fp32 registers ([`asides/gemm_tiled.hip`]({{ "/assets/zero-to-hero/asides/gemm_tiled.hip" | absolute_url }})). In an otherwise identical engine it got 406 tok/s against 1610 for WMMA, so it's a stepping stone rather than a rung: the WMMA kernel *is* a tiled GEMM, plus matrix cores.
 
 ## Level 5: WMMA flash attention (prefill attention)
 
-The last naive kernel is prefill attention: TBD of the TBD ms a 512-token prompt takes, ~TBD ms per layer.
+The last naive kernel is prefill attention: about 590 of the 895 ms a 512-token prompt takes at level 4, ~15 ms per layer.
 The fix is flash attention on the matrix cores ([`level5.hip`]({{ "/assets/zero-to-hero/level5.hip" | absolute_url }})).
 A block handles one KV head and 16 tokens, with one wave per query head, so the 4 GQA heads share every K/V tile staged in LDS.
 For each 64-key tile, each wave computes $S = QK^\top$ with 32 WMMAs, does the online softmax directly on the accumulator registers, and then $O \mathrel{+}= PV$ with 32 more.
@@ -192,7 +194,7 @@ Two layout details make this work:
 * The softmax output $P$ comes out of the first WMMA in the *accumulator* layout (lane `l` holds rows `2e + l/16`, column `l % 16`), but the second WMMA needs it in the *A-operand* layout (lane `l` holds row `l % 16`). So $P$ goes through a small per-wave LDS buffer.
 * The B operand of $PV$ wants $V^\top$, so V is written into LDS transposed.
 
-Result: **TBD → TBD tok/s** at d0, and **TBD → TBD tok/s** at d4096 (llama.cpp: 1436).
+Result: **572 → 1664 tok/s** at d0, a factor of 2.9, and **TBD → TBD tok/s** at d4096 (llama.cpp: 1436).
 
 > **Aside: SIMT flash attention.** A first version did the same tiling with plain fp32 FMAs, 4 lanes per query row ([`asides/flash_attn_simt.hip`]({{ "/assets/zero-to-hero/asides/flash_attn_simt.hip" | absolute_url }})). In an earlier version of the ladder it reached ~1005 tok/s at d4096, against 1483 for WMMA.
 
@@ -207,7 +209,8 @@ Four fusions take it to 9 per layer for decode ([`level6.hip`]({{ "/assets/zero-
 * **RoPE + KV-cache store.** One kernel reads the merged QKV output, rotates q and k, and writes k and v straight into the cache.
 * **Argmax on the GPU**, so 4 bytes come back to the host per token instead of 512 KB of logits.
 
-Result: **TBD → TBD tok/s** of prefill and **TBD → TBD tok/s** of decode.
+Result: **1664 → 1811 tok/s** of prefill (+9%) and **25.77 → 26.49 tok/s** of decode (+3%).
+A 512-token prompt now takes 283 ms for 13.8 TFLOP of matmuls, so the GEMMs run at no less than 49 TFLOP/s.
 Placed any earlier in the ladder this step measures as nothing (I tried: right after level 2 it moved decode from 12.75 to 12.54 tok/s), because the naive attention kernels dwarf everything it saves.
 
 > **Aside: HIP graphs.** The textbook next step is to record the decode step as a HIP graph and replay it with one launch, to save the per-kernel launch cost ([`asides/hip_graph.cpp`]({{ "/assets/zero-to-hero/asides/hip_graph.cpp" | absolute_url }})). On the finished engine it makes no difference at all: 26.47 tok/s with it, 26.47 without. The decode kernels run long enough that the CPU enqueues launches faster than the GPU drains them, so launch overhead never reaches the critical path. It would matter for a smaller model, where each kernel is shorter.
@@ -217,7 +220,7 @@ Placed any earlier in the ladder this step measures as nothing (I tried: right a
 | BF16 | pp512 d0 | tg128 d0 | pp512 d4096 | tg128 d4096 |
 |---|---:|---:|---:|---:|
 | llama.cpp | 1859 | 25.3 | 1436 | 24.7 |
-| this engine (level 6) | TBD | TBD | TBD | TBD |
+| this engine (level 6) | 1811 | 26.49 | TBD | TBD |
 
 TBD: summary of the remaining gap (prefill GEMM at d0) and the lead at d4096.
 

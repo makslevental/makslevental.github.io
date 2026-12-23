@@ -1,0 +1,71 @@
+<svg class="zth-ladder" viewBox="0 0 920 298" width="100%" role="img" aria-labelledby="zth-ladder-title zth-ladder-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zth-ladder-title">Prefill and decode throughput by optimization level</title>
+<desc id="zth-ladder-desc">Bar chart; the same numbers are in the table above.</desc>
+<style>
+.zth-ladder { --zth-bar: #2a78d6; font-family: var(--font-sans, sans-serif); }
+:root[data-theme="dark"] .zth-ladder { --zth-bar: #3987e5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zth-ladder { --zth-bar: #3987e5; } }
+.zth-ladder .bar { fill: var(--zth-bar); }
+.zth-ladder .bar:hover { opacity: .8; }
+.zth-ladder .grid { stroke: var(--line, #d1d9e0); stroke-width: 1; }
+.zth-ladder .base { stroke: var(--muted, #59636e); stroke-width: 1; }
+.zth-ladder .ref { stroke: var(--fg, #1f2328); stroke-width: 1.5; }
+.zth-ladder text { fill: var(--fg, #1f2328); font-size: 13px; }
+.zth-ladder .muted { fill: var(--muted, #59636e); font-size: 12px; }
+.zth-ladder .head { font-weight: 600; font-size: 14px; }
+</style>
+<text x="198" y="77.5" text-anchor="end"><tspan class="muted">0</tspan>  naive</text>
+<text x="198" y="107.5" text-anchor="end"><tspan class="muted">1</tspan>  coalesced GEMV</text>
+<text x="198" y="137.5" text-anchor="end"><tspan class="muted">2</tspan>  parallel RMSNorm</text>
+<text x="198" y="167.5" text-anchor="end"><tspan class="muted">3</tspan>  split-K decode attn</text>
+<text x="198" y="197.5" text-anchor="end"><tspan class="muted">4</tspan>  WMMA GEMM</text>
+<text x="198" y="227.5" text-anchor="end"><tspan class="muted">5</tspan>  WMMA flash attn</text>
+<text x="198" y="257.5" text-anchor="end"><tspan class="muted">6</tspan>  fusion</text>
+<text class="head" x="210.0" y="22">Prefill: pp512 (tok/s)</text>
+<line class="grid" x1="210.0" x2="210.0" y1="52" y2="268"/>
+<text class="muted" x="210.0" y="286" text-anchor="middle">0</text>
+<line class="grid" x1="288.5" x2="288.5" y1="52" y2="268"/>
+<text class="muted" x="288.5" y="286" text-anchor="middle">500</text>
+<line class="grid" x1="367.1" x2="367.1" y1="52" y2="268"/>
+<text class="muted" x="367.1" y="286" text-anchor="middle">1,000</text>
+<line class="grid" x1="445.6" x2="445.6" y1="52" y2="268"/>
+<text class="muted" x="445.6" y="286" text-anchor="middle">1,500</text>
+<line class="grid" x1="524.1" x2="524.1" y1="52" y2="268"/>
+<text class="muted" x="524.1" y="286" text-anchor="middle">2,000</text>
+<line class="base" x1="210.0" x2="210.0" y1="52" y2="268"/>
+<g><title>Level 0 (naive): 2.6 tok/s (0.00x llama.cpp)</title><rect x="210.0" y="58" width="327.0" height="30" fill="transparent"/><path class="bar" d=""/></g>
+<text x="216.4" y="77.5">2.6</text>
+<g><title>Level 1 (coalesced GEMV): 2.6 tok/s (0.00x llama.cpp)</title><rect x="210.0" y="88" width="327.0" height="30" fill="transparent"/><path class="bar" d=""/></g>
+<g><title>Level 2 (parallel RMSNorm): 2.6 tok/s (0.00x llama.cpp)</title><rect x="210.0" y="118" width="327.0" height="30" fill="transparent"/><path class="bar" d=""/></g>
+<g><title>Level 3 (split-K decode attn): 2.6 tok/s (0.00x llama.cpp)</title><rect x="210.0" y="148" width="327.0" height="30" fill="transparent"/><path class="bar" d=""/></g>
+<g><title>Level 4 (WMMA GEMM): 572 tok/s (0.31x llama.cpp)</title><rect x="210.0" y="178" width="327.0" height="30" fill="transparent"/><path class="bar" d="M210.0,184.0 H295.8 A4,4 0 0 1 299.8,188.0 V198.0 A4,4 0 0 1 295.8,202.0 H210.0 Z"/></g>
+<text x="305.8" y="197.5">572</text>
+<g><title>Level 5 (WMMA flash attn): 1,664 tok/s (0.89x llama.cpp)</title><rect x="210.0" y="208" width="327.0" height="30" fill="transparent"/><path class="bar" d="M210.0,214.0 H467.3 A4,4 0 0 1 471.3,218.0 V228.0 A4,4 0 0 1 467.3,232.0 H210.0 Z"/></g>
+<text x="477.3" y="227.5">1,664</text>
+<g><title>Level 6 (fusion): 1,811 tok/s (0.97x llama.cpp)</title><rect x="210.0" y="238" width="327.0" height="30" fill="transparent"/><path class="bar" d="M210.0,244.0 H490.5 A4,4 0 0 1 494.5,248.0 V258.0 A4,4 0 0 1 490.5,262.0 H210.0 Z"/></g>
+<text x="500.5" y="257.5">1,811</text>
+<line class="ref" x1="502.0" x2="502.0" y1="48" y2="268"/>
+<text class="muted" x="502.0" y="42" text-anchor="middle">llama.cpp 1,859</text>
+<text class="head" x="573.0" y="22">Decode: tg128 (tok/s)</text>
+<line class="grid" x1="573.0" x2="573.0" y1="52" y2="268"/>
+<text class="muted" x="573.0" y="286" text-anchor="middle">0</text>
+<line class="grid" x1="683.2" x2="683.2" y1="52" y2="268"/>
+<text class="muted" x="683.2" y="286" text-anchor="middle">10</text>
+<line class="grid" x1="793.4" x2="793.4" y1="52" y2="268"/>
+<text class="muted" x="793.4" y="286" text-anchor="middle">20</text>
+<line class="base" x1="573.0" x2="573.0" y1="52" y2="268"/>
+<g><title>Level 0 (naive): 3.1 tok/s (0.12x llama.cpp)</title><rect x="573.0" y="58" width="327.0" height="30" fill="transparent"/><path class="bar" d="M573.0,64.0 H602.8 A4,4 0 0 1 606.8,68.0 V78.0 A4,4 0 0 1 602.8,82.0 H573.0 Z"/></g>
+<text x="612.8" y="77.5">3.1</text>
+<g><title>Level 1 (coalesced GEMV): 8.9 tok/s (0.35x llama.cpp)</title><rect x="573.0" y="88" width="327.0" height="30" fill="transparent"/><path class="bar" d="M573.0,94.0 H667.0 A4,4 0 0 1 671.0,98.0 V108.0 A4,4 0 0 1 667.0,112.0 H573.0 Z"/></g>
+<text x="677.0" y="107.5">8.9</text>
+<g><title>Level 2 (parallel RMSNorm): 12.8 tok/s (0.50x llama.cpp)</title><rect x="573.0" y="118" width="327.0" height="30" fill="transparent"/><path class="bar" d="M573.0,124.0 H709.5 A4,4 0 0 1 713.5,128.0 V138.0 A4,4 0 0 1 709.5,142.0 H573.0 Z"/></g>
+<text x="719.5" y="137.5">12.8</text>
+<g><title>Level 3 (split-K decode attn): 25.8 tok/s (1.02x llama.cpp)</title><rect x="573.0" y="148" width="327.0" height="30" fill="transparent"/><path class="bar" d="M573.0,154.0 H853.4 A4,4 0 0 1 857.4,158.0 V168.0 A4,4 0 0 1 853.4,172.0 H573.0 Z"/></g>
+<text x="863.4" y="167.5">25.8</text>
+<g><title>Level 4 (WMMA GEMM): 25.8 tok/s (1.02x llama.cpp)</title><rect x="573.0" y="178" width="327.0" height="30" fill="transparent"/><path class="bar" d="M573.0,184.0 H853.1 A4,4 0 0 1 857.1,188.0 V198.0 A4,4 0 0 1 853.1,202.0 H573.0 Z"/></g>
+<g><title>Level 5 (WMMA flash attn): 25.8 tok/s (1.02x llama.cpp)</title><rect x="573.0" y="208" width="327.0" height="30" fill="transparent"/><path class="bar" d="M573.0,214.0 H853.0 A4,4 0 0 1 857.0,218.0 V228.0 A4,4 0 0 1 853.0,232.0 H573.0 Z"/></g>
+<g><title>Level 6 (fusion): 26.5 tok/s (1.05x llama.cpp)</title><rect x="573.0" y="238" width="327.0" height="30" fill="transparent"/><path class="bar" d="M573.0,244.0 H861.0 A4,4 0 0 1 865.0,248.0 V258.0 A4,4 0 0 1 861.0,262.0 H573.0 Z"/></g>
+<text x="871.0" y="257.5">26.5</text>
+<line class="ref" x1="851.8" x2="851.8" y1="48" y2="268"/>
+<text class="muted" x="851.8" y="42" text-anchor="middle">llama.cpp 25.3</text>
+</svg>

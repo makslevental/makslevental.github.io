@@ -41,9 +41,9 @@ def fmt(v):
 
 
 def labelled(key):
-    """Selective direct labels: first, last, and every step that gains >= 1.5x."""
+    """Selective direct labels: first, last, and every step that gains >= 1.4x."""
     vals = [float(r[key]) for r in rows]
-    return {0, len(vals) - 1} | {i for i in range(1, len(vals)) if vals[i] >= 1.5 * vals[i - 1]}
+    return {0, len(vals) - 1} | {i for i in range(1, len(vals)) if vals[i] >= 1.4 * vals[i - 1]}
 
 
 def rounded_bar(x, y, w, h, r=4):
