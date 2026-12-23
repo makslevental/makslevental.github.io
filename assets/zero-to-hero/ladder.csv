@@ -1,5 +1,5 @@
 level,name,pp512,tg128
-0,naive,2.64,3.07
+0,naive,2.65,3.06
 1,coalesced GEMV,2.65,8.89
 2,parallel RMSNorm,2.65,12.75
 3,split-K decode attn,2.65,25.80

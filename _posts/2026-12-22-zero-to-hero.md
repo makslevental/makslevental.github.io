@@ -79,7 +79,7 @@ Here is where llama.cpp lands:
 
 | level | adds | bottleneck it removes | pp512 d0 | tg128 d0 |
 |---:|---|---|---:|---:|
-| 0 | naive engine | – | 2.64 | 3.07 |
+| 0 | naive engine | – | 2.65 | 3.06 |
 | 1 | coalesced GEMV | decode matmuls | 2.65 | 8.89 |
 | 2 | block-parallel RMSNorm | a serial reduction | 2.65 | 12.75 |
 | 3 | fp16 KV cache + split-K decode attention | decode attention | 2.65 | 25.80 |
@@ -115,7 +115,7 @@ __global__ void matmul_naive(const void *W, const float *X, float *Y, int T, int
 
 RMSNorm is one thread per row, attention is one thread per (token, head) looping over every key, and after the last layer the logits are copied back to the host and argmaxed there.
 
-It produces the right tokens at **2.64 tok/s** of prefill (a 512-token prompt takes over three minutes) and **3.07 tok/s** of decode: 700× and 8× slower than llama.cpp.
+It produces the right tokens at **2.65 tok/s** of prefill (a 512-token prompt takes over three minutes) and **3.06 tok/s** of decode: 700× and 8× slower than llama.cpp.
 
 ## Level 1: coalesced GEMV (decode matmuls)
 
@@ -136,7 +136,7 @@ for (int c = lane; c < K / 8; c += 32) {
 acc = wave_sum(acc);
 ```
 
-Result: **3.07 → 8.89 tok/s**, 326 ms per token down to 112 ms.
+Result: **3.06 → 8.89 tok/s**, 327 ms per token down to 112 ms.
 Prefill doesn't use this kernel ($T > 1$ still goes to the naive matmul), so it doesn't move.
 112 ms is still 3× the 39 ms this same kernel needs once nothing else is in the way (level 3), so something else is now the bottleneck.
 
@@ -236,12 +236,33 @@ Every level of the engine reads Q8_0 too: the GEMV dequantizes blocks on the fly
 
 | Q8_0 | pp512 d0 | tg128 d0 | pp512 d4096 | tg128 d4096 |
 |---|---:|---:|---:|---:|
-| llama.cpp | 1960 | 42.6 | TBD | TBD |
-| this engine (level 6) | TBD | TBD | TBD | TBD |
+| llama.cpp | 1960 | 42.6 | 1417 | 41.0 |
+| this engine (level 6) | 1871 | 44.1 | 1557 | 41.8 |
+| ratio | 0.95× | 1.04× | 1.10× | 1.02× |
+| *engine speedup over BF16* | *1.03×* | *1.67×* | *1.06×* | *1.63×* |
 
-**What it costs.** On wikitext-2 (512-token windows, first 100 windows), with llama.cpp's perplexity tool comparing Q8_0 against BF16: perplexity TBD vs TBD, mean KL divergence TBD, and the top token agrees TBD% of the time.
+The ladder has the same shape on Q8_0 (decode: 3.6 → 10.3 → 15.8 → 41.8 → 41.7 → 41.7 → 44.1 tok/s; prefill: 3.3–3.4 through level 3, then 591 → 1823 → 1871), so nothing about the optimizations is specific to BF16.
 
-TBD: discussion.
+**Decode** is where quantization pays: 1.67× faster, because there are 1.88× fewer bytes to read.
+It doesn't get the full 1.88× because the Q8_0 GEMV reaches 73% of peak bandwidth instead of the BF16 GEMV's 82%. The likely culprits (I haven't profiled it) are that the 34-byte blocks are only 2-byte aligned, so the kernel reads them with 2-byte loads instead of 16-byte ones, and that it converts each int8 to float before multiplying.
+It's still 4% ahead of llama.cpp, whose decode path multiplies int8 by int8 (see below) and lands at 71%.
+
+**Prefill** barely moves, 3%, as it should: it's compute-bound, and this engine dequantizes Q8_0 to bf16 on the way into LDS, so the matrix cores do exactly the same work as with BF16 weights.
+llama.cpp gains a bit more here (5%), presumably because its prefill multiplies int8 by int8 on the int8 matrix instructions instead, and keeps a 5% lead at short context.
+
+**What it costs.** On wikitext-2 (the first 100 windows of 512 tokens), comparing Q8_0 against BF16 with llama.cpp's perplexity tool (the engine reproduces llama.cpp's logits, so these numbers stand for it too):
+
+| | |
+|---|---|
+| perplexity, BF16 | 6.7127 |
+| perplexity, Q8_0 | 6.7133 (+0.008%, ±0.025%) |
+| mean KL divergence from BF16 | 0.00056 |
+| 99.9th-percentile KL divergence | 0.013 |
+| same top token as BF16 | 98.2% |
+| RMS change in the probability of the correct token | 0.70 percentage points |
+
+The perplexity difference is smaller than its own error bar.
+For a 1.67× faster decode and half the memory, Q8_0 is about as close to free as quantization gets.
 
 # What I didn't do
 
