@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { DECK } from "../../quiz/deck.js";
 import { DEFAULT_OPTIONS, State } from "../../quiz/fsrs.js";
 import {
-  choiceOptions, formatDuration, newIntroducedToday, nextCard, shuffle, startOfLocalDay, summary,
+  choiceOptions, explainWrong, formatDuration, newIntroducedToday, nextCard, shuffle,
+  cardStatus, startOfLocalDay, studyReason, summary,
 } from "../../quiz/session.js";
 import { emptyData, recordReview } from "../../quiz/store.js";
 
@@ -151,4 +152,39 @@ test("keep studying prefers a new card while every seen card is still strong", (
   const next = nextCard(deck, data, { ...settings, newPerDay: 0 }, T + HOUR,
                         { ahead: true, options });
   assert.deepEqual([next.card.id, next.reason], ["r2", "ahead"]);
+});
+
+test("explainWrong says why the answer fits and what the wrong pick is for", () => {
+  const card = DECK.cards.find((c) => c.id === "rec-1091");  // BFS
+  const e = explainWrong(card, DECK.patterns.dijkstra, DECK);
+  assert.match(e.why, /^Why BFS: /);
+  assert.match(e.whyNot, /^Dijkstra is the tell for: /);
+  const recall = DECK.cards.find((c) => c.id === "recall-dijkstra-gotcha");
+  const other = DECK.cards.find((c) => c.id === "recall-bellman-ford-gotcha");
+  const r = explainWrong(recall, other.answer, DECK);
+  assert.equal(r.why, null);
+  assert.equal(r.whyNot, "What you picked is the gotcha for Bellman-Ford.");
+  for (const c of DECK.cards) {
+    for (const o of choiceOptions(c, DECK).filter((x) => !x.correct)) {
+      const x = explainWrong(c, o.text, DECK);
+      assert.ok(x.whyNot, `${c.id} / ${o.text}`);
+      if (c.type === "recognition") assert.ok(x.why, c.id);
+    }
+  }
+});
+
+test("cardStatus describes new, due, learning and review cards", () => {
+  assert.equal(cardStatus(undefined, 0, T), "New");
+  const learning = recordReview(emptyData(), "r1", 3, T, { mode: "flip", options }).cards.r1;
+  assert.equal(cardStatus(learning, 1, T), "Learning · due in 10m · 1 review");
+  assert.equal(cardStatus(learning, 1, T + HOUR), "Due now · 1 review");
+  const review = recordReview(emptyData(), "r1", 4, T, { mode: "flip", options }).cards.r1;
+  assert.match(cardStatus(review, 2, T), /^Due in \d+d · 2 reviews$/);
+});
+
+test("studyReason: new, due, or ahead of schedule", () => {
+  assert.equal(studyReason(undefined, T), "new");
+  const card = recordReview(emptyData(), "r1", 3, T, { mode: "flip", options }).cards.r1;
+  assert.equal(studyReason(card, T + MINUTE), "ahead");
+  assert.equal(studyReason(card, T + HOUR), "due");
 });

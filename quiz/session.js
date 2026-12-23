@@ -114,3 +114,43 @@ export function formatDuration(ms) {
   if (ms < 365 * DAY) return `${(ms / (30 * DAY)).toFixed(1)}mo`;
   return `${(ms / (365 * DAY)).toFixed(1)}y`;
 }
+
+// A brief explanation for a wrong multiple-choice pick: why the right answer fits, and what the
+// picked answer is for instead. Built from the deck's own cards (key ideas and tells).
+export function explainWrong(card, pickedText, deck) {
+  const byId = (id) => deck.cards.find((c) => c.id === id);
+  const name = (p) => deck.patterns[p];
+  if (card.type === "recognition") {
+    const picked = Object.keys(deck.patterns).find((p) => name(p) === pickedText);
+    const idea = byId(`recall-${card.pattern}-idea`);
+    const tell = picked && byId(`tell-${picked}-1`);
+    return {
+      why: idea ? `Why ${name(card.pattern)}: ${idea.answer}` : null,
+      whyNot: tell ? `${name(picked)} is the tell for: ${tell.prompt}` : null,
+    };
+  }
+  const owners = deck.cards
+    .filter((c) => c.type === "recall" && c.kind === card.kind && c.answer === pickedText)
+    .map((c) => name(c.pattern));
+  return {
+    why: null,
+    whyNot: owners.length ? `What you picked is the ${card.kind} for ${owners.join(", ")}.` : null,
+  };
+}
+
+// A short, human-readable review status for one card in the browse view.
+export function cardStatus(state, reviews, now) {
+  if (!state) return "New";
+  const count = `${reviews} review${reviews === 1 ? "" : "s"}`;
+  if (state.due <= now) return `Due now · ${count}`;
+  const when = formatDuration(state.due - now);
+  return state.state === State.Review ? `Due in ${when} · ${count}`
+    : `Learning · due in ${when} · ${count}`;
+}
+
+// How a review of a card chosen from the browse list is logged: like the queue would serve it
+// ("new" or "due"), or as studying ahead of schedule.
+export function studyReason(state, now) {
+  if (!state) return "new";
+  return state.due <= now ? "due" : "ahead";
+}

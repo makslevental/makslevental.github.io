@@ -78,6 +78,17 @@ button { font: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
+.text-button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--fg);
+  font-size: 15px;
+  cursor: pointer;
+}
+
 .icon {
   width: 44px;
   height: 44px;
@@ -143,6 +154,15 @@ button { font: inherit; }
 }
 
 .detail a { color: var(--accent); }
+
+.explain {
+  margin: 0 0 6px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--bad);
+  border-radius: 4px;
+  background: var(--bad-bg);
+  font-size: 15px;
+}
 
 .controls {
   display: grid;
@@ -293,4 +313,92 @@ input[type="number"] {
 @media (min-width: 700px) {
   .main { justify-content: center; }
   .card { flex: 0 0 auto; min-height: 240px; }
+}
+
+.browse {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.browse h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.search {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+.browse-group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+
+.browse-group summary {
+  min-height: 48px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+.browse-group > .detail { margin: 0 16px 8px; }
+
+.browse-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 16px 8px;
+}
+
+.browse-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.browse-card p { margin: 0; }
+
+.browse-prompt { font-size: 16px; }
+
+.status {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.browse-card[hidden], .browse-group[hidden] { display: none; }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.hide-answers .browse-answer { display: none; }
+
+.browse-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.study { min-height: 44px; padding: 6px 16px; }
+
+.just-studied {
+  margin: 0 -8px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  background: var(--accent-bg);
 }

@@ -122,7 +122,22 @@ try {
       check(n >= 2, `${name}: expected answer options, found ${n}`);
       if (i === 0) await screenshot(`${name}-choice`);
       await settle();
-      await evaluate("document.querySelector('.option').click()");
+      if (i === 1) {
+        // Pick a wrong option on purpose: it should be marked and explained.
+        await evaluate(`import("./deck.js").then(({ CARDS }) => {
+          const prompt = document.querySelector(".prompt").textContent;
+          const card = CARDS.find((c) => c.prompt === prompt);
+          [...document.querySelectorAll(".option")]
+            .find((b) => b.lastChild.textContent !== card.answer).click();
+        })`);
+        check(await evaluate("!!document.querySelector('.option.wrong')"),
+              `${name}: wrong pick not marked`);
+        check(await evaluate("document.querySelectorAll('.explain').length >= 1"),
+              `${name}: no explanation after a wrong pick`);
+        await screenshot(`${name}-choice-wrong`);
+      } else {
+        await evaluate("document.querySelector('.option').click()");
+      }
       check(await evaluate(
               "!!document.querySelector('.reveal') && !!document.querySelector('#next')"),
             `${name}: no answer or Next button after picking an option`);
@@ -177,6 +192,42 @@ try {
     await evaluate("document.querySelector('#keep').click()");
     check(await evaluate("!!document.querySelector('#show')"),
           `${name}: Keep studying showed no card`);
+
+    // Browse view: every card is listed, search filters, and "Study" goes back.
+    await evaluate("document.querySelector('#browse').click()");
+    const listed = await evaluate("document.querySelectorAll('.browse-card').length");
+    const total = await evaluate("import('./deck.js').then(({ CARDS }) => CARDS.length)");
+    check(listed === total, `${name}: browse lists ${listed} of ${total} cards`);
+    await evaluate(`(() => { const s = document.querySelector('.search');
+      s.value = 'dijkstra'; s.dispatchEvent(new Event('input')); })()`);
+    const shown = await evaluate(
+      "[...document.querySelectorAll('.browse-card')].filter((li) => !li.hidden).length");
+    check(shown > 0 && shown < total, `${name}: search shows ${shown} of ${total} cards`);
+    await screenshot(`${name}-browse`);
+    check((await evaluate(LAYOUT)).overflow === false, `${name}: browse scrolls horizontally`);
+
+    // Study a card from the list (flip mode is on): it's reviewed, then we're back in the list
+    // with the search kept and that card highlighted.
+    const logLength = "JSON.parse(localStorage.getItem('graph-quiz/v1')).log.length";
+    const before = await evaluate(logLength);
+    const picked = await evaluate(`(() => {
+      const li = [...document.querySelectorAll('.browse-card')].find((x) => !x.hidden);
+      li.querySelector('.study').click();
+      return li.id; })()`);
+    check(await evaluate("!!document.querySelector('.card #show, .card ~ .controls #show')"),
+          `${name}: Study didn't open the card`);
+    await settle();
+    await evaluate("document.querySelector('#show').click()");
+    await settle();
+    await evaluate("document.querySelector('.grade[data-grade=\"3\"]').click()");
+    check(await evaluate(logLength) === before + 1, `${name}: studying from the list didn't log`);
+    check(await evaluate(`document.querySelector('.search')?.value === 'dijkstra'
+      && document.getElementById('${picked}')?.classList.contains('just-studied')`),
+          `${name}: didn't return to the list at the studied card`);
+    await screenshot(`${name}-browse-returned`);
+    await evaluate("document.querySelector('#browse').click()");
+    check(await evaluate("!document.querySelector('.browse')"),
+          `${name}: Study didn't leave browse`);
 
     // Settings dialog opens and fits.
     await evaluate("document.querySelector('#open-settings').click()");

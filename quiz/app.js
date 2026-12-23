@@ -3,7 +3,8 @@
 import { DECK } from "./deck.js";
 import { newCard, previewIntervals } from "./fsrs.js";
 import {
-  choiceOptions, formatDuration, nextCard, startOfLocalDay, summary,
+  cardStatus, choiceOptions, explainWrong, formatDuration, nextCard, startOfLocalDay,
+  studyReason, summary,
 } from "./session.js";
 import {
   emptyData, exportJSON, fsrsOptions, load, mergeData, parseImport, recordReview,
@@ -22,7 +23,9 @@ let { data, recovered } = load(localStorage);
 let ahead = false;       // "Keep studying" was pressed
 let timer = null;        // re-render when the next learning card is due
 let keyHandler = null;   // keyboard handling for the current screen
-let screen = "card";     // "card" or "summary"
+let screen = "card";     // "card", "summary" or "browse"
+// The browse list's state, kept so returning from a card lands where you left off.
+const browseView = { query: "", open: new Set(), answers: false, focus: null };
 let aheadDay = 0;        // local day on which "Keep studying" was pressed
 let cardShownAt = 0;     // when the current card was rendered (double-tap guard)
 let forceRender = false; // the settings dialog closed after a change other than settings
@@ -63,12 +66,18 @@ function persist() {
   }
 }
 
+function updateCounts(now) {
+  const s = summary(DECK, data, data.settings, now);
+  $("#counts").textContent = `${s.due} due · ${s.new} new · ${s.learning} learning`;
+  return s;
+}
+
 function render() {
+  $("#browse").textContent = "Cards";
   clearTimeout(timer);
   keyHandler = null;
   const now = Date.now();
-  const s = summary(DECK, data, data.settings, now);
-  $("#counts").textContent = `${s.due} due · ${s.new} new · ${s.learning} learning`;
+  const s = updateCounts(now);
   const next = nextCard(DECK, data, data.settings, now,
                         { ahead, options: fsrsOptions(data.settings) });
   if (next.reason === "wait" || next.reason === "done") showSummary(s, next, now);
@@ -82,16 +91,19 @@ function answer(card, grade, reason) {
   persist();
 }
 
-function reveal(card) {
+function reveal(card, explanation = null) {
   return el("div", { class: "reveal" },
     el("p", { class: "answer" }, card.answer),
+    explanation?.why ? el("p", { class: "explain" }, explanation.why) : null,
+    explanation?.whyNot ? el("p", { class: "explain" }, explanation.whyNot) : null,
     card.detail ? el("p", { class: "detail" }, card.detail) : null,
     el("p", { class: "detail" },
       el("a", { href: `${POST}#${card.pattern}` }, "Read the section →")));
 }
 
-function showCard({ card, reason }) {
+function showCard({ card, reason }, done = render) {
   screen = "card";
+  $("#browse").textContent = "Cards";
   cardShownAt = Date.now();
   const badge = card.type === "recognition" ? "Recognition" : KIND_LABEL[card.kind];
   const article = el("article", { class: "card" },
@@ -99,22 +111,23 @@ function showCard({ card, reason }) {
     el("p", { class: "prompt" }, card.prompt));
   const controls = el("div", { class: "controls" });
   main.replaceChildren(article, controls);
-  if (data.settings.mode === "choice") showChoices(card, reason, article, controls);
-  else showFlip(card, reason, article, controls);
+  if (data.settings.mode === "choice") showChoices(card, reason, article, controls, done);
+  else showFlip(card, reason, article, controls, done);
 }
 
-function showNext(controls) {
-  controls.append(el("button", { class: "primary", id: "next", type: "button", onclick: render },
-                     "Next"));
+function showNext(controls, done) {
+  const label = done === render ? "Next" : "Back to cards";
+  controls.append(el("button", { class: "primary", id: "next", type: "button",
+                                 onclick: () => done() }, label));
   keyHandler = (e) => {
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
-      render();
+      done();
     }
   };
 }
 
-function showChoices(card, reason, article, controls) {
+function showChoices(card, reason, article, controls, done) {
   const options = choiceOptions(card, DECK);
   const buttons = options.map((option, i) => el("button",
     { class: "option", type: "button", onclick: guarded(() => pick(i)) },
@@ -133,13 +146,14 @@ function showChoices(card, reason, article, controls) {
       if (options[j].correct) b.classList.add("correct");
       else if (j === i) b.classList.add("wrong");
     });
-    answer(card, options[i].correct ? 3 : 1, reason);
-    article.append(reveal(card));
-    showNext(controls);
+    const correct = options[i].correct;
+    answer(card, correct ? 3 : 1, reason);
+    article.append(reveal(card, correct ? null : explainWrong(card, options[i].text, DECK)));
+    showNext(controls, done);
   }
 }
 
-function showFlip(card, reason, article, controls) {
+function showFlip(card, reason, article, controls, done) {
   controls.replaceChildren(el("button", { class: "primary", id: "show", type: "button",
                                           onclick: flip }, "Show answer"));
   keyHandler = (e) => {
@@ -169,7 +183,7 @@ function showFlip(card, reason, article, controls) {
   }
   function grade(g) {
     answer(card, g, reason);
-    render();
+    done();
   }
 }
 
@@ -197,6 +211,94 @@ function showSummary(s, next, now) {
                    onclick: keepStudying }, "Keep studying")));
   if (next.reason === "wait") timer = setTimeout(render, Math.min(next.waitMs, 2 ** 31 - 1) + 50);
 }
+
+function showBrowse() {
+  screen = "browse";
+  clearTimeout(timer);
+  keyHandler = null;
+  $("#browse").textContent = "Study";
+  const now = Date.now();
+  updateCounts(now);
+  const reviews = new Map();
+  for (const e of data.log) reviews.set(e.id, (reviews.get(e.id) ?? 0) + 1);
+  const search = el("input", { type: "search", class: "search", placeholder: "Search cards",
+                               "aria-label": "Search cards" });
+  search.value = browseView.query;
+  const answersBox = el("input", { type: "checkbox", id: "show-answers" });
+  answersBox.checked = browseView.answers;
+  const answersToggle = el("label", { class: "toggle" }, answersBox, "Show answers");
+  const groups = Object.entries(DECK.patterns).map(([pattern, title]) => {
+    const cards = DECK.cards.filter((c) => c.pattern === pattern);
+    const seen = cards.filter((c) => data.cards[c.id]).length;
+    const items = cards.map((c) => {
+      const badge = c.type === "recognition" ? "Recognition" : KIND_LABEL[c.kind];
+      const item = el("li", { class: "browse-card", id: `card-${c.id}` },
+        el("span", { class: "badge" }, badge),
+        el("p", { class: "browse-prompt" }, c.prompt),
+        el("div", { class: "browse-answer" },
+          el("p", { class: "answer" }, c.answer),
+          c.detail ? el("p", { class: "detail" }, c.detail) : null),
+        el("div", { class: "browse-row" },
+          el("p", { class: "status" }, cardStatus(data.cards[c.id], reviews.get(c.id) ?? 0, now)),
+          el("button", { class: "secondary study", type: "button",
+                         onclick: () => studyFromList(c, pattern) }, "Study")));
+      item.dataset.text = [c.prompt, c.answer, c.detail ?? "", title].join(" ").toLowerCase();
+      return item;
+    });
+    const group = el("details", { class: "browse-group" },
+      el("summary", {}, el("strong", {}, title), ` · ${seen}/${cards.length} seen`),
+      el("p", { class: "detail" },
+        el("a", { href: `${POST}#${pattern}` }, "Read the section →")),
+      el("ul", { class: "browse-list" }, ...items));
+    group.open = browseView.open.has(pattern);
+    group.addEventListener("toggle", () => {
+      if (group.open) browseView.open.add(pattern);
+      else browseView.open.delete(pattern);
+    });
+    return group;
+  });
+  const filter = () => {
+    browseView.query = search.value;
+    const q = search.value.trim().toLowerCase();
+    for (const g of groups) {
+      let any = false;
+      for (const li of g.querySelectorAll(".browse-card")) {
+        const match = !q || li.dataset.text.includes(q);
+        li.hidden = !match;
+        any ||= match;
+      }
+      g.hidden = !any;
+      if (q) g.open = any;
+    }
+  };
+  search.addEventListener("input", filter);
+  if (browseView.query.trim()) filter();
+  const section = el("section", { class: "browse" },
+    el("h1", {}, `All cards (${DECK.cards.length})`), search, answersToggle, ...groups);
+  section.classList.toggle("hide-answers", !browseView.answers);
+  answersBox.addEventListener("change", () => {
+    browseView.answers = answersBox.checked;
+    section.classList.toggle("hide-answers", !browseView.answers);
+  });
+  main.replaceChildren(section);
+  const focus = browseView.focus && document.getElementById(`card-${browseView.focus}`);
+  if (focus) {
+    focus.scrollIntoView({ block: "center" });
+    focus.classList.add("just-studied");
+  }
+  browseView.focus = null;
+}
+
+function studyFromList(card, pattern) {
+  browseView.open.add(pattern);
+  browseView.focus = card.id;
+  showCard({ card, reason: studyReason(data.cards[card.id], Date.now()) }, showBrowse);
+}
+
+$("#browse").addEventListener("click", () => {
+  if (screen === "browse") render();
+  else showBrowse();
+});
 
 $("#open-settings").addEventListener("click", () => {
   const s = data.settings;
