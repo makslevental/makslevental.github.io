@@ -9,7 +9,7 @@ tags: [gpu, amd, performance, llm]
 measure: 920px
 ---
 
-**TL;DR**: A naive single-file HIP inference engine for a 14B-parameter LLM runs prefill 700× and decode 8× slower than llama.cpp on an AMD W7900. Six optimizations, each removing a different bottleneck, bring it to 97% of llama.cpp's prefill throughput and 5% past its decode. Decode needs three of them (a coalesced matrix-vector product, a parallel RMSNorm, and split-K attention); prefill needs two (matrix-core GEMM and matrix-core flash attention); kernel fusion adds the last few percent. Things that are supposed to matter, like HIP graphs, measured as exactly nothing.
+**TL;DR**: A naive single-file HIP inference engine for a 14B-parameter LLM runs prefill 700× and decode 8× slower than llama.cpp on an AMD W7900. Six optimizations, each removing a different bottleneck, bring it to 97% of llama.cpp's prefill throughput and 5% past its decode, and 3–4% past both at 4096 tokens of context. Decode needs three of them (a coalesced matrix-vector product, a parallel RMSNorm, and split-K attention); prefill needs two (matrix-core GEMM and matrix-core flash attention); kernel fusion adds the last few percent. Things that are supposed to matter, like HIP graphs, measured as exactly nothing.
 <!--more-->
 
 llama.cpp is fast.
@@ -164,7 +164,7 @@ Two changes fix it:
 
 Result: **12.75 → 25.80 tok/s** at d0, a factor of 2.
 25.80 tok/s × 27.0 GB is 697 GB/s, 81% of the card's peak bandwidth, and already 2% faster than llama.cpp's 25.3.
-At d4096, where there are 17 chunks per KV head and so 136 blocks share the work, decode goes **TBD → TBD tok/s** (llama.cpp: 24.7).
+At d4096 the naive kernel is hopeless (each of the 32 threads walks all 4096 keys, then all 4096 values once per output dimension), and split-K, with 17 chunks per KV head and so 136 blocks sharing the work, takes decode from **0.22 to 24.98 tok/s**[^tg16], 1% ahead of llama.cpp's 24.7.
 
 > **Aside: a block per head.** An earlier version replaced the naive kernel with one 128-thread block per head ([`asides/attention_par.hip`]({{ "/assets/zero-to-hero/asides/attention_par.hip" | absolute_url }})). It's enough at short context, but at d4096 it gets 12.4 tok/s against 25.6 for split-K: 32 blocks can't pull full bandwidth out of a 96-CU GPU.
 
@@ -194,7 +194,8 @@ Two layout details make this work:
 * The softmax output $P$ comes out of the first WMMA in the *accumulator* layout (lane `l` holds rows `2e + l/16`, column `l % 16`), but the second WMMA needs it in the *A-operand* layout (lane `l` holds row `l % 16`). So $P$ goes through a small per-wave LDS buffer.
 * The B operand of $PV$ wants $V^\top$, so V is written into LDS transposed.
 
-Result: **572 → 1664 tok/s** at d0, a factor of 2.9, and **TBD → TBD tok/s** at d4096 (llama.cpp: 1436).
+Result: **572 → 1664 tok/s** at d0, a factor of 2.9.
+At d4096, where every prompt token attends over 4096 cached keys plus its own prefix, the naive kernel holds level 4 to **47 tok/s**, and flash attention takes it to **1392 tok/s**, a factor of 29 (llama.cpp: 1436).
 
 > **Aside: SIMT flash attention.** A first version did the same tiling with plain fp32 FMAs, 4 lanes per query row ([`asides/flash_attn_simt.hip`]({{ "/assets/zero-to-hero/asides/flash_attn_simt.hip" | absolute_url }})). In an earlier version of the ladder it reached ~1005 tok/s at d4096, against 1483 for WMMA.
 
@@ -220,9 +221,12 @@ Placed any earlier in the ladder this step measures as nothing (I tried: right a
 | BF16 | pp512 d0 | tg128 d0 | pp512 d4096 | tg128 d4096 |
 |---|---:|---:|---:|---:|
 | llama.cpp | 1859 | 25.3 | 1436 | 24.7 |
-| this engine (level 6) | 1811 | 26.49 | TBD | TBD |
+| this engine (level 6) | 1811 | 26.49 | 1474 | 25.61 |
+| ratio | 0.97× | 1.05× | 1.03× | 1.04× |
 
-TBD: summary of the remaining gap (prefill GEMM at d0) and the lead at d4096.
+At short context the engine is 3% behind llama.cpp on prefill and 5% ahead on decode; at 4096 tokens of context it's ahead on both.
+Decode runs at 82% of the card's peak bandwidth at d0, and loses only 3% going to d4096.
+Prefill is the one place left where llama.cpp wins, by 3% at short context, and since the matmuls are now most of prefill time, that gap is most likely in the GEMM.
 
 # Bonus: quantization (Q8_0)
 
@@ -293,4 +297,5 @@ It also needs a GEMM for the in-between batch sizes: a batch of 8 or 32 decode t
 
 [^hipblas]: On ROCm 6.5, llama.cpp's HIP build needs `-DCMAKE_HIP_FLAGS=-DHIPBLAS_V2`, otherwise `hipblasGemmEx` fails to compile against the hipBLAS 2.x compute-type API.
 [^tie]: Small differences in summation order (fp32 accumulation in a different order, bf16 vs fp32 intermediates) move logits by a few hundredths, and that's enough to flip a 0.005 tie. On an 833-token prompt, levels 1, 2, and 5–7 match llama.cpp's greedy continuation exactly (levels 0, 3, and 4 prefill at a few tokens per second, so I didn't run them on it).
+[^tg16]: At ~4.5 s per token, level 2 at d4096 is measured over 16 tokens rather than 128.
 [^depth]: llama-bench does prefill the 4096 tokens before timing. The two are equivalent for timing purposes, but it's a difference worth stating.
