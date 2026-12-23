@@ -34,13 +34,13 @@
                inputmode="decimal"></label>
       <div class="row">
         <button type="button" id="export" class="secondary">Export progress</button>
-        <label class="secondary button">Import progress
-          <input type="file" id="import" accept="application/json,.json" hidden></label>
+        <button type="button" id="import-button" class="secondary">Import progress</button>
+        <input type="file" id="import" accept="application/json,.json" hidden>
       </div>
       <button type="button" id="reset" class="secondary danger">Reset progress</button>
       <button value="close" class="primary">Done</button>
     </form>
   </dialog>
-  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="toast" class="toast" role="status" popover="manual"></div>
 </body>
 </html>

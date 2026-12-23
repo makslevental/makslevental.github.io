@@ -2,7 +2,9 @@
 // renders screens and turns clicks and key presses into reviews.
 import { DECK } from "./deck.js";
 import { newCard, previewIntervals } from "./fsrs.js";
-import { choiceOptions, formatDuration, nextCard, summary } from "./session.js";
+import {
+  choiceOptions, formatDuration, nextCard, startOfLocalDay, summary,
+} from "./session.js";
 import {
   emptyData, exportJSON, fsrsOptions, load, mergeData, parseImport, recordReview,
   sanitizeSettings, save,
@@ -21,6 +23,13 @@ let ahead = false;       // "Keep studying" was pressed
 let timer = null;        // re-render when the next learning card is due
 let keyHandler = null;   // keyboard handling for the current screen
 let screen = "card";     // "card" or "summary"
+let aheadDay = 0;        // local day on which "Keep studying" was pressed
+let cardShownAt = 0;     // when the current card was rendered (double-tap guard)
+let forceRender = false; // the settings dialog closed after a change other than settings
+
+const TAP_GUARD_MS = 400;
+// Wraps a click handler so a stray second tap on a just-rendered card is ignored.
+const guarded = (fn) => () => { if (Date.now() - cardShownAt >= TAP_GUARD_MS) fn(); };
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -36,9 +45,16 @@ function el(tag, attrs = {}, ...children) {
 function toast(message) {
   const t = $("#toast");
   t.textContent = message;
-  t.hidden = false;
+  showToast();
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { t.hidden = true; }, 4000);
+  toast.timer = setTimeout(() => t.hidePopover(), 4000);
+}
+
+// Popovers join the top layer in the order they open, so re-show to land above a modal.
+function showToast() {
+  const t = $("#toast");
+  if (t.matches(":popover-open")) t.hidePopover();
+  t.showPopover();
 }
 
 function persist() {
@@ -76,6 +92,7 @@ function reveal(card) {
 
 function showCard({ card, reason }) {
   screen = "card";
+  cardShownAt = Date.now();
   const badge = card.type === "recognition" ? "Recognition" : KIND_LABEL[card.kind];
   const article = el("article", { class: "card" },
     el("span", { class: "badge" }, badge),
@@ -100,7 +117,7 @@ function showNext(controls) {
 function showChoices(card, reason, article, controls) {
   const options = choiceOptions(card, DECK);
   const buttons = options.map((option, i) => el("button",
-    { class: "option", type: "button", onclick: () => pick(i) },
+    { class: "option", type: "button", onclick: guarded(() => pick(i)) },
     el("span", { class: "key" }, `${i + 1}  `), option.text));
   controls.replaceChildren(...buttons);
   keyHandler = (e) => {
@@ -139,7 +156,7 @@ function showFlip(card, reason, article, controls) {
     controls.className = "controls grades";
     controls.replaceChildren(...GRADES.map((label, i) => el("button",
       { class: "grade", type: "button", "data-grade": String(i + 1),
-        onclick: () => grade(i + 1) },
+        onclick: guarded(() => grade(i + 1)) },
       el("span", {}, el("span", { class: "key" }, `${i + 1} `), label),
       el("small", {}, formatDuration(intervals[i])))));
     keyHandler = (e) => {
@@ -154,6 +171,12 @@ function showFlip(card, reason, article, controls) {
     answer(card, g, reason);
     render();
   }
+}
+
+function keepStudying() {
+  ahead = true;
+  aheadDay = startOfLocalDay(Date.now());
+  render();
 }
 
 function showSummary(s, next, now) {
@@ -171,7 +194,7 @@ function showSummary(s, next, now) {
       el("li", {}, `Cards seen: ${s.seen} of ${s.total}`),
       el("li", {}, nextDue)),
     el("button", { class: "primary", id: "keep", type: "button",
-                   onclick: () => { ahead = true; render(); } }, "Keep studying")));
+                   onclick: keepStudying }, "Keep studying")));
   if (next.reason === "wait") timer = setTimeout(render, Math.min(next.waitMs, 2 ** 31 - 1) + 50);
 }
 
@@ -184,12 +207,16 @@ $("#open-settings").addEventListener("click", () => {
   form.elements.newPerDay.value = s.newPerDay;
   form.elements.retention.value = s.retention;
   dialog.showModal();
+  if ($("#toast").matches(":popover-open")) showToast();
 });
+
+// A number from a text field, or NaN when it is empty or blank.
+const parseNumber = (text) => (text.trim() === "" ? NaN : Number(text));
 
 dialog.addEventListener("close", () => {
   const types = [...form.querySelectorAll("input[name=types]:checked")].map((b) => b.value);
-  const newPerDay = Number(form.elements.newPerDay.value);
-  const retention = Number(form.elements.retention.value);
+  const newPerDay = parseNumber(form.elements.newPerDay.value);
+  const retention = parseNumber(form.elements.retention.value);
   const old = data.settings;
   // Only pass a field through when it is valid, so a bad entry keeps the old value.
   const raw = {
@@ -199,21 +226,28 @@ dialog.addEventListener("close", () => {
       : old.newPerDay,
     retention: retention >= 0.7 && retention <= 0.99 ? retention : old.retention,
   };
-  data = { ...data, settings: sanitizeSettings(raw) };
+  const settings = sanitizeSettings(raw);
+  const changed = JSON.stringify(settings) !== JSON.stringify(old);
+  data = { ...data, settings };
   if (!types.length) toast("Pick at least one card type; kept the previous choice.");
-  persist();
-  render();
+  if (changed) persist();
+  if (changed || forceRender) render();
+  forceRender = false;
 });
 
 $("#export").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([exportJSON(data)], { type: "application/json" }));
-  const day = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const a = el("a", { href: url, download: `graph-quiz-progress-${day}.json` });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+
+$("#import-button").addEventListener("click", () => $("#import").click());
 
 $("#import").addEventListener("change", async (e) => {
   const file = e.target.files[0];
@@ -236,16 +270,24 @@ $("#reset").addEventListener("click", () => {
   data = { ...emptyData(), settings: data.settings };
   ahead = false;
   persist();
+  forceRender = true;
   dialog.close();
 });
 
 document.addEventListener("keydown", (e) => {
   if (dialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  const inField = e.target.closest?.("input, select, textarea");
+  if (inField) return;
+  // Enter and Space activate a focused control natively.
+  const activation = e.key === "Enter" || e.key === " ";
+  if (activation && e.target.closest?.("a, button, label")) return;
   keyHandler?.(e);
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && screen === "summary") render();
+  if (document.hidden) return;
+  if (ahead && startOfLocalDay(Date.now()) !== aheadDay) ahead = false;
+  if (screen === "summary") render();
 });
 
 if (recovered) {

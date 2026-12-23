@@ -93,6 +93,8 @@ async function screenshot(name) {
   const { data } = await send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(outDir, `${name}.png`), Buffer.from(data, "base64"));
 }
+// Clicks are ignored for a moment after a card is shown (double-tap guard), so wait it out.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 450));
 function check(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -119,6 +121,7 @@ try {
       const n = await evaluate("document.querySelectorAll('.option').length");
       check(n >= 2, `${name}: expected answer options, found ${n}`);
       if (i === 0) await screenshot(`${name}-choice`);
+      await settle();
       await evaluate("document.querySelector('.option').click()");
       check(await evaluate(
               "!!document.querySelector('.reveal') && !!document.querySelector('#next')"),
@@ -134,16 +137,35 @@ try {
     await evaluate(`(() => { const d = JSON.parse(localStorage.getItem("graph-quiz/v1"));
       d.settings.mode = "flip"; localStorage.setItem("graph-quiz/v1", JSON.stringify(d)); })()`);
     await navigate(url);
+    await settle();
     await evaluate("document.querySelector('#show').click()");
     const labels = await evaluate(
       "[...document.querySelectorAll('.grade small')].map((s) => s.textContent)");
     check(labels.length === 4 && labels.every((l) => /^\d/.test(l)),
           `${name}: grade labels ${labels}`);
     await screenshot(`${name}-flip`);
+    await settle();
     await evaluate("document.querySelector('.grade[data-grade=\"3\"]').click()");
     const reviews = await evaluate(
       "JSON.parse(localStorage.getItem('graph-quiz/v1')).log.length");
     check(reviews === 4, `${name}: expected 4 logged reviews, found ${reviews}`);
+
+    // A second tap right after a card appears must not answer it.
+    await evaluate(`(() => { const d = JSON.parse(localStorage.getItem("graph-quiz/v1"));
+      d.settings.mode = "choice"; localStorage.setItem("graph-quiz/v1", JSON.stringify(d)); })()`);
+    await navigate(url);
+    await settle();
+    await evaluate("document.querySelector('.option').click()");
+    await evaluate("document.querySelector('#next').click()");
+    await evaluate("document.querySelector('.option').click()");  // immediately: ignored
+    const early = await evaluate(
+      "JSON.parse(localStorage.getItem('graph-quiz/v1')).log.length");
+    check(early === 5, `${name}: tap right after a new card logged a review (${early} logs)`);
+    check(await evaluate("!document.querySelector('.reveal')"),
+          `${name}: early tap revealed the answer`);
+    await evaluate(`(() => { const d = JSON.parse(localStorage.getItem("graph-quiz/v1"));
+      d.settings.mode = "flip"; localStorage.setItem("graph-quiz/v1", JSON.stringify(d)); })()`);
+    await navigate(url);
 
     // Summary: nothing new allowed and nothing due, then "Keep studying".
     await evaluate(`(() => { const d = JSON.parse(localStorage.getItem("graph-quiz/v1"));
@@ -161,6 +183,19 @@ try {
     check(await evaluate("document.querySelector('#settings').open"),
           `${name}: settings didn't open`);
     await screenshot(`${name}-settings`);
+
+    // A toast shown while the modal dialog is open must be in the top layer above it.
+    await evaluate(`(() => {
+      const input = document.querySelector("#import");
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["nope"], "bad.json", { type: "application/json" }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change"));
+    })()`);
+    await settle();
+    check(await evaluate("document.querySelector('#toast').matches(':popover-open')"),
+          `${name}: toast not shown above the settings dialog`);
+    await screenshot(`${name}-settings-toast`);
     await evaluate("document.querySelector('#settings').close()");
   }
   check(errors.length === 0, `page errors:\n${errors.join("\n")}`);

@@ -187,11 +187,6 @@ button { font: inherit; }
   font-weight: 600;
 }
 
-.secondary.button {
-  display: inline-flex;
-  align-items: center;
-}
-
 .danger { color: var(--bad); }
 
 .key { display: none; color: var(--muted); }
@@ -260,7 +255,7 @@ dialog label {
 
 input[type="number"] {
   width: 6em;
-  min-height: 40px;
+  min-height: 44px;
   margin-left: auto;
   padding: 4px 8px;
   border: 1px solid var(--line);
@@ -278,6 +273,11 @@ input[type="number"] {
 
 .toast {
   position: fixed;
+  margin: 0;  /* undo the popover UA styles */
+  border: 0;
+  overflow: visible;
+  top: auto;
+  right: auto;
   left: 50%;
   bottom: calc(16px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
