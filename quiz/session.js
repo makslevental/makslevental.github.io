@@ -160,3 +160,19 @@ export function studyReason(state, now) {
   if (!state) return "new";
   return state.due <= now ? "due" : "ahead";
 }
+
+// Split text into plain strings and { num } references to known LeetCode problems, so they can
+// be rendered as links. Numbers that are part of a size, power or decimal (200×200, 10^5, 0.9,
+// 90,000) are left alone.
+export function problemRefs(text, known) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/(?<![\d×^.,])\b(\d{2,4})\b(?![\d×^,])/g)) {
+    if (!(m[1] in known)) continue;
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push({ num: Number(m[1]) });
+    last = m.index + m[1].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}

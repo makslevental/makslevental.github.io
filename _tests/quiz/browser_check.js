@@ -205,6 +205,14 @@ try {
       "[...document.querySelectorAll('.browse-card')].filter((li) => !li.hidden).length");
     check(shown > 0 && shown < total, `${name}: search shows ${shown} of ${total} cards`);
     await screenshot(`${name}-browse`);
+    await evaluate(`(() => { const s = document.querySelector('.search');
+      s.value = '2290'; s.dispatchEvent(new Event('input')); })()`);
+    check(await evaluate(`[...document.querySelectorAll('.browse-card')]
+      .some((li) => !li.hidden && li.querySelector(
+        'a[href="https://leetcode.com/problems/minimum-obstacle-removal-to-reach-corner/"]'))`),
+          `${name}: problem 2290 isn't linked to LeetCode`);
+    await evaluate(`(() => { const s = document.querySelector('.search');
+      s.value = 'dijkstra'; s.dispatchEvent(new Event('input')); })()`);
     check((await evaluate(LAYOUT)).overflow === false, `${name}: browse scrolls horizontally`);
 
     // Study a card from the list (flip mode is on): it's reviewed, then we're back in the list

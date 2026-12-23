@@ -381,7 +381,7 @@ const RECALL_PROMPTS = {
 export const CARDS = [
   ...PROBLEMS.map(([num, title, pattern, prompt, note]) => ({
     id: `rec-${num}`, type: "recognition", pattern, prompt, answer: PATTERNS[pattern],
-    detail: `LeetCode ${num}. ${title}${note ? ` (${note})` : ""}`,
+    detail: `LeetCode: ${num}${note ? ` (${note})` : ""}`,  // rendered with its title
   })),
   ...Object.entries(TELLS).flatMap(([pattern, phrases]) => phrases.map((prompt, i) => ({
     id: `tell-${pattern}-${i + 1}`, type: "recognition", pattern, prompt, answer: PATTERNS[pattern],
@@ -397,4 +397,11 @@ export const CARDS = [
   })),
 ];
 
-export const DECK = { patterns: PATTERNS, confusion: CONFUSION, cards: CARDS };
+// LeetCode problem number -> { title, url }. The slug rule matches every link in the post
+// (checked by the deck tests).
+const slugify = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").trim()
+  .replace(/ +/g, "-");
+export const LEETCODE = Object.fromEntries(PROBLEMS.map(([num, title]) =>
+  [num, { title, url: `https://leetcode.com/problems/${slugify(title)}/` }]));
+
+export const DECK = { patterns: PATTERNS, confusion: CONFUSION, cards: CARDS, leetcode: LEETCODE };

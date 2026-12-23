@@ -4,7 +4,7 @@ import { DECK } from "../../quiz/deck.js";
 import { DEFAULT_OPTIONS, State } from "../../quiz/fsrs.js";
 import {
   choiceOptions, explainWrong, formatDuration, newIntroducedToday, nextCard, shuffle,
-  cardStatus, startOfLocalDay, studyReason, summary,
+  cardStatus, problemRefs, startOfLocalDay, studyReason, summary,
 } from "../../quiz/session.js";
 import { emptyData, recordReview } from "../../quiz/store.js";
 
@@ -197,4 +197,15 @@ test("cards with hand-written wrong answers use exactly those as options", () =>
   const card = DECK.cards.find((c) => c.id === "code-bfs-deque");
   const texts = choiceOptions(card, DECK).map((o) => o.text).sort();
   assert.deepEqual(texts, [card.answer, ...card.wrong].sort());
+});
+
+test("problemRefs finds problem numbers but not sizes, powers or decimals", () => {
+  const known = { 200: {}, 2290: {}, 787: {} };
+  assert.deepEqual(problemRefs("2290: stepping costs 1", known),
+                   [{ num: 2290 }, ": stepping costs 1"]);
+  assert.deepEqual(problemRefs("a 200×200 grid, n up to 10^5, 0.9", known),
+                   ["a 200×200 grid, n up to 10^5, 0.9"]);
+  assert.deepEqual(problemRefs("unlike 787 and 1234", known),
+                   ["unlike ", { num: 787 }, " and 1234"]);
+  assert.deepEqual(problemRefs("", known), []);
 });

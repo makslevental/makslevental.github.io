@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CARDS, CONFUSION, DECK, PATTERNS } from "../../quiz/deck.js";
+import { CARDS, CONFUSION, DECK, LEETCODE, PATTERNS } from "../../quiz/deck.js";
 
 const KINDS = ["idea", "gotcha", "complexity"];  // one of each per pattern
 
@@ -74,5 +75,19 @@ test("Python cards have 3 distinct wrong answers, an explanation, balanced backt
     for (const s of [c.prompt, c.answer, c.detail ?? ""]) {
       assert.equal(s.split("`").length % 2, 1, `${c.id}: unbalanced backticks`);
     }
+  }
+});
+
+test("LeetCode links match the post's links for every problem", () => {
+  const post = readFileSync(new URL("../../_posts/2026-12-21-graph-leetcode-patterns.md",
+                                    import.meta.url), "utf8");
+  const urls = new Map();
+  const link = /\[(\d+)[^\]]*\]\((https:\/\/leetcode\.com\/problems\/[^)/]+)\/?\)/g;
+  for (const m of post.matchAll(link)) {
+    urls.set(Number(m[1]), `${m[2]}/`);
+  }
+  assert.equal(Object.keys(LEETCODE).length, 68);
+  for (const [num, { url }] of Object.entries(LEETCODE)) {
+    assert.equal(url, urls.get(Number(num)), num);
   }
 });

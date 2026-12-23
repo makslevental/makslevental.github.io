@@ -3,7 +3,7 @@
 import { DECK } from "./deck.js";
 import { newCard, previewIntervals } from "./fsrs.js";
 import {
-  cardStatus, choiceOptions, explainWrong, formatDuration, nextCard, startOfLocalDay,
+  cardStatus, choiceOptions, explainWrong, formatDuration, nextCard, problemRefs, startOfLocalDay,
   studyReason, summary,
 } from "./session.js";
 import {
@@ -92,9 +92,17 @@ function answer(card, grade, reason) {
   persist();
 }
 
-// Card text with `backticks` rendered as inline code (as text nodes, never HTML).
-function rich(text) {
-  return text.split("`").map((part, i) => (i % 2 ? el("code", {}, part) : part));
+// Card text with `backticks` rendered as inline code and LeetCode problem numbers as links
+// labelled with the problem's title (built from text nodes, never HTML). Pass links: false
+// inside buttons.
+function rich(text, { links = true } = {}) {
+  return text.split("`").flatMap((part, i) => {
+    if (i % 2) return [el("code", {}, part)];
+    return problemRefs(part, DECK.leetcode).map((p) => (typeof p === "string" ? p
+      : !links ? DECK.leetcode[p.num].title
+      : el("a", { href: DECK.leetcode[p.num].url, target: "_blank", rel: "noopener",
+                  title: `LeetCode ${p.num}` }, DECK.leetcode[p.num].title)));
+  });
 }
 
 function snippet(code) {
@@ -142,7 +150,7 @@ function showChoices(card, reason, article, controls, done) {
   const options = choiceOptions(card, DECK);
   const buttons = options.map((option, i) => el("button",
     { class: "option", type: "button", onclick: guarded(() => pick(i)) },
-    el("span", { class: "key" }, `${i + 1}  `), ...rich(option.text)));
+    el("span", { class: "key" }, `${i + 1}  `), ...rich(option.text, { links: false })));
   controls.replaceChildren(...buttons);
   keyHandler = (e) => {
     const i = Number(e.key) - 1;
@@ -254,8 +262,9 @@ function showBrowse() {
           el("p", { class: "status" }, cardStatus(data.cards[c.id], reviews.get(c.id) ?? 0, now)),
           el("button", { class: "secondary study", type: "button",
                          onclick: () => studyFromList(c, pattern) }, "Study")));
-      item.dataset.text = [c.prompt, c.code ?? "", c.answer, c.detail ?? "", title, badge]
-        .join(" ").toLowerCase();
+      // Raw text (so problem numbers match) plus the rendered text (so titles match).
+      item.dataset.text = [c.prompt, c.code ?? "", c.answer, c.detail ?? "", title,
+                           item.textContent].join(" ").toLowerCase();
       return item;
     });
     const group = el("details", { class: "browse-group" },
