@@ -1,0 +1,254 @@
+// The quiz UI. All scheduling and bookkeeping lives in the pure modules; this file only
+// renders screens and turns clicks and key presses into reviews.
+import { DECK } from "./deck.js";
+import { newCard, previewIntervals } from "./fsrs.js";
+import { choiceOptions, formatDuration, nextCard, summary } from "./session.js";
+import {
+  emptyData, exportJSON, fsrsOptions, load, mergeData, parseImport, recordReview,
+  sanitizeSettings, save,
+} from "./store.js";
+
+const POST = "../graph-leetcode-patterns/";
+const KIND_LABEL = { idea: "Key idea", gotcha: "Gotcha", complexity: "Complexity" };
+const GRADES = ["Again", "Hard", "Good", "Easy"];
+const $ = (selector) => document.querySelector(selector);
+const main = $("#main");
+const dialog = $("#settings");
+const form = $("#settings-form");
+
+let { data, recovered } = load(localStorage);
+let ahead = false;       // "Keep studying" was pressed
+let timer = null;        // re-render when the next learning card is due
+let keyHandler = null;   // keyboard handling for the current screen
+let screen = "card";     // "card" or "summary"
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) if (child != null) node.append(child);
+  return node;
+}
+
+function toast(message) {
+  const t = $("#toast");
+  t.textContent = message;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, 4000);
+}
+
+function persist() {
+  if (!save(localStorage, data)) {
+    toast("Couldn't save progress: browser storage is full or unavailable.");
+  }
+}
+
+function render() {
+  clearTimeout(timer);
+  keyHandler = null;
+  const now = Date.now();
+  const s = summary(DECK, data, data.settings, now);
+  $("#counts").textContent = `${s.due} due · ${s.new} new · ${s.learning} learning`;
+  const next = nextCard(DECK, data, data.settings, now,
+                        { ahead, options: fsrsOptions(data.settings) });
+  if (next.reason === "wait" || next.reason === "done") showSummary(s, next, now);
+  else showCard(next);
+}
+
+function answer(card, grade, reason) {
+  data = recordReview(data, card.id, grade, Date.now(), {
+    mode: data.settings.mode, ahead: reason === "ahead", options: fsrsOptions(data.settings),
+  });
+  persist();
+}
+
+function reveal(card) {
+  return el("div", { class: "reveal" },
+    el("p", { class: "answer" }, card.answer),
+    card.detail ? el("p", { class: "detail" }, card.detail) : null,
+    el("p", { class: "detail" },
+      el("a", { href: `${POST}#${card.pattern}` }, "Read the section →")));
+}
+
+function showCard({ card, reason }) {
+  screen = "card";
+  const badge = card.type === "recognition" ? "Recognition" : KIND_LABEL[card.kind];
+  const article = el("article", { class: "card" },
+    el("span", { class: "badge" }, badge),
+    el("p", { class: "prompt" }, card.prompt));
+  const controls = el("div", { class: "controls" });
+  main.replaceChildren(article, controls);
+  if (data.settings.mode === "choice") showChoices(card, reason, article, controls);
+  else showFlip(card, reason, article, controls);
+}
+
+function showNext(controls) {
+  controls.append(el("button", { class: "primary", id: "next", type: "button", onclick: render },
+                     "Next"));
+  keyHandler = (e) => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      render();
+    }
+  };
+}
+
+function showChoices(card, reason, article, controls) {
+  const options = choiceOptions(card, DECK);
+  const buttons = options.map((option, i) => el("button",
+    { class: "option", type: "button", onclick: () => pick(i) },
+    el("span", { class: "key" }, `${i + 1}  `), option.text));
+  controls.replaceChildren(...buttons);
+  keyHandler = (e) => {
+    const i = Number(e.key) - 1;
+    if (i >= 0 && i < options.length) {
+      e.preventDefault();
+      pick(i);
+    }
+  };
+  function pick(i) {
+    buttons.forEach((b, j) => {
+      b.disabled = true;
+      if (options[j].correct) b.classList.add("correct");
+      else if (j === i) b.classList.add("wrong");
+    });
+    answer(card, options[i].correct ? 3 : 1, reason);
+    article.append(reveal(card));
+    showNext(controls);
+  }
+}
+
+function showFlip(card, reason, article, controls) {
+  controls.replaceChildren(el("button", { class: "primary", id: "show", type: "button",
+                                          onclick: flip }, "Show answer"));
+  keyHandler = (e) => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      flip();
+    }
+  };
+  function flip() {
+    article.append(reveal(card));
+    const now = Date.now();
+    const intervals = previewIntervals(data.cards[card.id] ?? newCard(now), now,
+                                       fsrsOptions(data.settings));
+    controls.className = "controls grades";
+    controls.replaceChildren(...GRADES.map((label, i) => el("button",
+      { class: "grade", type: "button", "data-grade": String(i + 1),
+        onclick: () => grade(i + 1) },
+      el("span", {}, el("span", { class: "key" }, `${i + 1} `), label),
+      el("small", {}, formatDuration(intervals[i])))));
+    keyHandler = (e) => {
+      const i = Number(e.key) - 1;
+      if (i >= 0 && i < 4) {
+        e.preventDefault();
+        grade(i + 1);
+      }
+    };
+  }
+  function grade(g) {
+    answer(card, g, reason);
+    render();
+  }
+}
+
+function showSummary(s, next, now) {
+  screen = "summary";
+  const accuracy = s.accuracyToday == null ? "–" : `${Math.round(s.accuracyToday * 100)}%`;
+  const nextDue = s.nextDue == null ? "Nothing scheduled yet"
+    : `Next card due in ${formatDuration(s.nextDue - now)}`;
+  const title = next.reason === "wait"
+    ? `Next learning card in ${formatDuration(next.waitMs)}` : "All caught up";
+  main.replaceChildren(el("section", { class: "summary" },
+    el("h1", {}, title),
+    el("ul", { class: "stats" },
+      el("li", {}, `Reviewed today: ${s.reviewedToday}`),
+      el("li", {}, `Accuracy today: ${accuracy}`),
+      el("li", {}, `Cards seen: ${s.seen} of ${s.total}`),
+      el("li", {}, nextDue)),
+    el("button", { class: "primary", id: "keep", type: "button",
+                   onclick: () => { ahead = true; render(); } }, "Keep studying")));
+  if (next.reason === "wait") timer = setTimeout(render, Math.min(next.waitMs, 2 ** 31 - 1) + 50);
+}
+
+$("#open-settings").addEventListener("click", () => {
+  const s = data.settings;
+  form.elements.mode.value = s.mode;
+  for (const box of form.querySelectorAll("input[name=types]")) {
+    box.checked = s.types.includes(box.value);
+  }
+  form.elements.newPerDay.value = s.newPerDay;
+  form.elements.retention.value = s.retention;
+  dialog.showModal();
+});
+
+dialog.addEventListener("close", () => {
+  const types = [...form.querySelectorAll("input[name=types]:checked")].map((b) => b.value);
+  const newPerDay = Number(form.elements.newPerDay.value);
+  const retention = Number(form.elements.retention.value);
+  const old = data.settings;
+  // Only pass a field through when it is valid, so a bad entry keeps the old value.
+  const raw = {
+    mode: form.elements.mode.value,
+    types: types.length ? types : old.types,
+    newPerDay: Number.isFinite(newPerDay) && newPerDay >= 0 ? Math.min(Math.round(newPerDay), 500)
+      : old.newPerDay,
+    retention: retention >= 0.7 && retention <= 0.99 ? retention : old.retention,
+  };
+  data = { ...data, settings: sanitizeSettings(raw) };
+  if (!types.length) toast("Pick at least one card type; kept the previous choice.");
+  persist();
+  render();
+});
+
+$("#export").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([exportJSON(data)], { type: "application/json" }));
+  const day = new Date().toISOString().slice(0, 10);
+  const a = el("a", { href: url, download: `graph-quiz-progress-${day}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$("#import").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const other = parseImport(await file.text());
+    const before = data.log.length;
+    data = mergeData(data, other, fsrsOptions(data.settings));
+    persist();
+    toast(`Imported: merged ${data.log.length - before} new reviews.`);
+    render();
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$("#reset").addEventListener("click", () => {
+  if (!confirm("Reset all progress? Your review history will be deleted.")) return;
+  data = { ...emptyData(), settings: data.settings };
+  ahead = false;
+  persist();
+  dialog.close();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (dialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  keyHandler?.(e);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && screen === "summary") render();
+});
+
+if (recovered) {
+  toast("Saved progress couldn't be read, so this started fresh (a backup was kept).");
+}
+render();
