@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { DEFAULT_OPTIONS } from "../../quiz/fsrs.js";
 import {
   DEFAULT_SETTINGS, KEY, emptyData, exportJSON, fsrsOptions, load, mergeData, parseImport,
-  recordReview, replay, save,
+  recordReview, replay, sanitizeSettings, save,
 } from "../../quiz/store.js";
 
 const T = Date.UTC(2026, 0, 1, 12);
@@ -131,4 +131,104 @@ test("export then import round-trips; junk is rejected", () => {
 
 test("fsrsOptions applies the target retention", () => {
   assert.equal(fsrsOptions({ ...DEFAULT_SETTINGS, retention: 0.85 }).retention, 0.85);
+});
+
+test("load sanitizes bad settings fields and keeps valid ones", () => {
+  const storage = memoryStorage();
+  const bad = { mode: "flip", types: null, newPerDay: 7, retention: "abc" };
+  storage.setItem(KEY, JSON.stringify({ version: 1, cards: {}, log: [], settings: bad }));
+  const { data, recovered } = load(storage);
+  assert.equal(recovered, false);
+  assert.deepEqual(data.settings, { ...DEFAULT_SETTINGS, mode: "flip", newPerDay: 7 });
+});
+
+test("sanitizeSettings checks every field", () => {
+  const s = sanitizeSettings({ mode: "x", types: ["recall", "recall"], newPerDay: 1.5,
+                               retention: 1 });
+  assert.deepEqual(s, { ...DEFAULT_SETTINGS, types: ["recall"] });
+  assert.deepEqual(sanitizeSettings({ types: [] }).types, DEFAULT_SETTINGS.types);
+  assert.deepEqual(sanitizeSettings({ types: ["recall", "nope"] }).types, DEFAULT_SETTINGS.types);
+  assert.notEqual(sanitizeSettings({}).types, DEFAULT_SETTINGS.types);
+  assert.equal(sanitizeSettings({ newPerDay: 501 }).newPerDay, DEFAULT_SETTINGS.newPerDay);
+  assert.equal(sanitizeSettings({ newPerDay: 0 }).newPerDay, 0);
+  assert.equal(sanitizeSettings({ retention: 0.69 }).retention, DEFAULT_SETTINGS.retention);
+});
+
+test("load replays the log when a stored card is invalid", () => {
+  const good = simulate(6, ["a"], 6, T);
+  const storage = memoryStorage();
+  storage.setItem(KEY, JSON.stringify({ ...good, cards: { a: 5 } }));
+  const { data, recovered } = load(storage);
+  assert.equal(recovered, false);
+  assert.deepEqual(data.cards, good.cards);
+});
+
+test("load treats array settings as unreadable", () => {
+  const storage = memoryStorage();
+  const raw = JSON.stringify({ version: 1, cards: {}, log: [], settings: [] });
+  storage.setItem(KEY, raw);
+  const { data, recovered } = load(storage);
+  assert.equal(recovered, true);
+  assert.deepEqual(data, emptyData());
+  assert.equal(storage.keys().filter((k) => k.startsWith(`${KEY}/backup-`)).length, 1);
+});
+
+test("repeated loads of corrupt data keep exactly one backup", () => {
+  const storage = memoryStorage();
+  storage.setItem(KEY, "{not json");
+  load(storage);
+  const second = load(storage);
+  assert.equal(second.recovered, false);
+  assert.equal(storage.keys().filter((k) => k.startsWith(`${KEY}/backup-`)).length, 1);
+});
+
+test("merge of devices sharing a history prefix", () => {
+  const base = simulate(7, ["a", "b", "c"], 15, T);
+  const extend = (data, seed, start) => {
+    const rand = mulberry32(seed);
+    let d = data;
+    let t = start;
+    for (let i = 0; i < 10; i++) {
+      t += Math.floor(rand() * 2 * DAY) + 1;
+      const id = ["a", "b", "d"][Math.floor(rand() * 3)];
+      d = recordReview(d, id, 1 + Math.floor(rand() * 4), t, { mode: "flip", options });
+    }
+    return d;
+  };
+  const end = base.log[base.log.length - 1].time;
+  const a = extend(base, 8, end);
+  const b = extend(base, 9, end + 1000);
+  const ab = mergeData(a, b, options);
+  const ba = mergeData(b, a, options);
+  assert.equal(ab.log.length, base.log.length + 10 + 10);
+  assert.deepEqual(ab, ba);
+  assert.deepEqual(mergeData(ab, b, options), ab);
+  assert.deepEqual(ab.cards, replay(ab.log, options));
+  const onBoth = ["a", "b"].find((id) => (
+    a.log.slice(base.log.length).some((e) => e.id === id)
+    && b.log.slice(base.log.length).some((e) => e.id === id)));
+  assert.ok(onBoth);
+  assert.notDeepEqual(ab.cards[onBoth], a.cards[onBoth]);
+});
+
+test("merge is order-independent for time ties and duplicates differing in mode", () => {
+  const e = (id, mode, ahead = false) => ({ id, grade: 3, time: T, mode, ahead });
+  const mk = (log) => ({ ...emptyData(), log });
+  const a = mk([e("x", "flip"), e("y", "flip")]);
+  const b = mk([e("y", "choice"), e("x", "flip", true)]);
+  const ab = mergeData(a, b, options);
+  const ba = mergeData(b, a, options);
+  assert.deepEqual(ab, ba);
+  assert.equal(ab.log.length, 2);
+  assert.deepEqual(ab.log.map((x) => x.id), ["x", "y"]);
+});
+
+test("mergeData does not mutate its inputs", () => {
+  const a = simulate(10, ["a", "b"], 10, T);
+  const b = simulate(11, ["b", "c"], 10, T);
+  const [ac, bc] = [structuredClone(a), structuredClone(b)];
+  const merged = mergeData(a, b, options);
+  assert.deepEqual(a, ac);
+  assert.deepEqual(b, bc);
+  assert.notEqual(merged.settings.types, a.settings.types);
 });
