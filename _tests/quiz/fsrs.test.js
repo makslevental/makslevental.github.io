@@ -68,6 +68,22 @@ test("fuzzInterval stays within py-fsrs's fuzz range", () => {
   assert.equal(fuzzInterval(2 * DAY, DEFAULT_OPTIONS), 2 * DAY);  // under 2.5 days: unchanged
 });
 
+test("fuzzInterval matches py-fsrs's bounds in every fuzz range", () => {
+  // [days, result with random() = 0, result with random() ≈ 1], from py-fsrs 6.3.4
+  const cases = [[3, 2, 4], [5, 4, 6], [10, 8, 12], [25, 22, 28], [40, 36, 44],
+                 [36500, 34673, 36500]];
+  for (const [days, lo, hi] of cases) {
+    assert.equal(fuzzInterval(days * DAY, { ...DEFAULT_OPTIONS, random: () => 0 }), lo * DAY);
+    assert.equal(fuzzInterval(days * DAY, { ...DEFAULT_OPTIONS, random: () => 0.9999999 }),
+                 hi * DAY);
+  }
+});
+
+test("learning-step intervals are never fuzzed", () => {
+  const c = reviewCard(newCard(T), Rating.Good, T, { ...DEFAULT_OPTIONS, random: () => 0 });
+  assert.equal(c.due, T + 10 * MINUTE);
+});
+
 test("previewIntervals gives one interval per grade, increasing for a review card", () => {
   const card = reviewCard(newCard(T), Rating.Easy, T, noFuzz);
   const [again, hard, good, easy] = previewIntervals(card, card.due, DEFAULT_OPTIONS);
