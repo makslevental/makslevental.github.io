@@ -1,0 +1,55 @@
+llama_np32_rate0.25: rate 0.25 req/s, 100 requests: output    85.7 tok/s over  606.2 s | TTFT p50   1.18 s p99  10.81 s | TBT p50  184.6 ms p99  1168.9 ms
+llama_np16_rate0.25: rate 0.25 req/s, 100 requests: output    96.6 tok/s over  537.5 s | TTFT p50  13.60 s p99  31.01 s | TBT p50   87.9 ms p99   939.5 ms
+engine_l5_rate0.25: rate 0.25 req/s, 100 requests: output   116.9 tok/s over  444.3 s | TTFT p50   0.63 s p99   1.46 s | TBT p50   60.0 ms p99   306.0 ms
+prefix cache: 49152 of 130970 prompt tokens reused (38%) over 100 requests
+engine_l4_rate0.25: rate 0.25 req/s, 100 requests: output   116.9 tok/s over  444.4 s | TTFT p50   0.63 s p99   1.57 s | TBT p50   59.6 ms p99   306.4 ms
+prefix cache: 49152 of 130970 prompt tokens reused (38%) over 100 requests
+engine_l3_rate0.25: rate 0.25 req/s, 100 requests: output   116.6 tok/s over  445.3 s | TTFT p50   0.96 s p99   2.25 s | TBT p50   60.5 ms p99   309.8 ms
+engine_l2_rate0.25: rate 0.25 req/s, 100 requests: output   116.6 tok/s over  445.2 s | TTFT p50   0.83 s p99   1.91 s | TBT p50   60.7 ms p99   751.8 ms
+engine_l1_rate0.25: rate 0.25 req/s, 100 requests: output   116.9 tok/s over  444.1 s | TTFT p50   0.83 s p99   1.92 s | TBT p50   59.7 ms p99   750.8 ms
+engine_l0_rate0.25: rate 0.25 req/s, 100 requests: output   107.6 tok/s over  482.6 s | TTFT p50  36.73 s p99  70.30 s | TBT p50   61.1 ms p99    67.8 ms
+llama_np32_rate0.5: rate 0.5 req/s, 100 requests: output   120.4 tok/s over  431.2 s | TTFT p50  19.95 s p99  52.94 s | TBT p50  105.8 ms p99  1119.0 ms
+llama_np16_rate0.5: rate 0.5 req/s, 100 requests: output   111.8 tok/s over  464.5 s | TTFT p50  58.96 s p99 147.70 s | TBT p50   88.1 ms p99   941.4 ms
+engine_l5_rate0.5: rate 0.5 req/s, 100 requests: output   208.9 tok/s over  248.6 s | TTFT p50   0.72 s p99   2.03 s | TBT p50   71.7 ms p99   320.5 ms
+prefix cache: 49152 of 130970 prompt tokens reused (38%) over 100 requests
+engine_l4_rate0.5: rate 0.5 req/s, 100 requests: output   209.0 tok/s over  248.5 s | TTFT p50   0.74 s p99   2.07 s | TBT p50   71.5 ms p99   322.5 ms
+prefix cache: 49152 of 130970 prompt tokens reused (38%) over 100 requests
+engine_l3_rate0.5: rate 0.5 req/s, 100 requests: output   205.7 tok/s over  252.4 s | TTFT p50   1.18 s p99   3.81 s | TBT p50   77.6 ms p99   327.5 ms
+engine_l2_rate0.5: rate 0.5 req/s, 100 requests: output   205.2 tok/s over  253.0 s | TTFT p50   0.92 s p99   2.97 s | TBT p50   77.9 ms p99  1137.8 ms
+engine_l1_rate0.5: rate 0.5 req/s, 100 requests: output   203.8 tok/s over  254.9 s | TTFT p50   1.64 s p99  18.47 s | TBT p50   74.9 ms p99  1022.3 ms
+engine_l0_rate0.5: rate 0.5 req/s, 100 requests: output   148.4 tok/s over  349.9 s | TTFT p50  65.22 s p99 125.50 s | TBT p50   67.6 ms p99    74.6 ms
+llama_np32_rate1: rate 1 req/s, 100 requests: output   121.8 tok/s over  426.5 s | TTFT p50  48.68 s p99 123.88 s | TBT p50  106.3 ms p99  1156.3 ms
+llama_np16_rate1: rate 1 req/s, 100 requests: output   116.0 tok/s over  447.5 s | TTFT p50 103.27 s p99 231.57 s | TBT p50   88.2 ms p99   963.3 ms
+tail: cannot open 'notes/serving/server_engine_l5_rate1.log' for reading: No such file or directory
+tail: no files remaining
+engine_l5_rate1: server did not start
+engine_l4_rate1: rate 1 req/s, 100 requests: output   300.5 tok/s over  172.8 s | TTFT p50   1.30 s p99  17.43 s | TBT p50   97.6 ms p99   335.1 ms
+prefix cache: 49152 of 130970 prompt tokens reused (38%) over 100 requests
+engine_l3_rate1: rate 1 req/s, 100 requests: output   249.9 tok/s over  207.8 s | TTFT p50   5.16 s p99  54.23 s | TBT p50   93.8 ms p99   333.1 ms
+engine_l2_rate1: rate 1 req/s, 100 requests: output   245.0 tok/s over  212.0 s | TTFT p50   3.42 s p99  60.01 s | TBT p50   93.8 ms p99  1458.5 ms
+tail: cannot open 'notes/serving/server_engine_l1_rate1.log' for reading: No such file or directory
+tail: no files remaining
+engine_l1_rate1: server did not start
+engine_l0_rate1: rate 1 req/s, 100 requests: output   153.6 tok/s over  338.0 s | TTFT p50  88.07 s p99 200.28 s | TBT p50   71.6 ms p99    74.2 ms
+llama_np32_burst: rate 0 req/s, 200 requests: output   139.9 tok/s over  752.9 s | TTFT p50 219.21 s p99 464.96 s | TBT p50  109.3 ms p99  1181.2 ms | 2 requests got the wrong token count
+llama_np16_burst: rate 0 req/s, 200 requests: output   128.3 tok/s over  821.1 s | TTFT p50 346.78 s p99 703.48 s | TBT p50   89.0 ms p99   915.4 ms | 2 requests got the wrong token count
+engine_l5_burst: rate 0 req/s, 200 requests: output   361.0 tok/s over  293.6 s | TTFT p50  78.28 s p99 201.37 s | TBT p50  180.7 ms p99   354.3 ms
+prefix cache: 60928 of 252398 prompt tokens reused (24%) over 200 requests
+engine_l4_burst: rate 0 req/s, 200 requests: output   351.0 tok/s over  302.0 s | TTFT p50 109.75 s p99 233.80 s | TBT p50   98.0 ms p99   335.0 ms
+prefix cache: 77312 of 252398 prompt tokens reused (31%) over 200 requests
+engine_l3_burst: rate 0 req/s, 200 requests: output   286.4 tok/s over  370.1 s | TTFT p50 139.28 s p99 307.41 s | TBT p50   94.5 ms p99   332.6 ms
+engine_l2_burst: rate 0 req/s, 200 requests: output   282.0 tok/s over  375.9 s | TTFT p50 141.02 s p99 311.77 s | TBT p50   94.3 ms p99  1196.9 ms
+engine_l1_burst: rate 0 req/s, 200 requests: output   250.7 tok/s over  422.7 s | TTFT p50 174.46 s p99 362.77 s | TBT p50   75.9 ms p99  1028.2 ms
+engine_l0_burst: rate 0 req/s, 200 requests: output   179.3 tok/s over  591.1 s | TTFT p50 281.71 s p99 545.83 s | TBT p50   70.3 ms p99    74.0 ms
+== 8-bit KV accuracy (wikitext-2, ctx 512, 100 chunks)
+0.37.690.445 I Final estimate: PPL = 6.7138 +/- 0.09613
+Mean PPL(Q)                   :   6.715298 ±   0.096150
+Mean PPL(base)                :   6.712718 ±   0.096066
+Mean PPL(Q)/PPL(base)         :   1.000384 ±   0.000206
+Mean PPL(Q)-PPL(base)         :   0.002580 ±   0.001387
+Mean    KLD:   0.000292 ±   0.000004
+99.9%   KLD:   0.005684
+RMS Δp    :  0.592 ± 0.009 %
+Same top p: 99.192 ± 0.056 %
+engine_l5_rate1: rate 1 req/s, 100 requests: output   299.7 tok/s over  173.3 s | TTFT p50   0.95 s p99   3.52 s | TBT p50   94.2 ms p99   333.3 ms
+engine_l1_rate1: rate 1 req/s, 100 requests: output   224.7 tok/s over  231.2 s | TTFT p50  30.08 s p99  80.56 s | TBT p50   76.0 ms p99  1037.2 ms

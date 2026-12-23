@@ -9,7 +9,7 @@ tags: [gpu, amd, performance, llm]
 measure: 920px
 ---
 
-**TL;DR**: TBD
+**TL;DR**: Behind a small HTTP server and a request scheduler, part 2's engine serves a chat-like stream of requests with 1.2–2.6× the throughput of llama-server on the same GPU, a first token 2–50× sooner, and a 99th-percentile gap between tokens about 3× smaller. Each serving feature fixes a different number: continuous batching the wait for the first token, a paged KV cache the queueing for KV slots, chunked prefill the stalls between tokens, prefix caching both throughput and the first token, and an 8-bit KV cache the tail of the first-token wait under load, for a perplexity cost of 0.04%. For a single long answer that mostly repeats its input, speculative decoding by prompt lookup decodes 5.4× faster, 1.85× faster than llama-server's own n-gram speculation.
 <!--more-->
 
 Parts 1 and 2 measured kernels: how fast one decode step is, for one sequence and then for a batch.
@@ -66,7 +66,21 @@ Neither of the separate-cache configurations is better on every metric, so the r
 
 # The ladder
 
-TBD: table + chart from the sweep.
+Five load levels from the same trace: 100 requests arriving at 0.25, 0.5 and 1 per second (from comfortable to well past what any server here can keep up with), and a burst of 200 at once, where the number of requests that fit in the KV cache at the same time is what matters.
+The table shows the two that separate the levels most (the full results are at the end, and the raw run is in [`results.log`]({{ "/assets/zero-to-hero-serving/results.log" | absolute_url }})):
+
+| level | adds | 1 req/s: output tok/s | TTFT p50 / p99 | TBT p99 | burst: output tok/s | TTFT p50 |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | static batching | 153.6 | 88.1 / 200.3 s | 74 ms | 179.3 | 282 s |
+| 1 | continuous batching | 224.7 | 30.1 / 80.6 s | 1037 ms | 250.7 | 174 s |
+| 2 | paged KV cache | 245.0 | 3.42 / 60.0 s | 1458 ms | 282.0 | 141 s |
+| 3 | chunked prefill | 249.9 | 5.16 / 54.2 s | 333 ms | 286.4 | 139 s |
+| 4 | prefix caching | 300.5 | 1.30 / 17.4 s | 335 ms | 351.0 | 110 s |
+| 5 | 8-bit KV cache | 299.7 | 0.95 / 3.52 s | 333 ms | 361.0 | 78 s |
+| | llama-server, 32 slots | 121.8 | 48.7 / 123.9 s | 1156 ms | 139.9 | 219 s |
+| | llama-server, 16 slots | 116.0 | 103.3 / 231.6 s | 963 ms | 128.3 | 347 s |
+
+{% include zero-to-hero-serving/serving.svg %}
 
 Every level is a standalone file in [`assets/zero-to-hero-serving`](https://github.com/makslevental/makslevental.github.io/tree/master/assets/zero-to-hero-serving) (`level0.hip` … `level6.hip`), building with `hipcc -O3 --offload-arch=gfx1100 -pthread levelN.hip`.
 
@@ -78,14 +92,15 @@ Nothing new starts until then.
 Its time between tokens is perfectly smooth, because nobody's prompt ever interrupts a running batch.
 Its time to first token is terrible, because a request that arrives just after a batch starts waits for the whole batch to finish, up to 1024 tokens for the longest request in it.
 
-TBD: numbers.
+Even at the lightest load, 0.25 requests/s, the median request waits **36.7 s** for its first token; but its 99th-percentile time between tokens, **68 ms**, is the best of every system in this post.
 
 ## Level 1: continuous batching
 
 Every iteration of the scheduler admits waiting requests into free slots and prefills them, decodes one token for every active request, and frees the slots of the ones that finished.
 A waiting request now starts as soon as any slot frees up.
 
-TBD: numbers. The cost shows up in the 99th-percentile time between tokens: every newly admitted prompt is prefilled in one piece before the next decode step, so every running request stalls for it, up to a second for a 2048-token prompt.
+At 0.25 requests/s the median time to first token drops from 36.7 s to **0.83 s**, and at 1 request/s throughput rises from 154 to **225 tok/s**, because slots no longer sit idle waiting for the slowest request in a batch.
+The cost shows up in the 99th-percentile time between tokens, now **0.75–1.04 s**: every newly admitted prompt is prefilled in one piece before the next decode step, so every running request stalls for it, up to a second for a 2048-token prompt.
 
 ## Level 2: a paged KV cache
 
@@ -104,7 +119,8 @@ A request is admitted, first come first served, when there's a free sequence slo
 Reserving the whole request up front means nothing can run out of cache halfway through, so there's no need for preemption; it works because `n_predict` caps every request's length.
 An average request in this trace needs ~1,850 tokens instead of 3,072, so the same memory holds ~1.65× as many sequences.
 
-TBD: numbers.
+At light load nothing changes (32 slots are plenty). From 0.5 requests/s on, requests stop queueing for a slot: at 0.5 the 99th-percentile time to first token drops from 18.5 to **3.0 s**, at 1 request/s the median from 30.1 to **3.4 s** and throughput rises from 225 to **245 tok/s**, and the burst goes from 251 to **282 tok/s**.
+The price is more of level 1's stalls, since more requests get admitted: the 99th-percentile time between tokens at 1 request/s goes up from 1.04 to 1.46 s.
 
 ## Level 3: chunked prefill
 
@@ -115,7 +131,8 @@ Only the rows that produce a token get logits: every decode row, and the last ro
 
 To make that possible, the forward pass now takes a small description of the batch (which rows decode, which are prompt chunks of which sequence, which need logits) instead of a "prefill or decode" flag; the earlier levels just build the two simple cases.
 
-TBD: numbers.
+The 99th-percentile time between tokens drops to **310–333 ms** at every load, from 0.75–1.46 s: no step carries more than 512 prompt tokens, so the worst stall is a ~0.3 s chunk instead of a ~1 s prompt.
+It costs a little time to first token, because a prompt now takes several steps to get in (median 0.83 → 0.96 s at 0.25 requests/s).
 
 ## Level 4: prefix caching
 
@@ -127,7 +144,8 @@ Level 4 lets requests share their KV blocks:
 * After each step, the full prompt blocks that step wrote are published to the map, so requests that arrive while the first copy of a system prompt is still prefilling can share it too.
 * When a request finishes, its blocks' reference counts drop; a cached block that nobody uses any more isn't freed but put on an LRU list, and evicted only when fresh blocks run out.
 
-TBD: numbers, reuse rate.
+With four system prompts and 100 requests, the cache reuses **38%** of all prompt tokens (49,152 of 130,970: the system prompts of every request except the first one to use each).
+That's prefill the GPU doesn't do, so it improves everything at once: at 1 request/s throughput goes from 250 to **300 tok/s** (+20%) and the median time to first token from 5.2 to **1.3 s**; the burst goes from 286 to **351 tok/s**.
 
 ## Level 5: an 8-bit KV cache
 
@@ -135,7 +153,19 @@ Level 5 stores the KV cache as int8 with one fp16 scale per 32 values, the same 
 A token's K (or V) row for one layer drops from 2,048 bytes to 1,024 + 64, so the same 16 GB holds ~184k tokens instead of ~98k, and up to 128 sequences.
 The RoPE + KV-store kernel gets an 8-bit version in which a wave handles one head of one token, 4 values per lane, and the 8 lanes of each 32-value block find its largest magnitude with three shuffles to set its scale; the attention kernels become templates over the cache's element type, loading through helpers that apply the block's scale.
 
-TBD: numbers; accuracy cost from llama-perplexity.
+At moderate load memory isn't the limit, so nothing changes. Under heavier load the extra room shows up as less waiting: at 1 request/s the 99th-percentile time to first token drops from 17.4 to **3.5 s**, and in the burst the median from 110 to **78 s**, with throughput a little higher (351 → **361 tok/s**).
+It's not free: in the burst the engine now runs about twice as many sequences per step, so the median time between tokens goes from 98 to 181 ms. And because more of the burst gets admitted before the first copies of the system prompts are published, prefix reuse drops from 31% to 24%.
+
+**What it costs in accuracy.** Measured the same way as part 1's Q8_0 weights, with llama.cpp's perplexity tool on wikitext-2 and llama.cpp's `q8_0` KV cache, which is the same scheme, against its fp16 one:
+
+| | |
+|---|---|
+| perplexity, fp16 KV | 6.7127 |
+| perplexity, 8-bit KV | 6.7153 (+0.04% ± 0.02%) |
+| mean KL divergence | 0.00029 |
+| same top token | 99.2% |
+
+Through my engine, the 8-bit cache still matches llama.cpp's fp16 greedy output on the 833-token prompt, but on one other prompt it flips a 0.0033 tie at the third token, where llama.cpp's `q8_0` cache happens not to: a reminder that "99.2% the same top token" means the other 0.8% does happen[^tie].
 
 ## Level 6: speculative decoding
 
@@ -166,11 +196,42 @@ On the story, drafts are rarely right (2–12% of drafted tokens accepted), and 
 
 # Where it ends up
 
-TBD
+| | output tok/s | TTFT p50 | TTFT p99 | TBT p50 | TBT p99 |
+|---|---:|---:|---:|---:|---:|
+| **0.25 requests/s** | | | | | |
+| llama-server, 32 slots | 85.7 | 1.18 s | 10.8 s | 185 ms | 1169 ms |
+| llama-server, 16 slots | 96.6 | 13.6 s | 31.0 s | 88 ms | 940 ms |
+| this engine (level 5) | 116.9 | 0.63 s | 1.46 s | 60 ms | 306 ms |
+| **0.5 requests/s** | | | | | |
+| llama-server, 32 slots | 120.4 | 20.0 s | 52.9 s | 106 ms | 1119 ms |
+| llama-server, 16 slots | 111.8 | 59.0 s | 147.7 s | 88 ms | 941 ms |
+| this engine (level 5) | 208.9 | 0.72 s | 2.03 s | 72 ms | 320 ms |
+| **1 request/s** | | | | | |
+| llama-server, 32 slots | 121.8 | 48.7 s | 123.9 s | 106 ms | 1156 ms |
+| llama-server, 16 slots | 116.0 | 103.3 s | 231.6 s | 88 ms | 963 ms |
+| this engine (level 5) | 299.7 | 0.95 s | 3.52 s | 94 ms | 333 ms |
+| **all at once (200)** | | | | | |
+| llama-server, 32 slots | 139.9 | 219 s | 465 s | 109 ms | 1181 ms |
+| llama-server, 16 slots | 128.3 | 347 s | 703 s | 89 ms | 915 ms |
+| this engine (level 5) | 361.0 | 78 s | 201 s | 181 ms | 354 ms |
+
+At the lightest load, where every server keeps up, throughput is just the offered load (the engine finishes the trace in 444 s, llama-server in 538–606 s, because it falls behind), but the engine's first token comes about twice as soon as llama-server's best and its 99th-percentile time between tokens is about a third.
+From 0.5 requests/s on, llama-server can't keep up: its throughput stays at ~110–140 tok/s while requests queue, so the first token takes tens to hundreds of seconds; the engine keeps its median under a second up to 1 request/s and moves 1.7–2.6× as many tokens.
+Its median time between tokens is better than llama-server's up to 0.5 requests/s; at 1 request/s the 16-slot llama-server's is slightly better (88 against 94 ms), and in the burst clearly so, because the engine is running far more sequences at once.
+
+Two caveats.
+In both burst runs, llama-server returned 2 of the 200 requests short (the same two, 608 of 695 and 290 of 868 tokens; its log shows them released without truncation, and I didn't find out why); throughput counts the tokens actually received, so that's 0.6% of llama-server's output.
+And as the tuning section shows, llama-server's per-step cost in this setup is much higher than in part 2's `llama-batched-bench`, for reasons I don't know; a configuration I didn't try might do better.
 
 # What I didn't do
 
-TBD: preemption (reservations instead), sampling beyond greedy, tokenizer/chat templates/stop tokens, overlapping the host-side scheduling with the GPU, draft models, larger-than-memory workloads.
+The engine serves exactly the workload in this post, and nothing about it is general:
+
+* **No preemption.** Every request reserves its blocks for prompt plus `n_predict` at admission, which can't run out but wastes the part of the reservation a request never reaches. A server that doesn't know output lengths in advance admits optimistically and, when the cache fills up, has to evict a running request (and recompute or swap its KV).
+* **No tokenizer, no sampling, no stop tokens.** Prompts arrive as token ids, generation is greedy, and every request runs to `n_predict`. Real requests end at an end-of-sequence token or a stop string, which makes output lengths unpredictable and preemption necessary.
+* **The scheduler waits for the GPU.** Each step is built on the host, run, and synchronized before the next one is built; overlapping the host's work for step $n + 1$ with the GPU running step $n$ would remove the few milliseconds of idle time between steps.
+* **Prompt lookup only.** No draft model, so no speculation on text that doesn't repeat its context.
+* **One fixed trace.** Four system prompts, uniform lengths, Poisson arrivals; real traffic has more structure (long multi-turn conversations, very long documents), and every number above depends on it.
 
 [^tie]: Small numeric differences, from summation order, from the 8-bit cache, or from verifying a speculated token through different kernels than a plain decode step, move logits by a few hundredths, which is enough to flip a tie that close.
 [^llamaslow]: Why `llama-server` is so much slower per step here than in part 2's `llama-batched-bench`, where 32 sequences took ~91 ms per step, I don't know; the near-constant step time suggests that the cost of a step follows the slots' capacity rather than their contents, but I haven't confirmed that in its code.

@@ -1,0 +1,119 @@
+<svg class="zths-chart" viewBox="0 0 920 376" width="100%" role="img" aria-labelledby="zths-t zths-d" xmlns="http://www.w3.org/2000/svg">
+<title id="zths-t">Serving: throughput, time to first token and time between tokens against load</title>
+<desc id="zths-d">Line charts; the same numbers are in the results table.</desc>
+<style>
+.zths-chart { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; font-family: var(--font-sans, sans-serif); }
+:root[data-theme="dark"] .zths-chart { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zths-chart { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; } }
+.zths-chart text { fill: var(--fg, #1f2328); font-size: 13px; }
+.zths-chart .muted { fill: var(--muted, #59636e); font-size: 12px; }
+.zths-chart .head { font-weight: 600; font-size: 14px; }
+.zths-chart .grid { stroke: var(--line, #d1d9e0); stroke-width: 1; }
+.zths-chart .base { stroke: var(--muted, #59636e); stroke-width: 1; }
+.zths-chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.zths-chart .hit { fill: transparent; }
+.zths-chart .s1 { stroke: var(--s1); } .zths-chart .dot.s1 { fill: var(--s1); }
+.zths-chart .s2 { stroke: var(--s2); } .zths-chart .dot.s2 { fill: var(--s2); }
+.zths-chart .s3 { stroke: var(--s3); } .zths-chart .dot.s3 { fill: var(--s3); }
+.zths-chart .s4 { stroke: var(--s4); } .zths-chart .dot.s4 { fill: var(--s4); }
+.zths-chart .dot { stroke: var(--bg, #fff); stroke-width: 2; }
+</style>
+<line class="line s1" x1="60" x2="78" y1="16" y2="16"/><circle class="dot s1" cx="69" cy="16" r="4"/><text x="84" y="20">engine, level 5</text>
+<line class="line s2" x1="360" x2="378" y1="16" y2="16"/><circle class="dot s2" cx="369" cy="16" r="4"/><text x="384" y="20">engine, level 1</text>
+<line class="line s3" x1="60" x2="78" y1="38" y2="38"/><circle class="dot s3" cx="69" cy="38" r="4"/><text x="84" y="42">llama-server, 32 slots</text>
+<line class="line s4" x1="360" x2="378" y1="38" y2="38"/><circle class="dot s4" cx="369" cy="38" r="4"/><text x="384" y="42">llama-server, 16 slots</text>
+<text class="head" x="60" y="72">Output throughput (tok/s)</text>
+<line class="grid" x1="60" x2="296" y1="326.0" y2="326.0"/><text class="muted" x="52" y="330.0" text-anchor="end">0</text>
+<line class="grid" x1="60" x2="296" y1="268.5" y2="268.5"/><text class="muted" x="52" y="272.5" text-anchor="end">100</text>
+<line class="grid" x1="60" x2="296" y1="211.0" y2="211.0"/><text class="muted" x="52" y="215.0" text-anchor="end">200</text>
+<line class="grid" x1="60" x2="296" y1="153.5" y2="153.5"/><text class="muted" x="52" y="157.5" text-anchor="end">300</text>
+<line class="grid" x1="60" x2="296" y1="96.0" y2="96.0"/><text class="muted" x="52" y="100.0" text-anchor="end">400</text>
+<text class="muted" x="78.0" y="344" text-anchor="middle">0.25</text>
+<text class="muted" x="144.7" y="344" text-anchor="middle">0.5</text>
+<text class="muted" x="211.3" y="344" text-anchor="middle">1</text>
+<text class="muted" x="278.0" y="344" text-anchor="middle">all at once</text>
+<text class="muted" x="178.0" y="364" text-anchor="middle">arrival rate (requests/s)</text>
+<line class="base" x1="60" x2="296" y1="326" y2="326"/>
+<path class="line s1" d="M78.0,258.8 L144.7,205.9 L211.3,153.7 L278.0,118.4"/>
+<g><title>engine, level 5, 0.25: 117 tok/s</title><circle class="hit" cx="78.0" cy="258.8" r="9"/><circle class="dot s1" cx="78.0" cy="258.8" r="4"/></g>
+<g><title>engine, level 5, 0.5: 209 tok/s</title><circle class="hit" cx="144.7" cy="205.9" r="9"/><circle class="dot s1" cx="144.7" cy="205.9" r="4"/></g>
+<g><title>engine, level 5, 1: 300 tok/s</title><circle class="hit" cx="211.3" cy="153.7" r="9"/><circle class="dot s1" cx="211.3" cy="153.7" r="4"/></g>
+<g><title>engine, level 5, all at once: 361 tok/s</title><circle class="hit" cx="278.0" cy="118.4" r="9"/><circle class="dot s1" cx="278.0" cy="118.4" r="4"/></g>
+<path class="line s2" d="M78.0,258.8 L144.7,208.8 L211.3,196.8 L278.0,181.8"/>
+<g><title>engine, level 1, 0.25: 117 tok/s</title><circle class="hit" cx="78.0" cy="258.8" r="9"/><circle class="dot s2" cx="78.0" cy="258.8" r="4"/></g>
+<g><title>engine, level 1, 0.5: 204 tok/s</title><circle class="hit" cx="144.7" cy="208.8" r="9"/><circle class="dot s2" cx="144.7" cy="208.8" r="4"/></g>
+<g><title>engine, level 1, 1: 225 tok/s</title><circle class="hit" cx="211.3" cy="196.8" r="9"/><circle class="dot s2" cx="211.3" cy="196.8" r="4"/></g>
+<g><title>engine, level 1, all at once: 251 tok/s</title><circle class="hit" cx="278.0" cy="181.8" r="9"/><circle class="dot s2" cx="278.0" cy="181.8" r="4"/></g>
+<path class="line s3" d="M78.0,276.7 L144.7,256.8 L211.3,256.0 L278.0,245.6"/>
+<g><title>llama-server, 32 slots, 0.25: 86 tok/s</title><circle class="hit" cx="78.0" cy="276.7" r="9"/><circle class="dot s3" cx="78.0" cy="276.7" r="4"/></g>
+<g><title>llama-server, 32 slots, 0.5: 120 tok/s</title><circle class="hit" cx="144.7" cy="256.8" r="9"/><circle class="dot s3" cx="144.7" cy="256.8" r="4"/></g>
+<g><title>llama-server, 32 slots, 1: 122 tok/s</title><circle class="hit" cx="211.3" cy="256.0" r="9"/><circle class="dot s3" cx="211.3" cy="256.0" r="4"/></g>
+<g><title>llama-server, 32 slots, all at once: 140 tok/s</title><circle class="hit" cx="278.0" cy="245.6" r="9"/><circle class="dot s3" cx="278.0" cy="245.6" r="4"/></g>
+<path class="line s4" d="M78.0,270.5 L144.7,261.7 L211.3,259.3 L278.0,252.2"/>
+<g><title>llama-server, 16 slots, 0.25: 97 tok/s</title><circle class="hit" cx="78.0" cy="270.5" r="9"/><circle class="dot s4" cx="78.0" cy="270.5" r="4"/></g>
+<g><title>llama-server, 16 slots, 0.5: 112 tok/s</title><circle class="hit" cx="144.7" cy="261.7" r="9"/><circle class="dot s4" cx="144.7" cy="261.7" r="4"/></g>
+<g><title>llama-server, 16 slots, 1: 116 tok/s</title><circle class="hit" cx="211.3" cy="259.3" r="9"/><circle class="dot s4" cx="211.3" cy="259.3" r="4"/></g>
+<g><title>llama-server, 16 slots, all at once: 128 tok/s</title><circle class="hit" cx="278.0" cy="252.2" r="9"/><circle class="dot s4" cx="278.0" cy="252.2" r="4"/></g>
+<text class="head" x="356" y="72">Time to first token, p50 (s)</text>
+<line class="grid" x1="356" x2="592" y1="302.9" y2="302.9"/><text class="muted" x="348" y="306.9" text-anchor="end">1</text>
+<line class="grid" x1="356" x2="592" y1="226.3" y2="226.3"/><text class="muted" x="348" y="230.3" text-anchor="end">10</text>
+<line class="grid" x1="356" x2="592" y1="149.6" y2="149.6"/><text class="muted" x="348" y="153.6" text-anchor="end">100</text>
+<line class="grid" x1="356" x2="592" y1="96.0" y2="96.0"/><text class="muted" x="348" y="100.0" text-anchor="end">500</text>
+<text class="muted" x="374.0" y="344" text-anchor="middle">0.25</text>
+<text class="muted" x="440.7" y="344" text-anchor="middle">0.5</text>
+<text class="muted" x="507.3" y="344" text-anchor="middle">1</text>
+<text class="muted" x="574.0" y="344" text-anchor="middle">all at once</text>
+<text class="muted" x="474.0" y="364" text-anchor="middle">arrival rate (requests/s)</text>
+<line class="base" x1="356" x2="592" y1="326" y2="326"/>
+<path class="line s1" d="M374.0,318.3 L440.7,313.9 L507.3,304.6 L574.0,157.7"/>
+<g><title>engine, level 5, 0.25: 0.63 s</title><circle class="hit" cx="374.0" cy="318.3" r="9"/><circle class="dot s1" cx="374.0" cy="318.3" r="4"/></g>
+<g><title>engine, level 5, 0.5: 0.72 s</title><circle class="hit" cx="440.7" cy="313.9" r="9"/><circle class="dot s1" cx="440.7" cy="313.9" r="4"/></g>
+<g><title>engine, level 5, 1: 0.95 s</title><circle class="hit" cx="507.3" cy="304.6" r="9"/><circle class="dot s1" cx="507.3" cy="304.6" r="4"/></g>
+<g><title>engine, level 5, all at once: 78.28 s</title><circle class="hit" cx="574.0" cy="157.7" r="9"/><circle class="dot s1" cx="574.0" cy="157.7" r="4"/></g>
+<path class="line s2" d="M374.0,309.1 L440.7,286.4 L507.3,189.6 L574.0,131.1"/>
+<g><title>engine, level 1, 0.25: 0.83 s</title><circle class="hit" cx="374.0" cy="309.1" r="9"/><circle class="dot s2" cx="374.0" cy="309.1" r="4"/></g>
+<g><title>engine, level 1, 0.5: 1.64 s</title><circle class="hit" cx="440.7" cy="286.4" r="9"/><circle class="dot s2" cx="440.7" cy="286.4" r="4"/></g>
+<g><title>engine, level 1, 1: 30.08 s</title><circle class="hit" cx="507.3" cy="189.6" r="9"/><circle class="dot s2" cx="507.3" cy="189.6" r="4"/></g>
+<g><title>engine, level 1, all at once: 174.46 s</title><circle class="hit" cx="574.0" cy="131.1" r="9"/><circle class="dot s2" cx="574.0" cy="131.1" r="4"/></g>
+<path class="line s3" d="M374.0,297.4 L440.7,203.3 L507.3,173.6 L574.0,123.5"/>
+<g><title>llama-server, 32 slots, 0.25: 1.18 s</title><circle class="hit" cx="374.0" cy="297.4" r="9"/><circle class="dot s3" cx="374.0" cy="297.4" r="4"/></g>
+<g><title>llama-server, 32 slots, 0.5: 19.95 s</title><circle class="hit" cx="440.7" cy="203.3" r="9"/><circle class="dot s3" cx="440.7" cy="203.3" r="4"/></g>
+<g><title>llama-server, 32 slots, 1: 48.68 s</title><circle class="hit" cx="507.3" cy="173.6" r="9"/><circle class="dot s3" cx="507.3" cy="173.6" r="4"/></g>
+<g><title>llama-server, 32 slots, all at once: 219.21 s</title><circle class="hit" cx="574.0" cy="123.5" r="9"/><circle class="dot s3" cx="574.0" cy="123.5" r="4"/></g>
+<path class="line s4" d="M374.0,216.0 L440.7,167.2 L507.3,148.5 L574.0,108.2"/>
+<g><title>llama-server, 16 slots, 0.25: 13.60 s</title><circle class="hit" cx="374.0" cy="216.0" r="9"/><circle class="dot s4" cx="374.0" cy="216.0" r="4"/></g>
+<g><title>llama-server, 16 slots, 0.5: 58.96 s</title><circle class="hit" cx="440.7" cy="167.2" r="9"/><circle class="dot s4" cx="440.7" cy="167.2" r="4"/></g>
+<g><title>llama-server, 16 slots, 1: 103.27 s</title><circle class="hit" cx="507.3" cy="148.5" r="9"/><circle class="dot s4" cx="507.3" cy="148.5" r="4"/></g>
+<g><title>llama-server, 16 slots, all at once: 346.78 s</title><circle class="hit" cx="574.0" cy="108.2" r="9"/><circle class="dot s4" cx="574.0" cy="108.2" r="4"/></g>
+<text class="head" x="652" y="72">Time between tokens, p99 (ms)</text>
+<line class="grid" x1="652" x2="888" y1="326.0" y2="326.0"/><text class="muted" x="644" y="330.0" text-anchor="end">0</text>
+<line class="grid" x1="652" x2="888" y1="249.3" y2="249.3"/><text class="muted" x="644" y="253.3" text-anchor="end">400</text>
+<line class="grid" x1="652" x2="888" y1="172.7" y2="172.7"/><text class="muted" x="644" y="176.7" text-anchor="end">800</text>
+<line class="grid" x1="652" x2="888" y1="96.0" y2="96.0"/><text class="muted" x="644" y="100.0" text-anchor="end">1200</text>
+<text class="muted" x="670.0" y="344" text-anchor="middle">0.25</text>
+<text class="muted" x="736.7" y="344" text-anchor="middle">0.5</text>
+<text class="muted" x="803.3" y="344" text-anchor="middle">1</text>
+<text class="muted" x="870.0" y="344" text-anchor="middle">all at once</text>
+<text class="muted" x="770.0" y="364" text-anchor="middle">arrival rate (requests/s)</text>
+<line class="base" x1="652" x2="888" y1="326" y2="326"/>
+<path class="line s1" d="M670.0,267.4 L736.7,264.6 L803.3,262.1 L870.0,258.1"/>
+<g><title>engine, level 5, 0.25: 306 ms</title><circle class="hit" cx="670.0" cy="267.4" r="9"/><circle class="dot s1" cx="670.0" cy="267.4" r="4"/></g>
+<g><title>engine, level 5, 0.5: 320 ms</title><circle class="hit" cx="736.7" cy="264.6" r="9"/><circle class="dot s1" cx="736.7" cy="264.6" r="4"/></g>
+<g><title>engine, level 5, 1: 333 ms</title><circle class="hit" cx="803.3" cy="262.1" r="9"/><circle class="dot s1" cx="803.3" cy="262.1" r="4"/></g>
+<g><title>engine, level 5, all at once: 354 ms</title><circle class="hit" cx="870.0" cy="258.1" r="9"/><circle class="dot s1" cx="870.0" cy="258.1" r="4"/></g>
+<path class="line s2" d="M670.0,182.1 L736.7,130.1 L803.3,127.2 L870.0,128.9"/>
+<g><title>engine, level 1, 0.25: 751 ms</title><circle class="hit" cx="670.0" cy="182.1" r="9"/><circle class="dot s2" cx="670.0" cy="182.1" r="4"/></g>
+<g><title>engine, level 1, 0.5: 1022 ms</title><circle class="hit" cx="736.7" cy="130.1" r="9"/><circle class="dot s2" cx="736.7" cy="130.1" r="4"/></g>
+<g><title>engine, level 1, 1: 1037 ms</title><circle class="hit" cx="803.3" cy="127.2" r="9"/><circle class="dot s2" cx="803.3" cy="127.2" r="4"/></g>
+<g><title>engine, level 1, all at once: 1028 ms</title><circle class="hit" cx="870.0" cy="128.9" r="9"/><circle class="dot s2" cx="870.0" cy="128.9" r="4"/></g>
+<path class="line s3" d="M670.0,102.0 L736.7,111.5 L803.3,104.4 L870.0,99.6"/>
+<g><title>llama-server, 32 slots, 0.25: 1169 ms</title><circle class="hit" cx="670.0" cy="102.0" r="9"/><circle class="dot s3" cx="670.0" cy="102.0" r="4"/></g>
+<g><title>llama-server, 32 slots, 0.5: 1119 ms</title><circle class="hit" cx="736.7" cy="111.5" r="9"/><circle class="dot s3" cx="736.7" cy="111.5" r="4"/></g>
+<g><title>llama-server, 32 slots, 1: 1156 ms</title><circle class="hit" cx="803.3" cy="104.4" r="9"/><circle class="dot s3" cx="803.3" cy="104.4" r="4"/></g>
+<g><title>llama-server, 32 slots, all at once: 1181 ms</title><circle class="hit" cx="870.0" cy="99.6" r="9"/><circle class="dot s3" cx="870.0" cy="99.6" r="4"/></g>
+<path class="line s4" d="M670.0,145.9 L736.7,145.6 L803.3,141.4 L870.0,150.5"/>
+<g><title>llama-server, 16 slots, 0.25: 940 ms</title><circle class="hit" cx="670.0" cy="145.9" r="9"/><circle class="dot s4" cx="670.0" cy="145.9" r="4"/></g>
+<g><title>llama-server, 16 slots, 0.5: 941 ms</title><circle class="hit" cx="736.7" cy="145.6" r="9"/><circle class="dot s4" cx="736.7" cy="145.6" r="4"/></g>
+<g><title>llama-server, 16 slots, 1: 963 ms</title><circle class="hit" cx="803.3" cy="141.4" r="9"/><circle class="dot s4" cx="803.3" cy="141.4" r="4"/></g>
+<g><title>llama-server, 16 slots, all at once: 915 ms</title><circle class="hit" cx="870.0" cy="150.5" r="9"/><circle class="dot s4" cx="870.0" cy="150.5" r="4"/></g>
+</svg>
