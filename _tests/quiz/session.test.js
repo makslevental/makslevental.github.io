@@ -139,3 +139,16 @@ test("formatDuration", () => {
   assert.equal(formatDuration(60 * DAY), "2.0mo");
   assert.equal(formatDuration(730 * DAY), "2.0y");
 });
+
+test("a learning card whose step has elapsed is due, not a wait", () => {
+  const data = recordReview(emptyData(), "r1", 3, T, { mode: "choice", options });  // due T+10m
+  const next = nextCard(deck, data, { ...settings, newPerDay: 0 }, T + 11 * MINUTE, { options });
+  assert.deepEqual([next.card.id, next.reason], ["r1", "due"]);
+});
+
+test("keep studying prefers a new card while every seen card is still strong", () => {
+  const data = recordReview(emptyData(), "r1", 4, T, { mode: "choice", options });
+  const next = nextCard(deck, data, { ...settings, newPerDay: 0 }, T + HOUR,
+                        { ahead: true, options });
+  assert.deepEqual([next.card.id, next.reason], ["r2", "ahead"]);
+});
