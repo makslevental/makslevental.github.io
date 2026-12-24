@@ -1,0 +1,744 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="712.8825pt" height="662.545953pt" viewBox="0 0 712.8825 662.545953" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-23T22:42:04.721062</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 662.545953 
+L 712.8825 662.545953 
+L 712.8825 0 
+L 0 0 
+z
+" style="fill: #fcfcfb"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 79 319.845963 
+L 653.96 319.845963 
+L 653.96 76.793609 
+L 79 76.793609 
+z
+" style="fill: #fcfcfb"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <defs>
+       <path id="ma1b5b3b3c2" d="M 0 0 
+L 0 3.5 
+" style="stroke: #52514e; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="126.913333" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="206.768889" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="286.624444" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="366.48" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="446.335556" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="526.191111" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="606.046667" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_8">
+      <path d="M 79 319.845963 
+L 653.96 319.845963 
+" clip-path="url(#pbb5690cd97)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_9">
+      <defs>
+       <path id="m96d2aa5f82" d="M 0 0 
+L -3.5 0 
+" style="stroke: #52514e; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="325.164322" transform="rotate(-0 72 325.164322)">0%</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_10">
+      <path d="M 79 268.35182 
+L 653.96 268.35182 
+" clip-path="url(#pbb5690cd97)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_11">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="268.35182" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="273.67018" transform="rotate(-0 72 273.67018)">25%</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_12">
+      <path d="M 79 216.857678 
+L 653.96 216.857678 
+" clip-path="url(#pbb5690cd97)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_13">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="216.857678" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="222.176037" transform="rotate(-0 72 222.176037)">50%</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_14">
+      <path d="M 79 165.363535 
+L 653.96 165.363535 
+" clip-path="url(#pbb5690cd97)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_15">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="165.363535" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="170.681894" transform="rotate(-0 72 170.681894)">75%</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_16">
+      <path d="M 79 113.869392 
+L 653.96 113.869392 
+" clip-path="url(#pbb5690cd97)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_17">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="113.869392" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="119.187751" transform="rotate(-0 72 119.187751)">100%</text>
+     </g>
+    </g>
+    <g id="text_6">
+     <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="24.612031" y="198.319786" transform="rotate(-90 24.612031 198.319786)">cuBLAS cycles / SASS cycles</text>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 102.158111 319.845963 
+L 151.668556 319.845963 
+L 151.668556 248.228646 
+L 102.158111 248.228646 
+z
+" clip-path="url(#pbb5690cd97)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 182.013667 319.845963 
+L 231.524111 319.845963 
+L 231.524111 234.543809 
+L 182.013667 234.543809 
+z
+" clip-path="url(#pbb5690cd97)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 261.869222 319.845963 
+L 311.379667 319.845963 
+L 311.379667 166.452398 
+L 261.869222 166.452398 
+z
+" clip-path="url(#pbb5690cd97)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 341.724778 319.845963 
+L 391.235222 319.845963 
+L 391.235222 156.370192 
+L 341.724778 156.370192 
+z
+" clip-path="url(#pbb5690cd97)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 421.580333 319.845963 
+L 471.090778 319.845963 
+L 471.090778 138.490029 
+L 421.580333 138.490029 
+z
+" clip-path="url(#pbb5690cd97)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 501.435889 319.845963 
+L 550.946333 319.845963 
+L 550.946333 118.804743 
+L 501.435889 118.804743 
+z
+" clip-path="url(#pbb5690cd97)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 581.291444 319.845963 
+L 630.801889 319.845963 
+L 630.801889 103.031895 
+L 581.291444 103.031895 
+z
+" clip-path="url(#pbb5690cd97)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 79 319.845963 
+L 79 76.793609 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 653.96 319.845963 
+L 653.96 76.793609 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 79 319.845963 
+L 653.96 319.845963 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_18">
+    <path d="M 79 113.869392 
+L 653.96 113.869392 
+" clip-path="url(#pbb5690cd97)" style="fill: none; stroke: #eb6834; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="90.978333" y="104.567048" transform="rotate(-0 90.978333 104.567048)">cuBLAS: 0.845 M cycles per GEMM = 100%</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #0b0b0b" x="79" y="70.793609" transform="rotate(-0 79 70.793609)">M = N = K = 4096</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="126.913333" y="264.284897" transform="rotate(-0 126.913333 264.284897)">35%</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="206.768889" y="250.600059" transform="rotate(-0 206.768889 250.600059)">41%</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="286.624444" y="182.508648" transform="rotate(-0 286.624444 182.508648)">74%</text>
+   </g>
+   <g id="text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="366.48" y="172.426442" transform="rotate(-0 366.48 172.426442)">79%</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="446.335556" y="154.546279" transform="rotate(-0 446.335556 154.546279)">88%</text>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="526.191111" y="134.860993" transform="rotate(-0 526.191111 134.860993)">98%</text>
+   </g>
+   <g id="text_15">
+    <g id="patch_13">
+     <path d="M 577.674167 101.242247 
+L 634.419167 101.242247 
+L 634.419167 85.642247 
+L 577.674167 85.642247 
+z
+" style="fill: #fcfcfb"/>
+    </g>
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #0b0b0b" x="606.046667" y="96.8192" transform="rotate(-0 606.046667 96.8192)">105.3%</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_14">
+    <path d="M 79 603.336676 
+L 653.96 603.336676 
+L 653.96 360.284322 
+L 79 360.284322 
+z
+" style="fill: #fcfcfb"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_8">
+     <g id="line2d_19">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="126.913333" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_16">
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(119.237552 621.084967)">v1</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(114.701419 636.088385)">first</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(107.152591 651.090826)">HMMA</text>
+     </g>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_20">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="206.768889" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_17">
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(199.093108 621.084967)">v2</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(191.290373 636.087408)">warp</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(193.744475 651.090826)">tiles</text>
+     </g>
+    </g>
+    <g id="xtick_10">
+     <g id="line2d_21">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="286.624444" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_18">
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(278.948663 621.084967)">v3</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(261.733819 636.087408)">LDGSTS</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(274.390069 651.090826)">ring</text>
+     </g>
+    </g>
+    <g id="xtick_11">
+     <g id="line2d_22">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="366.48" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_19">
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(358.804219 621.084967)">v4</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(353.912617 636.088385)">frag</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(343.007344 651.091803)">overlap</text>
+     </g>
+    </g>
+    <g id="xtick_12">
+     <g id="line2d_23">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="446.335556" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_20">
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(438.659774 621.084967)">v5</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(434.473251 636.088385)">late</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(420.196884 651.091803)">prefetch</text>
+     </g>
+    </g>
+    <g id="xtick_13">
+     <g id="line2d_24">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="526.191111" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_21">
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(518.51533 621.084967)">v6</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(518.781931 636.088385)">fill</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(511.169627 651.090826)">gaps</text>
+     </g>
+    </g>
+    <g id="xtick_14">
+     <g id="line2d_25">
+      <g>
+       <use xlink:href="#ma1b5b3b3c2" x="606.046667" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_22">
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(598.370885 621.084967)">v7</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(584.145299 636.087408)">stream</text>
+      <text style="font-size: 12.5px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #52514e" transform="translate(599.693151 651.08985)">-K</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_6">
+     <g id="line2d_26">
+      <path d="M 79 603.336676 
+L 653.96 603.336676 
+" clip-path="url(#p70f5793cd0)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_27">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_23">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="608.655035" transform="rotate(-0 72 608.655035)">0%</text>
+     </g>
+    </g>
+    <g id="ytick_7">
+     <g id="line2d_28">
+      <path d="M 79 551.842533 
+L 653.96 551.842533 
+" clip-path="url(#p70f5793cd0)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_29">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="551.842533" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_24">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="557.160892" transform="rotate(-0 72 557.160892)">25%</text>
+     </g>
+    </g>
+    <g id="ytick_8">
+     <g id="line2d_30">
+      <path d="M 79 500.34839 
+L 653.96 500.34839 
+" clip-path="url(#p70f5793cd0)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_31">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="500.34839" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_25">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="505.66675" transform="rotate(-0 72 505.66675)">50%</text>
+     </g>
+    </g>
+    <g id="ytick_9">
+     <g id="line2d_32">
+      <path d="M 79 448.854248 
+L 653.96 448.854248 
+" clip-path="url(#p70f5793cd0)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_33">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="448.854248" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_26">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="454.172607" transform="rotate(-0 72 454.172607)">75%</text>
+     </g>
+    </g>
+    <g id="ytick_10">
+     <g id="line2d_34">
+      <path d="M 79 397.360105 
+L 653.96 397.360105 
+" clip-path="url(#p70f5793cd0)" style="fill: none; stroke: #e6e5e1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_35">
+      <g>
+       <use xlink:href="#m96d2aa5f82" x="79" y="397.360105" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_27">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="72" y="402.678464" transform="rotate(-0 72 402.678464)">100%</text>
+     </g>
+    </g>
+    <g id="text_28">
+     <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="24.612031" y="481.810499" transform="rotate(-90 24.612031 481.810499)">cuBLAS cycles / SASS cycles</text>
+    </g>
+   </g>
+   <g id="patch_15">
+    <path d="M 102.158111 603.336676 
+L 151.668556 603.336676 
+L 151.668556 561.95607 
+L 102.158111 561.95607 
+z
+" clip-path="url(#p70f5793cd0)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 182.013667 603.336676 
+L 231.524111 603.336676 
+L 231.524111 552.309696 
+L 182.013667 552.309696 
+z
+" clip-path="url(#p70f5793cd0)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 261.869222 603.336676 
+L 311.379667 603.336676 
+L 311.379667 450.344063 
+L 261.869222 450.344063 
+z
+" clip-path="url(#p70f5793cd0)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 341.724778 603.336676 
+L 391.235222 603.336676 
+L 391.235222 439.918259 
+L 341.724778 439.918259 
+z
+" clip-path="url(#p70f5793cd0)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 421.580333 603.336676 
+L 471.090778 603.336676 
+L 471.090778 421.872495 
+L 421.580333 421.872495 
+z
+" clip-path="url(#p70f5793cd0)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 501.435889 603.336676 
+L 550.946333 603.336676 
+L 550.946333 401.146439 
+L 501.435889 401.146439 
+z
+" clip-path="url(#p70f5793cd0)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 581.291444 603.336676 
+L 630.801889 603.336676 
+L 630.801889 400.666256 
+L 581.291444 400.666256 
+z
+" clip-path="url(#p70f5793cd0)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 79 603.336676 
+L 79 360.284322 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 653.96 603.336676 
+L 653.96 360.284322 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 79 603.336676 
+L 653.96 603.336676 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_36">
+    <path d="M 79 397.360105 
+L 653.96 397.360105 
+" clip-path="url(#p70f5793cd0)" style="fill: none; stroke: #eb6834; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="90.978333" y="388.057761" transform="rotate(-0 90.978333 388.057761)">cuBLAS: 6.008 M cycles per GEMM = 100%</text>
+   </g>
+   <g id="text_30">
+    <text style="font-weight: 700; font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #0b0b0b" x="79" y="354.284322" transform="rotate(-0 79 354.284322)">M = N = K = 8192</text>
+   </g>
+   <g id="text_31">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="126.913333" y="578.01232" transform="rotate(-0 126.913333 578.01232)">20%</text>
+   </g>
+   <g id="text_32">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="206.768889" y="568.365947" transform="rotate(-0 206.768889 568.365947)">25%</text>
+   </g>
+   <g id="text_33">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="286.624444" y="466.400314" transform="rotate(-0 286.624444 466.400314)">74%</text>
+   </g>
+   <g id="text_34">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="366.48" y="455.97451" transform="rotate(-0 366.48 455.97451)">79%</text>
+   </g>
+   <g id="text_35">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="446.335556" y="437.928745" transform="rotate(-0 446.335556 437.928745)">88%</text>
+   </g>
+   <g id="text_36">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="526.191111" y="417.202689" transform="rotate(-0 526.191111 417.202689)">98%</text>
+   </g>
+   <g id="text_37">
+    <text style="font-weight: 700; font-size: 13px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #fcfcfb" x="606.046667" y="416.722506" transform="rotate(-0 606.046667 416.722506)">98%</text>
+   </g>
+  </g>
+  <g id="axes_3">
+   <g id="matplotlib.axis_5">
+    <g id="ytick_11">
+     <g id="line2d_37">
+      <defs>
+       <path id="m8f9677d88f" d="M 0 0 
+L 3.5 0 
+" style="stroke: #52514e; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="319.845963" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_38">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="325.164322" transform="rotate(-0 660.96 325.164322)">0</text>
+     </g>
+    </g>
+    <g id="ytick_12">
+     <g id="line2d_38">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="267.716063" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_39">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="273.034423" transform="rotate(-0 660.96 273.034423)">100</text>
+     </g>
+    </g>
+    <g id="ytick_13">
+     <g id="line2d_39">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="215.586163" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_40">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="220.904523" transform="rotate(-0 660.96 220.904523)">200</text>
+     </g>
+    </g>
+    <g id="ytick_14">
+     <g id="line2d_40">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="163.456264" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_41">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="168.774623" transform="rotate(-0 660.96 168.774623)">300</text>
+     </g>
+    </g>
+    <g id="ytick_15">
+     <g id="line2d_41">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="111.326364" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_42">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="116.644723" transform="rotate(-0 660.96 116.644723)">400</text>
+     </g>
+    </g>
+    <g id="text_43">
+     <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="702.319219" y="198.319786" transform="rotate(-90 702.319219 198.319786)">TFLOP/s at 2430 MHz</text>
+    </g>
+   </g>
+   <g id="patch_25">
+    <path d="M 79 319.845963 
+L 79 76.793609 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 653.96 319.845963 
+L 653.96 76.793609 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 79 319.845963 
+L 653.96 319.845963 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+  <g id="axes_4">
+   <g id="matplotlib.axis_6">
+    <g id="ytick_16">
+     <g id="line2d_42">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="603.336676" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_44">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="608.655035" transform="rotate(-0 660.96 608.655035)">0</text>
+     </g>
+    </g>
+    <g id="ytick_17">
+     <g id="line2d_43">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="557.0234" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_45">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="562.341759" transform="rotate(-0 660.96 562.341759)">100</text>
+     </g>
+    </g>
+    <g id="ytick_18">
+     <g id="line2d_44">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="510.710124" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_46">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="516.028483" transform="rotate(-0 660.96 516.028483)">200</text>
+     </g>
+    </g>
+    <g id="ytick_19">
+     <g id="line2d_45">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="464.396848" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_47">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="469.715207" transform="rotate(-0 660.96 469.715207)">300</text>
+     </g>
+    </g>
+    <g id="ytick_20">
+     <g id="line2d_46">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="418.083572" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_48">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="423.401931" transform="rotate(-0 660.96 423.401931)">400</text>
+     </g>
+    </g>
+    <g id="ytick_21">
+     <g id="line2d_47">
+      <g>
+       <use xlink:href="#m8f9677d88f" x="653.96" y="371.770295" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_49">
+      <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #52514e" x="660.96" y="377.088655" transform="rotate(-0 660.96 377.088655)">500</text>
+     </g>
+    </g>
+    <g id="text_50">
+     <text style="font-size: 14px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="702.319219" y="481.810499" transform="rotate(-90 702.319219 481.810499)">TFLOP/s at 2430 MHz</text>
+    </g>
+   </g>
+   <g id="patch_28">
+    <path d="M 79 603.336676 
+L 79 360.284322 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_29">
+    <path d="M 653.96 603.336676 
+L 653.96 360.284322 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_30">
+    <path d="M 79 603.336676 
+L 653.96 603.336676 
+" style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+  <g id="text_51">
+   <text style="font-weight: 700; font-size: 15px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #0b0b0b" transform="translate(7.2 20.099121)">bf16 GEMM in SASS after each optimization step vs cuBLAS:</text>
+   <text style="font-weight: 700; font-size: 15px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif, 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; fill: #0b0b0b" transform="translate(7.2 38.103223)">SM cycles per GEMM (RTX PRO 6000, steady state)</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pbb5690cd97">
+   <rect x="79" y="76.793609" width="574.96" height="243.052354"/>
+  </clipPath>
+  <clipPath id="p70f5793cd0">
+   <rect x="79" y="360.284322" width="574.96" height="243.052354"/>
+  </clipPath>
+ </defs>
+</svg>
