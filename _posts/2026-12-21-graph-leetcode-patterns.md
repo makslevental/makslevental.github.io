@@ -373,7 +373,7 @@ std::optional<std::vector<int>> topo_sort(
 ```
 
 The nice thing about Kahn's over the DFS-post-order version is that cycle detection is free (if you didn't emit all `n` vertices, the rest are stuck on a cycle), and it's iterative.
-Also, if you process the queue level-by-level, the number of levels is the minimum number of "rounds" needed when independent tasks can run in parallel.
+Also, if you process the queue level-by-level, the number of levels is the minimum number of "rounds" needed when independent tasks can run in parallel (process the whole queue at once - every element in the current queue has in-degree 0).
 
 **Gotchas**:
 - **Edge direction.** In Course Schedule, `prerequisites[i] = [a, b]` means "take `b` before `a`", i.e., the edge is `b -> a`. Getting this backwards gives you the reversed order, which still passes the "is it possible" version ([207](https://leetcode.com/problems/course-schedule/)) and then fails [210](https://leetcode.com/problems/course-schedule-ii/).
