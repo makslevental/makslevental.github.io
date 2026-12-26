@@ -17,6 +17,8 @@ trap 'rm -rf "$work"; git -C "$repo_root" worktree prune' EXIT
 # Build future-dated posts too: a post dated today in a later time zone is still "future" on the runner.
 printf 'future: true\nunpublished: true\n' > "$work/staging.yml"
 
+escape() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+
 mkdir -p "$site/staging"
 index="$work/index.html"
 : > "$index"
@@ -40,9 +42,19 @@ while IFS=$'\t' read -r -u 3 number branch title; do
     rm -f "$out/feed.xml" "$out/sitemap.xml" "$out/robots.txt"
     find "$out" -name '*.html' -exec perl -0pi -e \
         's|<head>|<head>\n  <meta name="robots" content="noindex, nofollow">|' {} +
-    title_html="$(printf '%s' "$title" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')"
-    printf '  <li><a href="%s/staging/%s/">%s</a> (#%s, <code>%s</code>)</li>\n' \
-        "$base" "$slug" "$title_html" "$number" "$branch" >> "$index"
+    # Link the posts this PR adds or changes (permalink is /:title/, so a
+    # post's URL is its filename minus the date); fall back to the staged home page.
+    links=""
+    while read -r file; do
+        name="$(basename "$file" .md)"; name="${name#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}"
+        [ -f "$out/$name/index.html" ] || continue
+        heading="$(sed -n 's/^title: *//p' "$src/$file" | head -1 | sed 's/^["'"'"']//; s/["'"'"']$//' | escape)"
+        links+="$(printf '<a href="%s/staging/%s/%s/">%s</a>' "$base" "$slug" "$name" "${heading:-$name}"), "
+    done < <(gh pr view "$number" --json files --jq '.files[].path | select(startswith("_posts/"))')
+    [ -n "$links" ] || links="$(printf '<a href="%s/staging/%s/">home page</a>, ' "$base" "$slug")"
+    title_html="$(printf '%s' "$title" | escape)"
+    printf '  <li>%s (#%s, <code>%s</code>): %s</li>\n' \
+        "$title_html" "$number" "$branch" "${links%, }" >> "$index"
 done 3< <(gh pr list --state open --limit 100 \
     --json number,title,headRefName,isCrossRepository \
     --jq '.[] | select(.isCrossRepository | not) | [.number, .headRefName, .title] | @tsv')
