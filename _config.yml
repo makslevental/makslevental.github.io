@@ -82,8 +82,11 @@ exclude:
   - README.md
   - CNAME
   - docs
+  - HANDOFF.md
   - assets/gpu-latency-hiding  # figure-generating scripts, not site content
   - assets/scoreboarding
+  - assets/beating-cublas
+  - assets/prefill-vs-decode
 
 # Build posts marked `published: false` too. They're hidden on the home page behind the
 # "Show unpublished" toggle, but still reachable by URL, in the feed, and on the tags page.
