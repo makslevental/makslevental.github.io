@@ -84,6 +84,7 @@ exclude:
   - docs
   - HANDOFF.md
   - assets/gpu-latency-hiding  # figure-generating scripts, not site content
+  - assets/scoreboarding
   - assets/beating-cublas
   - assets/prefill-vs-decode
 
