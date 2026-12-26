@@ -62,7 +62,20 @@ done 3< <(gh pr list --state open --limit 100 \
 {
     printf '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
     printf '  <meta charset="utf-8">\n  <meta name="robots" content="noindex, nofollow">\n'
-    printf '  <title>Staging</title>\n</head>\n<body>\n<h1>Staging builds of open PRs</h1>\n<ul>\n'
+    printf '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    printf '  <meta name="color-scheme" content="light dark">\n'
+    printf '  <title>Staging</title>\n'
+    cat <<'CSS'
+  <style>
+    body { font: 1.0625rem/1.5 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.5rem; }
+    ul { padding-left: 1.25rem; }
+    li { margin: 0 0 1rem; overflow-wrap: anywhere; }
+    li a { display: inline-block; padding: 0.25rem 0; font-weight: 600; }
+    code { font-size: 0.85em; }
+  </style>
+CSS
+    printf '</head>\n<body>\n<h1>Staging builds of open PRs</h1>\n<ul>\n'
     cat "$index"
     printf '</ul>\n</body>\n</html>\n'
 } > "$site/staging/index.html"
