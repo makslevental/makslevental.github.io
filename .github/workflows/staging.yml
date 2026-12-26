@@ -1,0 +1,22 @@
+# Re-deploys the site (which includes /staging/<branch-slug>/ builds of open PRs) when a PR
+# opens, gets new commits, or closes. The deploy has to run on master, since the github-pages
+# environment rejects deploys from other refs, so this just dispatches pages.yml there.
+# Dispatches made with GITHUB_TOKEN do trigger workflows, unlike pushes made with it.
+name: Refresh staging
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed, edited]
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    # PRs from forks get a read-only token and aren't staged anyway.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref master
+        env:
+          GH_TOKEN: ${{ github.token }}

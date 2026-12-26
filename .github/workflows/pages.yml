@@ -1,6 +1,10 @@
 # Builds with the Gemfile (modern Jekyll + Dart Sass) instead of GitHub Pages' classic
 # builder, which uses libsass and can't compile `@use`.
 # Requires Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+#
+# Also builds every open same-repo PR branch under /staging/<branch-slug>/ (see
+# .github/scripts/build-staging.sh). staging.yml re-runs this workflow on master whenever a PR
+# changes, because the github-pages environment only accepts deploys from master.
 name: Deploy Jekyll site to Pages
 
 on:
@@ -10,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
   pages: write
   id-token: write
 
@@ -31,6 +36,9 @@ jobs:
       - run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
         env:
           JEKYLL_ENV: production
+      - run: .github/scripts/build-staging.sh _site "${{ steps.pages.outputs.base_path }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
 
   deploy:
