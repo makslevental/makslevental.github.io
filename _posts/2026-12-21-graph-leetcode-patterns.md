@@ -1198,31 +1198,9 @@ int find_duplicate(const std::vector<int>& nums) {
 
 ## Why Floyd's algorithm works {#why-floyd-works}
 
-Starting from 0, the sequence $$x_0 = 0$$, $$x_{i+1} = \mathtt{nums}[x_i]$$ is a ρ: a tail of length $$\mu$$ leading into a cycle of length $$\lambda$$.
-Position $$i$$ is on the cycle exactly when $$i \ge \mu$$, and two positions $$i, j \ge \mu$$ are the same vertex exactly when $$i \equiv j \pmod{\lambda}$$.
-(Index 0 is never a value, since the values are `1..n`, so 0 always sits on the tail.)
-
-*Phase 1: they meet.* After $$\mu$$ steps both pointers are on the cycle.
-From then on, look only at the gap: how many steps the hare is behind the tortoise, going forward around the cycle.
-Each round the tortoise moves 1 forward (gap $$+1$$) and the hare moves 2 (gap $$-2$$), so **the gap shrinks by exactly 1 per round**.
-A countdown by 1 can't skip 0, so the hare can't jump over the tortoise; they land on the same vertex within $$\lambda$$ more rounds, at some step $$t \le \mu + \lambda$$:
-
-| round | tortoise | hare | gap |
-|:-----:|:--------:|:----:|:---:|
-| 0     | 3        | 1    | 2   |
-| 1     | 4        | 3    | 1   |
-| 2     | 5        | 5    | 0   |
-{: style="display: table; width: auto; margin-left: auto; margin-right: auto"}
-
-(On a 6-cycle: in the last round the hare hops 3 → 4 → 5 while the tortoise steps 4 → 5, so they land together.)
-A speed-3 hare would shrink the gap by 2 per round and could go 1 → −1, skipping 0.
-
-*Phase 2: they meet at the entrance.* At the meeting step the tortoise is at position $$t$$ and the hare at $$2t$$, on the same vertex, so $$2t \equiv t \pmod{\lambda}$$: **$$t$$ is a multiple of $$\lambda$$**.
-Now restart either pointer at position 0 (the code restarts the tortoise, `slow = 0`) and step both by 1, so the hare slows to the tortoise's speed.
-After $$\mu$$ steps the restarted pointer is at position $$\mu$$, the entrance, and the other is at $$t + \mu$$ or $$2t + \mu$$, both $$\equiv \mu \pmod{\lambda}$$, so it's on the same vertex.
-They can't meet earlier, because until then the restarted pointer is on the tail and the other is on the cycle.
-This is also why the hare moves exactly 2: with speed $$k$$ the meeting only gives $$(k - 1)t \equiv 0 \pmod{\lambda}$$, which pins $$t$$ itself to a multiple of $$\lambda$$ only when $$k = 2$$.
-To get $$\lambda$$, step from the meeting point until you return to it.
+Think about once the hare and the tortoise are on the loop. The tortoise moves +1, the hare moves +2, so the gap between them shrinks by 1 each step (and thus must reach zero, i.e., the hare must land on the tortoise).
+From then on, if moved one step at a time while still on the loop, they stay completely in-sync and therefore when the hare is on the entrance vertex so must be the tortoise.
+Since the tortoise is "moved off the loop", the first time they actually can meet is the entrance.
 
 **Gotchas**:
 - [2127. Maximum Employees to Be Invited to a Meeting](https://leetcode.com/problems/maximum-employees-to-be-invited-to-a-meeting/) is the boss fight: the answer is the max of (a) the longest cycle of length ≥ 3 and (b) the sum, over all 2-cycles, of 2 + the longest tree chain into each endpoint. Peel the trees with Kahn's (in-degree) to get the chain lengths, then whatever is left is cycles.
