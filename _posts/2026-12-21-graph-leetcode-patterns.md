@@ -1196,6 +1196,31 @@ int find_duplicate(const std::vector<int>& nums) {
 }
 ```
 
+**Why it works.** Starting from 0, the sequence $$x_0 = 0$$, $$x_{i+1} = \mathtt{nums}[x_i]$$ is a ρ: a tail of length $$\mu$$ leading into a cycle of length $$\lambda$$.
+Position $$i$$ is on the cycle exactly when $$i \ge \mu$$, and two positions $$i, j \ge \mu$$ are the same vertex exactly when $$i \equiv j \pmod{\lambda}$$.
+(Index 0 is never a value, since the values are `1..n`, so 0 always sits on the tail.)
+
+*Phase 1: they meet.* After $$\mu$$ steps both pointers are on the cycle.
+From then on, look only at the gap: how many steps the hare is behind the tortoise, going forward around the cycle.
+Each round the tortoise moves 1 forward (gap $$+1$$) and the hare moves 2 (gap $$-2$$), so **the gap shrinks by exactly 1 per round**.
+A countdown by 1 can't skip 0, so the hare can't jump over the tortoise; they land on the same vertex within $$\lambda$$ more rounds, at some step $$t \le \mu + \lambda$$:
+
+| round | tortoise | hare | gap |
+|-------|----------|------|-----|
+| 0     | 3        | 1    | 2   |
+| 1     | 4        | 3    | 1   |
+| 2     | 5        | 5    | 0   |
+
+(On a 6-cycle: in the last round the hare hops 3 → 4 → 5 while the tortoise steps 4 → 5, so they land together.)
+A speed-3 hare would shrink the gap by 2 per round and could go 1 → −1, skipping 0.
+
+*Phase 2: they meet at the entrance.* At the meeting step the tortoise is at position $$t$$ and the hare at $$2t$$, on the same vertex, so $$2t \equiv t \pmod{\lambda}$$: **$$t$$ is a multiple of $$\lambda$$**.
+Now restart one pointer at position 0 and step both by 1.
+After $$\mu$$ steps the restarted pointer is at position $$\mu$$, the entrance, and the other is at $$t + \mu \equiv \mu \pmod{\lambda}$$, the same vertex.
+They can't meet earlier, because until then the restarted pointer is on the tail and the other is on the cycle.
+This is also why the hare moves exactly 2: with speed $$k$$ the meeting only gives $$(k - 1)t \equiv 0 \pmod{\lambda}$$, which pins $$t$$ itself to a multiple of $$\lambda$$ only when $$k = 2$$.
+To get $$\lambda$$, step from the meeting point until you return to it.
+
 **Gotchas**:
 - [2127. Maximum Employees to Be Invited to a Meeting](https://leetcode.com/problems/maximum-employees-to-be-invited-to-a-meeting/) is the boss fight: the answer is the max of (a) the longest cycle of length ≥ 3 and (b) the sum, over all 2-cycles, of 2 + the longest tree chain into each endpoint. Peel the trees with Kahn's (in-degree) to get the chain lengths, then whatever is left is cycles.
 - [457. Circular Array Loop](https://leetcode.com/problems/circular-array-loop/) adds conditions: a valid cycle must have length > 1 and all its steps in the same direction. Treat a step that breaks either rule as "falls off" (`nxt = -1`).
