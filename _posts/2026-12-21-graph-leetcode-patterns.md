@@ -1208,10 +1208,11 @@ Each round the tortoise moves 1 forward (gap $$+1$$) and the hare moves 2 (gap $
 A countdown by 1 can't skip 0, so the hare can't jump over the tortoise; they land on the same vertex within $$\lambda$$ more rounds, at some step $$t \le \mu + \lambda$$:
 
 | round | tortoise | hare | gap |
-|-------|----------|------|-----|
+|:-----:|:--------:|:----:|:---:|
 | 0     | 3        | 1    | 2   |
 | 1     | 4        | 3    | 1   |
 | 2     | 5        | 5    | 0   |
+{: style="display: table; width: auto; margin-left: auto; margin-right: auto"}
 
 (On a 6-cycle: in the last round the hare hops 3 → 4 → 5 while the tortoise steps 4 → 5, so they land together.)
 A speed-3 hare would shrink the gap by 2 per round and could go 1 → −1, skipping 0.
