@@ -1196,8 +1196,14 @@ int find_duplicate(const std::vector<int>& nums) {
 }
 ```
 
+## Why Floyd's algorithm works {#why-floyd-works}
+
+Think about once the hare and the tortoise are on the loop. The tortoise moves +1, the hare moves +2, so the gap between them shrinks by 1 each step (and thus must reach zero, i.e., the hare must land on the tortoise).
+From then on, if moved one step at a time while still on the loop, they stay completely in-sync and therefore when the hare is on the entrance vertex so must be the tortoise.
+Since the tortoise is "moved off the loop", the first time they actually can meet is the entrance.
+
 **Gotchas**:
-- [2127. Maximum Employees to Be Invited to a Meeting](https://leetcode.com/problems/maximum-employees-to-be-invited-to-a-meeting/) is the boss fight: the answer is the max of (a) the longest cycle of length ≥ 3 and (b) the sum, over all 2-cycles, of 2 + the longest tree chain into each endpoint. Peel the trees with Kahn's (in-degree) to get the chain lengths, then whatever is left is cycles.
+- [2127. Maximum Employees to Be Invited to a Meeting](https://leetcode.com/problems/maximum-employees-to-be-invited-to-a-meeting/): the answer is the max of (a) the longest cycle of length ≥ 3 and (b) the sum, over all 2-cycles, of 2 + the longest tree chain into each endpoint. Peel the trees with Kahn's (in-degree) to get the chain lengths, then whatever is left is cycles.
 - [457. Circular Array Loop](https://leetcode.com/problems/circular-array-loop/) adds conditions: a valid cycle must have length > 1 and all its steps in the same direction. Treat a step that breaks either rule as "falls off" (`nxt = -1`).
 - If you're asked "where does `k` steps from `u` land?" for huge `k`, that's binary lifting from the [LCA section](#lca) - functional graphs are where `up[j][v]` tables come from.
 
@@ -1307,11 +1313,14 @@ def sum_of_distances(n: int, edges: Sequence[Sequence[int]]) -> list[int]:
     for u in reversed(order):  # children before parents
         if parent[u] != -1:
             size[parent[u]] += size[u]
-            down[parent[u]] += down[u] + size[u]
+            # (size[u] * 1): each vertex in u's subtree is one step farther from the parent than from u
+            down[parent[u]] += down[u] + (size[u] * 1) 
     ans = [0] * n
     ans[0] = down[0]
     for u in order[1:]:  # parents before children
-        ans[u] = ans[parent[u]] - size[u] + (n - size[u])
+        # (size[u] * 1): one step closer for each in the subtree
+        # (n - size[u]) * 1: one step further for each outside the subtree
+        ans[u] = ans[parent[u]] - (size[u] * 1) + (n - size[u]) * 1 
     return ans
 ```
 
