@@ -2,7 +2,7 @@
 import re, sys, textwrap
 s = open(sys.argv[1]).read()
 bl = [textwrap.dedent(m.group(2)) for m in re.finditer(r"^( *)```cpp\n(.*?)^\1```$", s, re.M | re.S)]
-assert len(bl) == 28, len(bl)
+assert len(bl) == 29, len(bl)
 B = {i + 1: b for i, b in enumerate(bl)}
 parts = [B[1], B[2], B[3], B[4], "namespace iterative {\n" + B[5] + "}\n"]
 parts += [B[i] for i in (6, 7, 8)]
@@ -26,5 +26,5 @@ int count_paths(int n, const std::vector<std::vector<int>>& roads) {
     return ways[n - 1];
 }
 """)
-parts += [B[i] for i in range(10, 29)]
+parts += [B[i] for i in range(10, 30)]
 open(sys.argv[2], "w").write("\n".join(parts))

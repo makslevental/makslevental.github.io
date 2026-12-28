@@ -718,7 +718,66 @@ long long kruskal(int n, std::vector<std::array<int, 3>> edges) {  // edges = {{
 ```
 
 **Prim's** algorithm grows a single tree from one vertex, always adding the cheapest edge leaving the tree.
-For **dense** graphs - like [1584](https://leetcode.com/problems/min-cost-to-connect-all-points/), where every pair of points is an edge - the heap-free $$O(V^2)$$ version beats Kruskal's $$O(E \log E) = O(V^2 \log V)$$ and doesn't require materializing all $$V^2$$ edges:
+It's [Dijkstra](#dijkstra) with a different key: a vertex waits in the heap keyed on the weight of the cheapest edge connecting it to the tree, `w`, instead of its distance from the source, `d + w`.
+Everything else is the same, including lazy deletion and the $$O(E \log V)$$ runtime:
+
+```python
+# g[u] = [(v, w), ...], undirected: each edge appears in both g[u] and g[v]
+def prim(n: int, g: Mapping[int, Iterable[tuple[int, float]]]) -> float:
+    best = [float("inf")] * n  # cheapest known edge from each vertex into the tree
+    in_tree = [False] * n
+    best[0], total, used = 0, 0.0, 0
+    pq: list[tuple[float, int]] = [(0, 0)]
+    while pq:
+        w, u = heapq.heappop(pq)
+        if in_tree[u]:
+            continue  # stale entry
+        in_tree[u] = True
+        total += w
+        used += 1
+        for v, wv in g[u]:
+            if not in_tree[v] and wv < best[v]:
+                best[v] = wv
+                heapq.heappush(pq, (wv, v))
+    return total if used == n else -1  # -1 => disconnected
+```
+
+```cpp
+// g[u] = {(v, w), ...}, undirected: each edge appears in both g[u] and g[v]
+long long prim(const std::vector<std::vector<std::pair<int, int>>>& g) {
+    int n = g.size();
+    std::vector<long long> best(n, LLONG_MAX);  // cheapest known edge from each vertex into the tree
+    std::vector<bool> in_tree(n);
+    using Item = std::pair<long long, int>;                           // (edge weight, vertex)
+    std::priority_queue<Item, std::vector<Item>, std::greater<>> pq;  // min-heap
+    best[0] = 0;
+    pq.push({0, 0});
+    long long total = 0;
+    int used = 0;
+    while (!pq.empty()) {
+        auto [w, u] = pq.top();
+        pq.pop();
+        if (in_tree[u])
+            continue;  // stale entry
+        in_tree[u] = true;
+        total += w;
+        used++;
+        for (auto [v, wv] : g[u]) {
+            if (!in_tree[v] && wv < best[v]) {
+                best[v] = wv;
+                pq.push({wv, v});
+            }
+        }
+    }
+    return used == n ? total : -1;  // -1 => disconnected
+}
+```
+
+The one thing Prim needs that Dijkstra doesn't is `in_tree`.
+In Dijkstra a finalized vertex can never be improved, since `d + w` is at least its distance, so `nd < dist[v]` already skips it.
+In Prim an edge back into the tree can easily be lighter than the edge that added that vertex, so without the check the vertex would be added again.
+
+For **dense** graphs - like [1584](https://leetcode.com/problems/min-cost-to-connect-all-points/), where every pair of points is an edge - the heap-free $$O(V^2)$$ version beats both the heap's $$O(E \log V)$$ and Kruskal's $$O(E \log E)$$, which are $$O(V^2 \log V)$$ there, and doesn't require materializing all $$V^2$$ edges:
 
 ```python
 def prim_dense(n: int, cost: Callable[[int, int], float]) -> float:  # cost(i, j) -> weight
@@ -759,7 +818,7 @@ long long prim_dense(int n, Cost&& cost) {
 
 **Gotchas**:
 - **The virtual node trick.** In [1168. Optimize Water Distribution](https://leetcode.com/problems/optimize-water-distribution-in-a-village/), each house can either dig a well (cost `wells[i]`) or pipe from a neighbor. Add a fake vertex 0 representing "the water table" with an edge of weight `wells[i]` to each house, and now it's a plain MST on `n + 1` vertices. This trick shows up a lot: whenever a vertex has an "intrinsic" cost, make it an edge to a super-source.
-- If the graph might be disconnected ([1135](https://leetcode.com/problems/connecting-cities-with-minimum-cost/)), check `used == n - 1`.
+- If the graph might be disconnected ([1135](https://leetcode.com/problems/connecting-cities-with-minimum-cost/)), check that the tree reached every vertex: `used == n - 1` edges in Kruskal, `used == n` vertices in heap Prim.
 
 **Problems**:
 - [1584. Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/)

@@ -5,7 +5,7 @@ import sys
 post, out = sys.argv[1], sys.argv[2]
 s = open(post).read()
 blocks = [m.group(2) for m in re.finditer(r"^( *)```python\n(.*?)^\1```$", s, re.M | re.S)]
-assert len(blocks) == 28, f"expected 28 Python blocks, found {len(blocks)}"
+assert len(blocks) == 29, f"expected 29 Python blocks, found {len(blocks)}"
 module = []
 for i, b in enumerate(blocks, 1):
     if i == 9:  # the indented Dijkstra path-counting fragment inside a gotcha: not a function
