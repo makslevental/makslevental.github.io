@@ -34,6 +34,15 @@ assert lock(["0201","0101","0102","1212","2002"], "0202") == 6
 assert not is_bipartite(4, [[1,2,3],[0,2],[0,1,3],[0,2]]) and is_bipartite(4, [[1,3],[0,2],[1,3],[0,2]])
 P = [[0,0],[2,2],[3,10],[5,2],[7,0]]; man = lambda i, j: abs(P[i][0]-P[j][0]) + abs(P[i][1]-P[j][1])
 assert prim_dense(5, man) == 20 and kruskal(5, [(man(i,j), i, j) for i in range(5) for j in range(i+1,5)]) == 20
+def und(n, es):
+    g = defaultdict(list)
+    for w, u, v in es: g[u].append((v, w)); g[v].append((u, w))
+    return g
+assert prim(5, und(5, [(man(i,j), i, j) for i in range(5) for j in range(i+1,5)])) == 20
+assert prim(3, und(3, [(1, 0, 1)])) == -1 and prim(1, und(1, [])) == 0
+for _ in range(2000):  # heap Prim agrees with Kruskal, ties and multi-edges included
+    n = random.randint(1, 8); es = [(random.randint(0, 3), random.randrange(n), random.randrange(n)) for _ in range(random.randint(0, 20))]
+    assert prim(n, und(n, es)) == kruskal(n, es), (n, es)
 assert bellman_ford(4, [[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]], 0, 2)[3] == 700
 for _ in range(3000):
     n = random.randint(1, 8); gg = defaultdict(list)

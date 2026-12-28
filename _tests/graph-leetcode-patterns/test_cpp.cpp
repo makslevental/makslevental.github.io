@@ -63,6 +63,15 @@ int main() {
       assert(kruskal(5, E) == 20);
       vector<int> wells = {1,2,2}; vector<std::array<int,3>> W = {{1,1,2},{1,2,3}}; for (int i = 0; i < 3; i++) W.push_back({wells[i], 0, i + 1});
       assert(kruskal(4, W) == 3); assert(kruskal(3, {{1,0,1}}) == -1); }
+    { auto und = [](int n, const vector<std::array<int,3>>& es) { vector<vector<std::pair<int,int>>> g(n);
+          for (auto [w, u, v] : es) { g[u].push_back({v, w}); g[v].push_back({u, w}); } return g; };
+      vector<std::pair<int,int>> P = {{0,0},{2,2},{3,10},{5,2},{7,0}}; vector<std::array<int,3>> E;
+      for (int i = 0; i < 5; i++) for (int j = i + 1; j < 5; j++) E.push_back({std::abs(P[i].first - P[j].first) + std::abs(P[i].second - P[j].second), i, j});
+      assert(prim(und(5, E)) == 20); assert(prim(und(3, {{1,0,1}})) == -1); assert(prim(und(1, {})) == 0);
+      for (int t = 0; t < 2000; t++) {  // heap Prim agrees with Kruskal, ties and multi-edges included
+          int n = R(1, 8); vector<std::array<int,3>> es; int m = R(0, 20);
+          for (int i = 0; i < m; i++) es.push_back({R(0, 3), R(0, n - 1), R(0, n - 1)});
+          assert(prim(und(n, es)) == kruskal(n, es)); } }
     { auto ch = [](int n, vector<vector<int>> f, int s, int d, int k) { auto r = bellman_ford(n, f, s, k + 1)[d]; return r == LLONG_MAX ? -1LL : r; };
       assert(ch(4, {{0,1,100},{1,2,100},{2,0,100},{1,3,600},{2,3,200}}, 0, 3, 1) == 700);
       assert(ch(3, {{0,1,100},{1,2,100},{0,2,500}}, 0, 2, 1) == 200); assert(ch(3, {{0,1,100},{1,2,100},{0,2,500}}, 0, 2, 0) == 500); }
