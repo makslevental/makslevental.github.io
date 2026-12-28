@@ -1217,8 +1217,8 @@ A countdown by 1 can't skip 0, so the hare can't jump over the tortoise; they la
 A speed-3 hare would shrink the gap by 2 per round and could go 1 → −1, skipping 0.
 
 *Phase 2: they meet at the entrance.* At the meeting step the tortoise is at position $$t$$ and the hare at $$2t$$, on the same vertex, so $$2t \equiv t \pmod{\lambda}$$: **$$t$$ is a multiple of $$\lambda$$**.
-Now restart one pointer at position 0 and step both by 1.
-After $$\mu$$ steps the restarted pointer is at position $$\mu$$, the entrance, and the other is at $$t + \mu \equiv \mu \pmod{\lambda}$$, the same vertex.
+Now restart either pointer at position 0 (the code restarts the tortoise, `slow = 0`) and step both by 1, so the hare slows to the tortoise's speed.
+After $$\mu$$ steps the restarted pointer is at position $$\mu$$, the entrance, and the other is at $$t + \mu$$ or $$2t + \mu$$, both $$\equiv \mu \pmod{\lambda}$$, so it's on the same vertex.
 They can't meet earlier, because until then the restarted pointer is on the tail and the other is on the cycle.
 This is also why the hare moves exactly 2: with speed $$k$$ the meeting only gives $$(k - 1)t \equiv 0 \pmod{\lambda}$$, which pins $$t$$ itself to a multiple of $$\lambda$$ only when $$k = 2$$.
 To get $$\lambda$$, step from the meeting point until you return to it.
