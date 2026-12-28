@@ -1196,7 +1196,9 @@ int find_duplicate(const std::vector<int>& nums) {
 }
 ```
 
-**Why it works.** Starting from 0, the sequence $$x_0 = 0$$, $$x_{i+1} = \mathtt{nums}[x_i]$$ is a ρ: a tail of length $$\mu$$ leading into a cycle of length $$\lambda$$.
+## Why Floyd's algorithm works {#why-floyd-works}
+
+Starting from 0, the sequence $$x_0 = 0$$, $$x_{i+1} = \mathtt{nums}[x_i]$$ is a ρ: a tail of length $$\mu$$ leading into a cycle of length $$\lambda$$.
 Position $$i$$ is on the cycle exactly when $$i \ge \mu$$, and two positions $$i, j \ge \mu$$ are the same vertex exactly when $$i \equiv j \pmod{\lambda}$$.
 (Index 0 is never a value, since the values are `1..n`, so 0 always sits on the tail.)
 
