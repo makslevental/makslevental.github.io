@@ -1,8 +1,9 @@
-level,name,pp512,tg128
-0,naive,2.65,3.06
-1,coalesced GEMV,2.65,8.89
-2,parallel RMSNorm,2.65,12.75
-3,split-K decode attn,2.65,25.80
-4,WMMA GEMM,572.09,25.78
-5,WMMA flash attn,1663.53,25.77
-6,fusion,1811.47,26.49
+level,name,pp512,tg128,pp512_d4096,tg128_d4096,estimated
+0,naive (no cache),2.64,0.0316,0.319,0.000703,tg128 pp512_d4096 tg128_d4096
+1,KV cache,2.64,3.00,2.51,0.21,
+2,coalesced GEMV,2.62,8.36,2.50,0.22,
+3,parallel RMSNorm,2.64,12.99,2.50,0.22,
+4,split-K decode attn,2.66,25.55,2.50,23.88,
+5,WMMA GEMM,553.35,25.50,43.66,23.86,
+6,fp16 KV + WMMA flash attn,1921.89,25.43,1674.74,24.65,
+7,fusion,2002.20,26.46,1751.47,25.59,

@@ -16,20 +16,24 @@ __device__ __forceinline__ float4 ld4(const _Float16 *p) {
   return make_float4(h[0], h[1], h[2], h[3]);
 }
 
+// q, out: [T, n_head, HD]; kc, vc: [ctx, n_kv, HD]
 template <int N_REP, typename KV>
-__global__ void __launch_bounds__(256) flash_attn(const float *q, const KV *kc, const KV *vc, float *out,
-                                                  int T, int n_head, int n_kv, const int *posp, float scale) {
+__global__ void __launch_bounds__(256) flash_attn(const float *q_, const KV *kc_, const KV *vc_, float *out_,
+                                                  int T, int n_head, int n_kv, const int *posp, float scale, int ctx) {
   constexpr int HD = 128, TQ = 64 / N_REP, KT = 32, C4 = HD / 4 / 4;  // C4 float4s per lane
   __shared__ float4 Ks[KT][HD / 4], Vs[KT][HD / 4];
+  view32<const float4, dyn, dyn, HD / 4> q((const float4 *)q_, T, n_head);
+  view32<const KV, dyn, dyn, HD / 4, 4> kc(kc_, ctx, n_kv), vc(vc_, ctx, n_kv);  // groups of 4 dims
+  view32<float4, dyn, dyn, HD / 4> out((float4 *)out_, T, n_head);
   const int tid = threadIdx.x, row = tid / 4, part = tid % 4;
   const int g = blockIdx.y, t = (int)blockIdx.x * TQ + row / N_REP, h = g * N_REP + row % N_REP;
-  const int pos0 = *posp, dkv = n_kv * HD;
+  const int pos0 = *posp;
   const int my_last = pos0 + t;  // last key this row may attend to
   const int n_keys = pos0 + min((int)blockIdx.x * TQ + TQ, T);
   float4 qv[C4], o[C4];
-  const float4 *q4 = (const float4 *)(q + ((size_t)min(t, T - 1) * n_head + h) * HD);
+  const int tq = min(t, T - 1);
   for (int c = 0; c < C4; c++) {
-    float4 v = q4[part + 4 * c];
+    float4 v = q[tq, h, part + 4 * c];
     qv[c] = make_float4(v.x * scale, v.y * scale, v.z * scale, v.w * scale);
     o[c] = make_float4(0, 0, 0, 0);
   }
@@ -38,8 +42,8 @@ __global__ void __launch_bounds__(256) flash_attn(const float *q, const KV *kc, 
     for (int i = tid; i < KT * HD / 4; i += 256) {
       int j = i / (HD / 4), c = i % (HD / 4);
       bool ok = j0 + j < n_keys;
-      Ks[j][c] = ok ? ld4(kc + (size_t)(j0 + j) * dkv + g * HD + 4 * c) : make_float4(0, 0, 0, 0);
-      Vs[j][c] = ok ? ld4(vc + (size_t)(j0 + j) * dkv + g * HD + 4 * c) : make_float4(0, 0, 0, 0);
+      Ks[j][c] = ok ? ld4(&kc[j0 + j, g, c, 0]) : make_float4(0, 0, 0, 0);
+      Vs[j][c] = ok ? ld4(&vc[j0 + j, g, c, 0]) : make_float4(0, 0, 0, 0);
     }
     __syncthreads();
     float s[KT], tmax = -INFINITY;
@@ -72,7 +76,6 @@ __global__ void __launch_bounds__(256) flash_attn(const float *q, const KV *kc, 
     __syncthreads();
   }
   if (t >= T) return;
-  float4 *o4 = (float4 *)(out + ((size_t)t * n_head + h) * HD);
   float inv = 1.f / l;
-  for (int c = 0; c < C4; c++) o4[part + 4 * c] = make_float4(o[c].x * inv, o[c].y * inv, o[c].z * inv, o[c].w * inv);
+  for (int c = 0; c < C4; c++) out[t, h, part + 4 * c] = make_float4(o[c].x * inv, o[c].y * inv, o[c].z * inv, o[c].w * inv);
 }

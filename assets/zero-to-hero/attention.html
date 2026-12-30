@@ -1,0 +1,469 @@
+---
+layout: default
+permalink: /assets/zero-to-hero/attention.html
+title: "attention_naive: who does what"
+---
+<style>
+  /* Site tokens (style.css) for surfaces and text; two data colors, validated for both themes. */
+  .explainer {
+    --wave: #4f46e5; --wave-soft: #c7d2fe; --lane-text: #ffffff;
+    --kv: #f47230; --kv-soft: #fcdccb;
+    --cell: #eaeef2; --axis: #afb8c1;
+    --surface-1: var(--bg); --text-primary: var(--fg); --text-secondary: var(--muted); --grid: var(--line);
+    max-width: 988px;
+  }
+  :root[data-theme="dark"] .explainer {
+    --wave: #818cf8; --wave-soft: #312e81; --lane-text: #0d1117;
+    --kv: #e76624; --kv-soft: #4a2a1a;
+    --cell: #21262d; --axis: #484f58;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .explainer {
+      --wave: #818cf8; --wave-soft: #312e81; --lane-text: #0d1117;
+      --kv: #e76624; --kv-soft: #4a2a1a;
+      --cell: #21262d; --axis: #484f58;
+    }
+  }
+  .explainer .back { margin: 1.2em 0 0; font-size: 15px; }
+  .explainer h1 { margin-top: 0.4em; }
+  .explainer .lede { color: var(--muted); }
+  .explainer .card { margin: 0 0 2.5em; }
+  .explainer .card h2 { margin-top: 1.6em; }
+  .explainer .muted { color: var(--muted); }
+  .explainer svg { display: block; width: 100%; height: auto; margin: 1em 0; }
+  .explainer svg text { font-family: var(--font-mono); }
+  .explainer svg text:not([fill]) { fill: var(--fg); }
+  .explainer svg .sec { fill: var(--muted); }
+  .explainer .hit { cursor: pointer; }
+  .explainer .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .explainer .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .explainer table.walk { display: table; font-size: 14px; }
+  .explainer table.walk td { padding: 6px 10px; vertical-align: top; }
+  .explainer table.walk td:first-child { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
+  .explainer table.walk td:last-child { color: var(--muted); }
+  #tip { position: fixed; pointer-events: none; background: var(--bg); color: var(--fg);
+         border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px;
+         font: 12px/1.5 var(--font-mono); white-space: pre; display: none;
+         box-shadow: 0 4px 12px rgba(0,0,0,.15); z-index: 10; }
+</style>
+<article class="container explainer">
+  <p class="back"><a href="{{ site.baseurl }}{% post_url 2026-12-22-zero-to-hero %}">← Zero to hero</a></p>
+  <h1>attention_naive: who does what</h1>
+  <p class="lede">How the level-0 attention kernel splits its work across blocks, waves and lanes, and what each of them reads and writes.
+    The diagrams use an 8-token prompt (T = 8) with the model's real sizes: 32 query heads, 8 KV heads, head dim 128.
+    Click any thread in the first diagram to follow it through the rest.</p>
+
+  <section class="card">
+    <h2>The kernel</h2>
+    <p class="muted">It's launched with one thread per (token, query head) pair, in blocks of 64 threads:</p>
+<div class="language-c++ highlighter-rouge" data-lang="c++"><div class="highlight"><pre class="highlight"><code id="launch"></code></pre></div></div>
+    <p class="muted" style="margin-top:12px">and each thread runs:</p>
+<div class="language-c++ highlighter-rouge" data-lang="c++"><div class="highlight"><pre class="highlight"><code id="src"></code></pre></div></div>
+  </section>
+
+  <section class="card">
+    <h2>1 · One thread per (token, query head)</h2>
+    <p>T = 8 tokens × 32 query heads = 256 threads, so the launch makes 256 / 64 = <b>4 blocks</b>.
+      The GPU runs each block as waves of 32 threads, so every block is <b>2 waves</b>.
+      Each row below is one wave and each square is one thread (a lane), labeled with its flat <code>idx</code>.</p>
+    <svg id="grid"></svg>
+    <p>Because a row of the <code>[T, n_q_head]</code> index space is exactly 32 wide, the folding lines up perfectly:</p>
+    <ul>
+      <li><b>a wave is one token</b>: <code>tok_idx = idx / 32 = 2·blockIdx.x + wave</code></li>
+      <li><b>a lane is one query head</b>: <code>qh_idx = idx % 32 = lane</code></li>
+      <li><b>4 neighbouring lanes share a KV head</b>: <code>kvh_idx = qh_idx / 4</code> (the orange brackets)</li>
+    </ul>
+    <p>The bars on the right are the causal loop length, <code>n_keys = tok_idx + 1</code>: every lane in a wave loops the same number of times, but later waves loop longer than earlier ones.</p>
+  </section>
+
+  <section class="card">
+    <h2>2 · The whole grid, block by block</h2>
+    <p>Each row below is one block. The grids are the tensors, drawn whole, with the parts that block touches filled in. q, S and out are all <code>[T, 32, …]</code> and the block touches the same rows of each, so they share one grid; k and v share the other.
+      Every square is one 128-float vector (for S, one row of <code>max_ctx</code> scores).</p>
+    <svg id="blocks"></svg>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--wave)"></span>wave 0 (even token)</span>
+      <span><span class="sw" style="background:var(--wave-soft)"></span>wave 1 (odd token)</span>
+      <span><span class="sw" style="background:var(--kv)"></span>K/V rows both waves read</span>
+      <span><span class="sw" style="background:var(--kv-soft)"></span>K/V row only wave 1 reads</span>
+    </div>
+    <p style="margin-top:12px">Reading down the rows:</p>
+    <ul>
+      <li><b>q, S and out are partitioned.</b> Block <i>b</i> owns rows 2<i>b</i> and 2<i>b</i>+1 and nothing else. No two blocks touch the same square, so no block waits on another.</li>
+      <li><b>k and v are shared and causal.</b> Block <i>b</i> reads rows 0…2<i>b</i>+1 (inclusive). Row 0 is read by every block, and the last row only by the last block.</li>
+      <li><b>The work grows with the block number.</b> Block <i>b</i> does 2·128·32·(4<i>b</i>+3) multiply-adds, so block 3 does 5× as much as block 0.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>3 · What the selected wave touches</h2>
+    <p id="sel2"></p>
+    <svg id="tensors"></svg>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--wave)"></span>the selected thread</span>
+      <span><span class="sw" style="background:var(--wave-soft)"></span>the other 31 threads in its wave</span>
+      <span><span class="sw" style="background:var(--kv)"></span>K/V rows the selected thread reads</span>
+      <span><span class="sw" style="background:var(--kv-soft)"></span>K/V rows the rest of the wave reads</span>
+    </div>
+    <p style="margin-top:12px">Each square is a whole vector, not a single number: a square of q or out is one query head's 128 floats, a square of k or v is one KV head's 128 floats, and a square of S is one (token, query head)'s row of <code>max_ctx</code> scores.
+      q, S and out are split evenly: every thread owns its own square.
+      k and v are shared: each KV square is read by the 4 lanes of its group, and by every later wave too.</p>
+  </section>
+
+  <section class="card">
+    <h2>4 · What the selected thread does, step by step</h2>
+    <table class="walk" id="walk"></table>
+  </section>
+
+  <section class="card">
+    <h2>5 · On the whole GPU</h2>
+    <p>The W7900 has 96 compute units (CUs), and the hardware hands blocks out to them.
+      At level 0 there is no KV cache, so every step runs the whole sequence: generating the token after a 512-token prompt launches the kernel with T = 512,
+      which is 512 × 32 = 16384 threads, <b>256 blocks</b>, 512 waves.</p>
+    <svg id="cus512"></svg>
+    <p class="muted">Blocks dealt to CUs in order, so CU <i>c</i> gets blocks <i>c</i>, <i>c</i> + 96, <i>c</i> + 192. The real scheduler's order differs, but the counts don't: every CU gets 2 or 3 blocks and they run at the same time.
+      The last wave (token 511) loops over 512 keys and the first over 1, so the kernel takes as long as its slowest few waves.</p>
+    <p style="margin-top:16px">From level 1 on, a KV cache means a decode step only runs the one new token: T = 1, so 32 threads and <b>1 block</b>.
+      Its second wave has <code>idx</code> 32–63, which all fail <code>idx &lt; T * n_q_head</code> and return immediately. One wave on one CU does all of the step's attention:</p>
+    <svg id="cus1"></svg>
+  </section>
+</article>
+<div id="tip"></div>
+
+<script>
+const SRC = `#include <cuda/std/mdspan>
+constexpr size_t dyn = cuda::std::dynamic_extent;
+// a pointer plus its shape, with 32- or 64-bit offset arithmetic
+template <class T, size_t... E> using view32 = cuda::std::mdspan<T, cuda::std::extents<int, E...>>;
+template <class T, size_t... E> using view64 = cuda::std::mdspan<T, cuda::std::extents<size_t, E...>>;
+
+// Ministral 3 14B's attention shape
+constexpr int n_q_head = 32, n_kv_head = 8, head_dim = 128;
+constexpr int group_size = n_q_head / n_kv_head;  // query heads per KV head (4)
+// 1 / sqrt(head_dim); std::sqrt isn't constexpr, so it's written out
+constexpr float scale = 0.08838834764831844f;
+
+// One (token, query head) per SIMT thread.
+// k, v: this pass's keys and values for every position
+// S is scratch for the scores
+__global__ void attention_naive(
+    const float *q_, const float *k_, const float *v_, float *out_, float *S_,
+    int T, int max_ctx
+) {
+  view32<const float, dyn, n_q_head, head_dim> q(q_, T);
+  // k and v use 64-bit offsets: the loop over keys compiles to a pointer increment
+  view64<const float, dyn, n_kv_head, head_dim> k(k_, max_ctx), v(v_, max_ctx);
+  view32<float, dyn, n_q_head, head_dim> out(out_, T);
+  view32<float, dyn, n_q_head, dyn> S(S_, T, max_ctx);
+  int idx = blockIdx.x * blockDim.x + threadIdx.x;
+  if (idx >= T * n_q_head)
+      return;
+  // idx is the flat index into [T, n_q_head]
+  int tok_idx = idx / n_q_head, qh_idx = idx % n_q_head;
+  // GQA: each group of 4 consecutive query heads shares a KV head
+  int kvh_idx = qh_idx / group_size;
+  // causal: positions 0..tok_idx (inclusive)
+  int n_keys = tok_idx + 1;
+  // q[tok_idx, qh_idx, :]
+  const float *q_ptr = &q[tok_idx, qh_idx, 0];
+  // S[tok_idx, qh_idx, :]
+  float *s_ptr = &S[tok_idx, qh_idx, 0];
+  // scores = q · k_j / sqrt(head_dim), and their max
+  float mx = -INFINITY;
+  for (int j = 0; j < n_keys; j++) {
+      // k[j, kvh_idx, :]
+      const float *k_ptr = &k[j, kvh_idx, 0];
+      float acc = 0;
+      for (int d = 0; d < head_dim; d++)
+          acc += q_ptr[d] * k_ptr[d];
+      s_ptr[j] = acc * scale;
+      mx = fmaxf(mx, s_ptr[j]);
+  }
+  // softmax
+  float sum = 0;
+  for (int j = 0; j < n_keys; j++) {
+      s_ptr[j] = expf(s_ptr[j] - mx);
+      sum += s_ptr[j];
+  }
+  // out = sum_j p_j v_j
+  for (int d = 0; d < head_dim; d++) {
+      float acc = 0;
+      for (int j = 0; j < n_keys; j++)
+          acc += s_ptr[j] * v[j, kvh_idx, d];
+      out[tok_idx, qh_idx, d] = acc / sum;
+  }
+}`;
+const LAUNCH = `// one thread per (token, query head), 64 threads per block
+attention_naive<<<cdiv(T * n_q_head, 64), 64>>>(
+    q, k, v, out, S, T, max_ctx);`;
+
+// The kernel source, tokenized into the same Rouge classes the post's code blocks use.
+const KW = new Set(['const', 'constexpr', 'template', 'using', 'class', 'return', 'if', 'for', '__global__']);
+const TY = new Set(['int', 'float', 'void', 'size_t', 'uint16_t', 'auto']);
+function showCode(id, text) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  document.getElementById(id).innerHTML = text.split('\n').map(line => {
+    if (/^\s*#/.test(line)) return '<span class="cp">' + esc(line) + '</span>';
+    const i = line.indexOf('//');
+    const code = i < 0 ? line : line.slice(0, i), comment = i < 0 ? '' : line.slice(i);
+    const out = code.replace(/([A-Za-z_]\w*)|(\d+\.\d*f?|\d+)|([^A-Za-z_\d]+)/g, (m, ident, num, other) => {
+      if (ident) return KW.has(ident) ? '<span class="k">' + ident + '</span>'
+                      : TY.has(ident) ? '<span class="kt">' + ident + '</span>' : ident;
+      if (num) return '<span class="' + (num.includes('.') ? 'mf' : 'mi') + '">' + num + '</span>';
+      return esc(other);
+    });
+    return out + (comment ? '<span class="c1">' + esc(comment) + '</span>' : '');
+  }).join('\n');
+}
+showCode('src', SRC);
+showCode('launch', LAUNCH);
+
+const T = 8, NH = 32, NKV = 8, HD = 128, G = NH / NKV;
+let sel = { t: 2, h: 5 };
+
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+
+const tip = document.getElementById('tip');
+function hover(node, textFn) {
+  node.addEventListener('mousemove', ev => {
+    tip.textContent = textFn(); tip.style.display = 'block';
+    const r = tip.getBoundingClientRect();
+    let x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+    if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  node.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+}
+
+// ---------- 1: the thread grid ----------
+function drawGrid() {
+  const svg = document.getElementById('grid'); clear(svg);
+  const cw = 20, ch = 26, gx = 2, x0 = 178, top = 64, rowH = 30, blockGap = 16;
+  const lanesW = NH * (cw + gx) - gx;
+  const barX = x0 + lanesW + 22, barMax = 70;
+  const W = barX + barMax + 60;
+  const rowY = t => top + t * rowH + Math.floor(t / 2) * blockGap;
+  const H = rowY(T - 1) + ch + 16;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  // KV-head brackets
+  for (let g = 0; g < NKV; g++) {
+    const xa = x0 + g * G * (cw + gx), xb = xa + G * (cw + gx) - gx;
+    el('path', { d: `M${xa} 26 v-6 H${xb} v6`, fill: 'none', stroke: 'var(--kv)', 'stroke-width': 1.5 }, svg);
+    el('text', { x: (xa + xb) / 2, y: 13, 'text-anchor': 'middle', 'font-size': 11 }, svg, `kvh_idx ${g}`);
+  }
+  // lane numbers
+  el('text', { x: x0 - 8, y: 46, 'text-anchor': 'end', 'font-size': 11, class: 'sec' }, svg, 'lane = qh_idx →');
+  for (let l = 0; l < NH; l++)
+    el('text', { x: x0 + l * (cw + gx) + cw / 2, y: 46, 'text-anchor': 'middle', 'font-size': 9, class: 'sec' }, svg, l);
+  el('text', { x: barX, y: 46, 'font-size': 11, class: 'sec' }, svg, 'n_keys');
+
+  for (let b = 0; b < T / 2; b++) {
+    const ya = rowY(2 * b) - 4, yb = rowY(2 * b + 1) + ch + 4;
+    el('rect', { x: 6, y: ya, width: x0 + lanesW + 6 - 6 + 4, height: yb - ya, rx: 8,
+                 fill: 'none', stroke: 'var(--axis)', 'stroke-width': 1.2 }, svg);
+    el('text', { x: 16, y: (ya + yb) / 2 + 4, 'font-size': 12, 'font-weight': 600 }, svg, `block ${b}`);
+  }
+  for (let t = 0; t < T; t++) {
+    const y = rowY(t), w = t % 2;
+    el('text', { x: 86, y: y + ch / 2 - 2, 'font-size': 11 }, svg, `wave ${w}`);
+    el('text', { x: 86, y: y + ch / 2 + 11, 'font-size': 11, fill: 'var(--wave)' }, svg, `tok_idx = ${t}`);
+    for (let h = 0; h < NH; h++) {
+      const idx = t * NH + h, x = x0 + h * (cw + gx);
+      const isSel = t === sel.t && h === sel.h, inWave = t === sel.t;
+      const g = el('g', { class: 'hit' }, svg);
+      el('rect', { x, y, width: cw, height: ch, rx: 3,
+                   fill: isSel ? 'var(--wave)' : inWave ? 'var(--wave-soft)' : 'var(--cell)',
+                   stroke: 'var(--axis)', 'stroke-width': 0.5 }, g);
+      el('text', { x: x + cw / 2, y: y + ch / 2 + 3, 'text-anchor': 'middle', 'font-size': 8.5,
+                   fill: isSel ? 'var(--lane-text)' : 'var(--text-primary)' }, g, idx);
+      hover(g, () => `blockIdx.x  = ${Math.floor(idx / 64)}\nthreadIdx.x = ${idx % 64}\nidx = ${Math.floor(idx / 64)}·64 + ${idx % 64} = ${idx}\n\nwave = threadIdx.x / 32 = ${w}\nlane = threadIdx.x % 32 = ${h}\n\ntok_idx = idx / 32 = ${t}\nqh_idx = idx % 32 = ${h}\nkvh_idx = qh_idx / 4 = ${Math.floor(h / G)}`);
+      g.addEventListener('click', () => { sel = { t, h }; render(); });
+    }
+    const bw = barMax * (t + 1) / T;
+    el('rect', { x: barX, y: y + 6, width: bw, height: ch - 12, rx: 3, fill: 'var(--kv)' }, svg);
+    el('text', { x: barX + bw + 6, y: y + ch / 2 + 4, 'font-size': 11 }, svg, `${t + 1}`);
+  }
+}
+
+// ---------- 2: blocks ----------
+function drawBlocks() {
+  const svg = document.getElementById('blocks'); clear(svg);
+  const nB = T / 2, gp = 2;
+  const labW = 150, gapX = 34, top = 40;
+  const panels = [
+    { name: 'q, S, out', sub: 'rows tok_idx, cols qh_idx: read q, write S, out', cols: NH, kind: 'own', c: 13 },
+    { name: 'k, v', sub: 'rows j, cols kvh_idx: read', cols: NKV, kind: 'kv', c: 20 },
+  ];
+  const ch = 12, rowStep = ch + gp, rowH = T * rowStep + 30;
+  let x = labW; for (const p of panels) { p.x = x; x += p.cols * (p.c + gp) + gapX; }
+  const workX = x - 10, workW = 110, W = workX + workW + 40, H = top + nB * rowH;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  for (const p of panels) {
+    el('text', { x: p.x, y: 14, 'font-size': 12, 'font-weight': 700 }, svg, p.name);
+    el('text', { x: p.x, y: 28, 'font-size': 10, class: 'sec' }, svg, p.sub);
+  }
+  el('text', { x: workX, y: 14, 'font-size': 12, 'font-weight': 700 }, svg, 'work');
+  const work = b => 2 * HD * NH * (4 * b + 3), maxWork = work(nB - 1);
+  for (let b = 0; b < nB; b++) {
+    const y0 = top + b * rowH;
+    if (b > 0) el('line', { x1: 0, x2: W, y1: y0 - 11, y2: y0 - 11, stroke: 'var(--grid)' }, svg);
+    el('text', { x: 4, y: y0 + 10, 'font-size': 12, 'font-weight': 700 }, svg, `block ${b}`);
+    el('text', { x: 4, y: y0 + 25, 'font-size': 10, class: 'sec' }, svg, `idx ${64 * b}–${64 * b + 63}`);
+    el('text', { x: 4, y: y0 + 39, 'font-size': 10, fill: 'var(--wave)' }, svg, `wave 0 → tok_idx ${2 * b}`);
+    el('text', { x: 4, y: y0 + 52, 'font-size': 10, fill: 'var(--wave)' }, svg, `wave 1 → tok_idx ${2 * b + 1}`);
+    for (const p of panels) {
+      const g = el('g', {}, svg);
+      for (let r = 0; r < T; r++) for (let col = 0; col < p.cols; col++) {
+        let fill = 'var(--cell)';
+        if (p.kind === 'own') { if (r === 2 * b) fill = 'var(--wave)'; else if (r === 2 * b + 1) fill = 'var(--wave-soft)'; }
+        else { if (r <= 2 * b) fill = 'var(--kv)'; else if (r === 2 * b + 1) fill = 'var(--kv-soft)'; }
+        el('rect', { x: p.x + col * (p.c + gp), y: y0 + r * rowStep, width: p.c, height: ch, rx: 2, fill }, g);
+      }
+      for (let r = 0; r < T; r++)
+        el('text', { x: p.x - 4, y: y0 + r * rowStep + ch - 2, 'text-anchor': 'end', 'font-size': 8, class: 'sec' }, g, `${r}`);
+      hover(g, () => p.kind === 'own'
+        ? `block ${b} owns rows ${2 * b} and ${2 * b + 1}:\nreads q[${2 * b}:${2 * b + 2}, :, :]\nwrites S[${2 * b}:${2 * b + 2}, :, :] and out[${2 * b}:${2 * b + 2}, :, :]\n(wave 0 → row ${2 * b}, wave 1 → row ${2 * b + 1};\n lane qh_idx → column qh_idx)`
+        : `block ${b} reads k and v rows 0..${2 * b + 1} (inclusive), all 8 KV heads\nwave 0 (tok_idx ${2 * b}) reads rows 0..${2 * b} (inclusive)\nwave 1 (tok_idx ${2 * b + 1}) reads rows 0..${2 * b + 1} (inclusive)\neach square by 4 lanes (qh_idx = 4·kvh_idx … 4·kvh_idx+3)`);
+    }
+    const bw = workW * work(b) / maxWork;
+    el('rect', { x: workX, y: y0 + T * rowStep / 2 - 6, width: bw, height: 12, rx: 3, fill: 'var(--kv)' }, svg);
+    el('text', { x: workX, y: y0 + T * rowStep / 2 + 20, 'font-size': 10, class: 'sec' }, svg, `${(work(b) / 1000).toFixed(0)}k MACs`);
+  }
+}
+
+// ---------- 3: tensors ----------
+function drawTensor(svg, o) {
+  // o: x, y, cw, ch, rows, cols, title, shape, rowLabel(r), colHead(c) -> [line1, line2], fill(r,c), tip(r,c), extraRow
+  const gx = 2;
+  el('text', { x: o.x, y: o.y, 'font-size': 13, 'font-weight': 700 }, svg, o.title);
+  el('text', { x: o.x + o.title.length * 8 + 10, y: o.y, 'font-size': 11, class: 'sec' }, svg, o.shape);
+  let gy = o.y + 12;
+  if (o.colHead) {
+    el('text', { x: o.x - 6, y: gy + 10, 'text-anchor': 'end', 'font-size': 9, class: 'sec' }, svg, 'kvh_idx');
+    el('text', { x: o.x - 6, y: gy + 21, 'text-anchor': 'end', 'font-size': 9, class: 'sec' }, svg, 'qh_idx');
+    for (let c = 0; c < o.cols; c++) {
+      const [a, b] = o.colHead(c), cx = o.x + c * (o.cw + gx) + o.cw / 2;
+      el('text', { x: cx, y: gy + 10, 'text-anchor': 'middle', 'font-size': 9, class: 'sec' }, svg, a);
+      if (b) el('text', { x: cx, y: gy + 21, 'text-anchor': 'middle', 'font-size': 9, class: 'sec' }, svg, b);
+    }
+    gy += o.colHeadH;
+  }
+  for (let r = 0; r < o.rows; r++) {
+    const y = gy + r * (o.ch + gx);
+    el('text', { x: o.x - 6, y: y + o.ch / 2 + 4, 'text-anchor': 'end', 'font-size': 10, class: 'sec' }, svg, o.rowLabel(r));
+    for (let c = 0; c < o.cols; c++) {
+      const g = el('g', {}, svg);
+      el('rect', { x: o.x + c * (o.cw + gx), y, width: o.cw, height: o.ch, rx: 2,
+                   fill: o.fill(r, c), stroke: 'var(--axis)', 'stroke-width': 0.5 }, g);
+      hover(g, () => o.tip(r, c));
+    }
+  }
+  if (o.extraRow) {
+    const y = gy + o.rows * (o.ch + gx);
+    el('text', { x: o.x - 6, y: y + 11, 'text-anchor': 'end', 'font-size': 10, class: 'sec' }, svg, '⋮');
+    el('text', { x: o.x, y: y + 11, 'font-size': 10, class: 'sec' }, svg, o.extraRow);
+  }
+  el('text', { x: o.x, y: gy + o.rows * (o.ch + gx) + (o.extraRow ? 32 : 14), 'font-size': 10.5, class: 'sec' }, svg, o.note);
+}
+
+function drawTensors() {
+  const svg = document.getElementById('tensors'); clear(svg);
+  const W = 940, H = 680;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const { t: st, h: sh } = sel, skv = Math.floor(sh / G);
+  const own = (r, c) => r === st && c === sh ? 'var(--wave)' : r === st ? 'var(--wave-soft)' : 'var(--cell)';
+  const kvFill = (r, c) => r <= st ? (c === skv ? 'var(--kv)' : 'var(--kv-soft)') : 'var(--cell)';
+  const tl = r => `tok_idx=${r}`, jl = r => `j=${r}`;
+  const L = 76, cw = 12, ch = 18;
+  const who = (r, c) => `thread idx ${r * NH + c} (block ${Math.floor((r * NH + c) / 64)}, wave ${r % 2}, lane ${c})`;
+
+  drawTensor(svg, { x: L, y: 16, cw, ch, rows: T, cols: NH, title: 'q', shape: `[T, n_q_head, head_dim] = [${T}, 32, 128]`,
+    rowLabel: tl, fill: own, note: 'thread (tok_idx, qh_idx) reads q[tok_idx, qh_idx, :] once per key',
+    tip: (r, c) => `q[${r}, ${c}, :]  128 floats\nfloat offset ${(r * NH + c) * HD}\nread by ${who(r, c)}` });
+  drawTensor(svg, { x: L, y: 238, cw, ch, rows: T, cols: NH, title: 'S', shape: '[T, n_q_head, max_ctx]  (scratch)',
+    rowLabel: tl, fill: own, note: 'each thread writes S[tok_idx, qh_idx, 0..tok_idx] (inclusive)',
+    tip: (r, c) => `S[${r}, ${c}, :]  max_ctx floats\nentries 0..${r} (inclusive) used (n_keys = ${r + 1})\nwritten by ${who(r, c)}` });
+  drawTensor(svg, { x: L, y: 460, cw, ch, rows: T, cols: NH, title: 'out', shape: `[T, n_q_head, head_dim] = [${T}, 32, 128]`,
+    rowLabel: tl, fill: own, note: 'thread (tok_idx, qh_idx) writes out[tok_idx, qh_idx, :]',
+    tip: (r, c) => `out[${r}, ${c}, :]  128 floats\nfloat offset ${(r * NH + c) * HD}\nwritten by ${who(r, c)}` });
+
+  const kx = 580, kcw = 42, kch = 22;
+  const colHead = c => [`${c}`, `${c * G}–${c * G + G - 1}`];
+  const kvTip = name => (r, c) => `${name}[${r}, ${c}, :]  128 floats\nfloat offset ${(r * NKV + c) * HD}\nread by query heads ${c * G}–${c * G + G - 1}\nof waves tok_idx = ${r}..${T - 1} (inclusive, ${(T - r) * G} threads)`;
+  drawTensor(svg, { x: kx, y: 16, cw: kcw, ch: kch, rows: T, cols: NKV, title: 'k', shape: '[max_ctx, n_kv_head, head_dim]',
+    rowLabel: jl, colHead, colHeadH: 26, fill: kvFill, extraRow: `rows ${T} … max_ctx−1: unused`,
+    note: `the wave reads j = 0..${st} (inclusive), 4 lanes per square`, tip: kvTip('k') });
+  drawTensor(svg, { x: kx, y: 330, cw: kcw, ch: kch, rows: T, cols: NKV, title: 'v', shape: '[max_ctx, n_kv_head, head_dim]',
+    rowLabel: jl, colHead, colHeadH: 26, fill: kvFill, extraRow: `rows ${T} … max_ctx−1: unused`,
+    note: `same rows as k, one float per (j, d) step`, tip: kvTip('v') });
+
+  document.getElementById('sel2').innerHTML =
+    `Selected: thread <code>idx ${st * NH + sh}</code>, which is block ${Math.floor((st * NH + sh) / 64)}, wave ${st % 2}, lane ${sh}: ` +
+    `token <b>tok_idx = ${st}</b>, query head <b>qh_idx = ${sh}</b>, KV head <b>kvh_idx = ${skv}</b>. Its wave is all 32 query heads of token ${st}.`;
+}
+
+// ---------- 4: walkthrough ----------
+function drawWalk() {
+  const { t, h } = sel, idx = t * NH + h, kvh_idx = Math.floor(h / G), nk = t + 1;
+  const rows = [
+    [`idx = ${Math.floor(idx / 64)} * 64 + ${idx % 64} = ${idx}`, 'blockIdx.x * blockDim.x + threadIdx.x'],
+    [`idx < ${T} * 32`, 'so the thread does not return early'],
+    [`tok_idx = ${idx} / 32 = ${t},  qh_idx = ${idx} % 32 = ${h}`, 'which token and which query head'],
+    [`kvh_idx = ${h} / 4 = ${kvh_idx}`, `query heads ${kvh_idx * G}–${kvh_idx * G + G - 1} all use KV head ${kvh_idx}`],
+    [`n_keys = ${nk}`, `token ${t} attends to positions 0..${t} (inclusive)`],
+    [`q_ptr = &q[${t}, ${h}, 0]`, `points at q[${t}, ${h}, :], offset (${t}*32 + ${h})*128 = ${idx * HD}`],
+    [`s_ptr = &S[${t}, ${h}, 0]`, `points at S[${t}, ${h}, :], offset (${t}*32 + ${h})*max_ctx`],
+  ];
+  for (let j = 0; j < nk; j++)
+    rows.push([`s_ptr[${j}] = q[${t},${h},:] · k[${j},${kvh_idx},:] * scale`, `scores loop, j = ${j}: 128 multiply-adds, k offset (${j}*8 + ${kvh_idx})*128 = ${(j * NKV + kvh_idx) * HD}`]);
+  rows.push([`s_ptr[0..${t}] (inclusive) = exp(s_ptr - max), sum`, `softmax loop over ${nk} scores`]);
+  rows.push([`out[${t},${h},d] = Σ_j s_ptr[j] * v[j,${kvh_idx},d] / sum`, `output loop: for each of 128 d, ${nk} multiply-adds, j = 0..${t} (inclusive)`]);
+  rows.push([`${2 * nk * HD} multiply-adds`, `2 · n_keys · 128, all done serially by this one thread`]);
+  document.getElementById('walk').innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+}
+
+// ---------- 4: CUs ----------
+function drawCUs(id, nBlocks) {
+  const svg = document.getElementById(id); clear(svg);
+  const cols = 12, rowsN = 8, bw = 70, bh = 40, g = 4;
+  svg.setAttribute('viewBox', `0 0 ${cols * (bw + g)} ${rowsN * (bh + g)}`);
+  for (let c = 0; c < 96; c++) {
+    const x = (c % cols) * (bw + g), y = Math.floor(c / cols) * (bh + g);
+    const blocks = [];
+    for (let b = c; b < nBlocks; b += 96) blocks.push(b);
+    const busy = blocks.length > 0;
+    const grp = el('g', {}, svg);
+    el('rect', { x, y, width: bw, height: bh, rx: 5,
+                 fill: busy ? (blocks.length === 3 ? 'var(--wave)' : 'var(--wave-soft)') : 'var(--cell)',
+                 stroke: 'var(--axis)', 'stroke-width': 0.5 }, grp);
+    if (nBlocks === 1 && busy) {
+      el('rect', { x, y, width: bw, height: bh, rx: 5, fill: 'var(--wave)' }, grp);
+    }
+    const dark = busy && (blocks.length === 3 || nBlocks === 1);
+    el('text', { x: x + 5, y: y + 13, 'font-size': 9, fill: dark ? 'var(--lane-text)' : 'var(--text-secondary)' }, grp, `CU ${c}`);
+    el('text', { x: x + 5, y: y + 30, 'font-size': 9.5, fill: dark ? 'var(--lane-text)' : busy ? 'var(--text-primary)' : 'var(--text-secondary)' },
+       grp, busy ? blocks.join(' ') : 'idle');
+    hover(grp, () => nBlocks === 1 && busy
+      ? `CU ${c}\nblock 0: wave 0 = the new token, all 32 query heads\n         wave 1 = idx 32–63, returns at once`
+      : busy
+      ? `CU ${c}\n` + blocks.map(b => `block ${b}: tokens ${2 * b}, ${2 * b + 1} → ${2 * b + 1}, ${2 * b + 2} keys`).join('\n')
+      : `CU ${c}: idle`);
+  }
+}
+
+function render() { drawGrid(); drawTensors(); drawWalk(); }
+drawBlocks();
+render();
+drawCUs('cus512', 256);
+drawCUs('cus1', 1);
+</script>

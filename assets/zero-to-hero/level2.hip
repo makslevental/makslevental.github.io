@@ -13,6 +13,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <cuda/std/mdspan>
 #include "gguf.h"
 
 #define CHECK(x)                                                                         \
@@ -31,13 +32,13 @@ static hipStream_t g_stream;
 // ---------------------------------------------------------------------------
 struct Config {
   int level = 0;
-  bool gemv = false;     // 1: decode matmuls: one wave per row, coalesced 16 B loads
-  bool norm = false;     // 2: rmsnorm: one block per row
+  bool kvcache = false;  // 1: KV cache: keep earlier tokens' K and V instead of recomputing them
+  bool gemv = false;     // 2: decode matmuls: one wave per row, coalesced 16 B loads
   static Config from_level(int l) {
     Config c;
     c.level = l;
-    c.gemv = l >= 1;
-    c.norm = l >= 2;
+    c.kvcache = l >= 1;
+    c.gemv = l >= 2;
     return c;
   }
 };
@@ -78,21 +79,52 @@ struct Model {
 };
 
 // ---------------------------------------------------------------------------
+// Tensor views: x[t, i] instead of x[t * D + i]. A view is a pointer plus a
+// row-major shape; `dyn` marks an extent known only at run time. Built with
+// -std=c++23 for the multi-index operator[].
+// view32 computes offsets in 32 bits, view64 in 64 bits. Every offset here fits in
+// 32 bits, but the GEMV, GEMM and split-K decode kernels compile to fewer
+// registers / instructions with 64-bit offsets (like the size_t index math they
+// replace), and the rest with 32-bit ones.
+// ---------------------------------------------------------------------------
+constexpr size_t dyn = cuda::std::dynamic_extent;
+template <class T, size_t... E>
+using view32 = cuda::std::mdspan<T, cuda::std::extents<int, E...>>;
+template <class T, size_t... E>
+using view64 = cuda::std::mdspan<T, cuda::std::extents<size_t, E...>>;
+
+// GGML Q8_0: blocks of 32 weights, an fp16 scale followed by 32 int8 quants.
+struct block_q8_0 {
+  _Float16 d;
+  int8_t qs[32];
+};
+static_assert(sizeof(block_q8_0) == 34);
+
+// ---------------------------------------------------------------------------
 // Element loaders
 // ---------------------------------------------------------------------------
 __device__ __forceinline__ float bf16_lo(uint32_t u) { return __uint_as_float(u << 16); }
 __device__ __forceinline__ float bf16_hi(uint32_t u) { return __uint_as_float(u & 0xffff0000u); }
 __device__ __forceinline__ float bf16_to_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
 
+// An [N, K] weight matrix as a view of its storage type (Q8_0: [N, K / 32] blocks).
 template <uint32_t T>
-__device__ __forceinline__ float load_w(const void *W, size_t i) {
-  if constexpr (T == GGML_F32) return ((const float *)W)[i];
-  if constexpr (T == GGML_F16) return (float)((const _Float16 *)W)[i];
-  if constexpr (T == GGML_BF16) return bf16_to_f32(((const uint16_t *)W)[i]);
+__device__ __forceinline__ auto weight_view(const void *W, int N, int K) {
+  if constexpr (T == GGML_F32) return view32<const float, dyn, dyn>((const float *)W, N, K);
+  if constexpr (T == GGML_F16) return view32<const _Float16, dyn, dyn>((const _Float16 *)W, N, K);
+  if constexpr (T == GGML_BF16) return view32<const uint16_t, dyn, dyn>((const uint16_t *)W, N, K);
+  if constexpr (T == GGML_Q8_0) return view32<const block_q8_0, dyn, dyn>((const block_q8_0 *)W, N, K / 32);
+}
+
+// W[n, k] as a float, from a weight_view.
+template <uint32_t T, class V>
+__device__ __forceinline__ float load_w(V W, int n, int k) {
+  if constexpr (T == GGML_F32) return W[n, k];
+  if constexpr (T == GGML_F16) return (float)W[n, k];
+  if constexpr (T == GGML_BF16) return bf16_to_f32(W[n, k]);
   if constexpr (T == GGML_Q8_0) {
-    // block of 32: fp16 scale followed by 32 int8 quants (34 bytes)
-    const uint8_t *blk = (const uint8_t *)W + (i / 32) * 34;
-    return (float)*(const _Float16 *)blk * (float)((const int8_t *)(blk + 2))[i % 32];
+    const block_q8_0 &blk = W[n, k / 32];
+    return (float)blk.d * (float)blk.qs[k % 32];
   }
   return 0.f;
 }
@@ -100,34 +132,44 @@ __device__ __forceinline__ float load_w(const void *W, size_t i) {
 // ---------------------------------------------------------------------------
 // Level 0: naive kernels. One thread per output element, everything fp32.
 // `pos` (device) holds the position of the first token of this batch.
+// Without a KV cache (level 0) every step reruns the whole sequence, so pos
+// is always 0 and kc/vc only hold the keys and values of the current pass.
 // ---------------------------------------------------------------------------
+// E: [n_vocab, D] -> x: [T, D]
 template <uint32_t WT>
-__global__ void embed_naive(const void *E, const int *tok, float *x, int T, int D) {
+__global__ void embed_naive(const void *E_, const int *tok, float *x_, int T, int D, int n_vocab) {
+  auto E = weight_view<WT>(E_, n_vocab, D);
+  view32<float, dyn, dyn> x(x_, T, D);
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= T * D) return;
   int t = i / D, c = i % D;
-  x[i] = load_w<WT>(E, (size_t)tok[t] * D + c);
+  x[t, c] = load_w<WT>(E, tok[t], c);
 }
 
 // One thread per row: sum of squares, then scale.
-__global__ void rmsnorm_naive(const float *x, const float *w, float *y, int T, int D, float eps) {
+__global__ void rmsnorm_naive(const float *x_, const float *w, float *y_, int T, int D, float eps) {
+  view32<const float, dyn, dyn> x(x_, T, D);
+  view32<float, dyn, dyn> y(y_, T, D);
   int t = blockIdx.x * blockDim.x + threadIdx.x;
   if (t >= T) return;
   float ss = 0;
-  for (int i = 0; i < D; i++) ss += x[t * D + i] * x[t * D + i];
+  for (int i = 0; i < D; i++) ss += x[t, i] * x[t, i];
   float inv = rsqrtf(ss / D + eps);
-  for (int i = 0; i < D; i++) y[t * D + i] = x[t * D + i] * inv * w[i];
+  for (int i = 0; i < D; i++) y[t, i] = x[t, i] * inv * w[i];
 }
 
-// Y[T][N] = X[T][K] · W[N][K]^T, one thread per output.
+// Y[T, N] = X[T, K] · W[N, K]^T, one thread per output.
 template <uint32_t WT>
-__global__ void matmul_naive(const void *W, const float *X, float *Y, int T, int K, int N) {
+__global__ void matmul_naive(const void *W_, const float *X_, float *Y_, int T, int K, int N) {
+  auto W = weight_view<WT>(W_, N, K);
+  view32<const float, dyn, dyn> X(X_, T, K);
+  view32<float, dyn, dyn> Y(Y_, T, N);
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= T * N) return;
   int t = i / N, n = i % N;
   float acc = 0;
-  for (int k = 0; k < K; k++) acc += load_w<WT>(W, (size_t)n * K + k) * X[(size_t)t * K + k];
-  Y[i] = acc;
+  for (int k = 0; k < K; k++) acc += load_w<WT>(W, n, k) * X[t, k];
+  Y[t, n] = acc;
 }
 
 // YaRN rotary embedding, ggml "NORM" layout (rotate adjacent pairs).
@@ -154,46 +196,53 @@ __device__ __forceinline__ float attn_temp(const Rope &r, int pos) {
   return r.temp_scale == 0.f ? 1.f : 1.f + r.temp_scale * logf(floorf((float)pos / r.temp_floor) + 1.f);
 }
 
-// x: [T][n_heads][hd], in place. If `is_q`, also applies the attention temperature.
-__global__ void rope_naive(float *x, int T, int n_heads, int hd, const int *posp, Rope r, bool is_q) {
-  int idx = blockIdx.x * blockDim.x + threadIdx.x;
+// x: [T, n_heads, hd], in place, as [T * n_heads, hd / 2, 2]: (token, head) rows of
+// pairs. If `is_q`, also applies the attention temperature.
+__global__ void rope_naive(float *x_, int T, int n_heads, int hd, const int *posp, Rope r, bool is_q) {
   int half = hd / 2;
+  view32<float, dyn, dyn, 2> x(x_, T * n_heads, half);
+  int idx = blockIdx.x * blockDim.x + threadIdx.x;
   if (idx >= T * n_heads * half) return;
-  int i = idx % half, t = idx / (half * n_heads);
+  int i = idx % half, row = idx / half, t = idx / (half * n_heads);
   int pos = *posp + t;
   float c, s;
   rope_cos_sin(r, pos, i, c, s);
-  float *p = x + (size_t)(idx / half) * hd + 2 * i;
-  float x0 = p[0], x1 = p[1];
+  float x0 = x[row, i, 0], x1 = x[row, i, 1];
   float scale = is_q ? attn_temp(r, pos) : 1.f;
-  p[0] = (x0 * c - x1 * s) * scale;
-  p[1] = (x0 * s + x1 * c) * scale;
+  x[row, i, 0] = (x0 * c - x1 * s) * scale;
+  x[row, i, 1] = (x0 * s + x1 * c) * scale;
 }
 
-// Copy this batch's K/V rows into the cache (layout [ctx][n_kv*hd] per layer).
+// Copy this batch's K/V rows ([T, dkv], flat) into the cache ([ctx, dkv] per layer).
 template <typename KV>
-__global__ void kv_store_naive(const float *k, const float *v, KV *kc, KV *vc, int T, int dkv, const int *posp) {
+__global__ void kv_store_naive(const float *k_, const float *v_, KV *kc_, KV *vc_, int T, int dkv, const int *posp,
+                               int ctx) {
+  view32<KV, dyn, dyn> kc(kc_, ctx, dkv), vc(vc_, ctx, dkv);
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= T * dkv) return;
-  size_t dst = (size_t)*posp * dkv + i;
-  kc[dst] = (KV)k[i];
-  vc[dst] = (KV)v[i];
+  // rows pos..pos+T-1 of the cache are contiguous, like the T rows of k and v
+  KV *kdst = &kc[*posp, 0], *vdst = &vc[*posp, 0];
+  kdst[i] = (KV)k_[i];
+  vdst[i] = (KV)v_[i];
 }
 
 // One thread per (token, head): scores -> softmax -> weighted sum of V.
-// S is scratch space of size T * n_head * ctx.
+// q, out: [T, n_head, hd]; kc, vc: [ctx, n_kv, hd]; S: [T, n_head, ctx] scratch.
 template <typename KV>
-__global__ void attention_naive(const float *q, const KV *kc, const KV *vc, float *out, float *S,
+__global__ void attention_naive(const float *q_, const KV *kc_, const KV *vc_, float *out_, float *S_,
                                 int T, int n_head, int n_kv, int hd, const int *posp, int ctx, float scale) {
+  view32<const float, dyn, dyn, dyn> q(q_, T, n_head, hd);
+  view64<const KV, dyn, dyn, dyn> kc(kc_, ctx, n_kv, hd), vc(vc_, ctx, n_kv, hd);
+  view32<float, dyn, dyn, dyn> out(out_, T, n_head, hd), S(S_, T, n_head, ctx);
   int idx = blockIdx.x * blockDim.x + threadIdx.x;
   if (idx >= T * n_head) return;
   int t = idx / n_head, h = idx % n_head, kvh = h / (n_head / n_kv);
   int n_keys = *posp + t + 1;  // causal: attend to positions 0..pos+t
-  const float *qh = q + (size_t)idx * hd;
-  float *s = S + (size_t)idx * ctx;
+  const float *qh = &q[t, h, 0];
+  float *s = &S[t, h, 0];
   float mx = -INFINITY;
   for (int j = 0; j < n_keys; j++) {
-    const KV *kj = kc + ((size_t)j * n_kv + kvh) * hd;
+    const KV *kj = &kc[j, kvh, 0];
     float acc = 0;
     for (int d = 0; d < hd; d++) acc += qh[d] * (float)kj[d];
     s[j] = acc * scale;
@@ -206,8 +255,8 @@ __global__ void attention_naive(const float *q, const KV *kc, const KV *vc, floa
   }
   for (int d = 0; d < hd; d++) {
     float acc = 0;
-    for (int j = 0; j < n_keys; j++) acc += s[j] * (float)vc[((size_t)j * n_kv + kvh) * hd + d];
-    out[(size_t)idx * hd + d] = acc / sum;
+    for (int j = 0; j < n_keys; j++) acc += s[j] * (float)vc[j, kvh, d];
+    out[t, h, d] = acc / sum;
   }
 }
 
@@ -217,6 +266,7 @@ __global__ void add_naive(float *y, const float *x, int n) {
 }
 
 __global__ void advance_pos(int *pos, int T) { *pos += T; }
+__global__ void reset_pos(int *pos) { *pos = 0; }
 
 __device__ __forceinline__ float silu(float g) { return g / (1.f + expf(-g)); }
 
@@ -249,43 +299,49 @@ __device__ float block_reduce(float v, float *red) {
 }
 
 // ---------------------------------------------------------------------------
-// Level 1: GEMV for decode. One wave (32 lanes) per output row; each lane
+// Level 2: GEMV for decode. One wave (32 lanes) per output row; each lane
 // streams 16 B of weights per step, so a wave reads 512 contiguous bytes.
 // ---------------------------------------------------------------------------
+// W: [n_rows, K], x: [K]. Returns W[row, :] · x, summed across the wave.
 template <uint32_t WT>
-__device__ __forceinline__ float row_dot(const void *W, size_t row, const float *x, int K, int lane) {
+__device__ __forceinline__ float row_dot(const void *W_, int n_rows, int row, const float *x_, int K, int lane) {
   float acc = 0;
   if constexpr (WT == GGML_BF16) {
-    const uint4 *w = (const uint4 *)W + row * (K / 8);
-    const float4 *x4 = (const float4 *)x;
+    // 8 bf16 weights (16 B) per load, against two float4s of x
+    view64<const uint4, dyn, dyn> W((const uint4 *)W_, n_rows, K / 8);
+    view64<const float4, dyn, 2> x((const float4 *)x_, K / 8);
+    const uint4 *w = &W[row, 0];
 #pragma unroll 4
     for (int c = lane; c < K / 8; c += 32) {
       uint4 p = w[c];
-      float4 a = x4[2 * c], b = x4[2 * c + 1];
+      float4 a = x[c, 0], b = x[c, 1];
       acc += bf16_lo(p.x) * a.x + bf16_hi(p.x) * a.y + bf16_lo(p.y) * a.z + bf16_hi(p.y) * a.w +
              bf16_lo(p.z) * b.x + bf16_hi(p.z) * b.y + bf16_lo(p.w) * b.z + bf16_hi(p.w) * b.w;
     }
   } else if constexpr (WT == GGML_Q8_0) {
     // one lane per 32-element block; blocks are only 2 B aligned
-    const uint8_t *w = (const uint8_t *)W + row * (K / 32) * 34;
+    // int offsets plus this hint: all three Q8_0 gemv epilogues at 16 waves/SIMD
+    view32<const block_q8_0, dyn, dyn> W((const block_q8_0 *)W_, n_rows, K / 32);
+    view32<const float4, dyn, 8> x((const float4 *)x_, K / 32);
+    __builtin_assume(row >= 0 && K >= 0);
 #pragma unroll 2
     for (int b = lane; b < K / 32; b += 32) {
-      const uint8_t *blk = w + b * 34;
-      float d = (float)*(const _Float16 *)blk;
-      const uint16_t *qs = (const uint16_t *)(blk + 2);
-      const float4 *x4 = (const float4 *)(x + b * 32);
+      const block_q8_0 &blk = W[row, b];
+      float d = (float)blk.d;
+      view64<const uint16_t, 8, 2> qs((const uint16_t *)blk.qs);  // the 32 quants as 8 x 2 pairs
       float s = 0;
 #pragma unroll
       for (int i = 0; i < 8; i++) {
-        uint16_t lo = qs[2 * i], hi = qs[2 * i + 1];
-        float4 xv = x4[i];
+        uint16_t lo = qs[i, 0], hi = qs[i, 1];
+        float4 xv = x[b, i];
         s += (float)(int8_t)(lo & 0xff) * xv.x + (float)(int8_t)(lo >> 8) * xv.y +
              (float)(int8_t)(hi & 0xff) * xv.z + (float)(int8_t)(hi >> 8) * xv.w;
       }
       acc += d * s;
     }
   } else {
-    for (int k = lane; k < K; k += 32) acc += load_w<WT>(W, row * K + k) * x[k];
+    auto W = weight_view<WT>(W_, n_rows, K);
+    for (int k = lane; k < K; k += 32) acc += load_w<WT>(W, row, k) * x_[k];
   }
   return wave_sum(acc);
 }
@@ -293,31 +349,12 @@ __device__ __forceinline__ float row_dot(const void *W, size_t row, const float 
 // For SWIGLU, W holds gate rows [0, N) followed by up rows [N, 2N).
 template <uint32_t WT, int EPI>
 __global__ void __launch_bounds__(256) gemv(const void *W, const float *x, float *y, int K, int N) {
+  const int n_rows = EPI == SWIGLU ? 2 * N : N;
   int lane = threadIdx.x % 32, row = blockIdx.x * 8 + threadIdx.x / 32;
   if (row >= N) return;
-  float r = row_dot<WT>(W, row, x, K, lane);
-  if constexpr (EPI == SWIGLU) r = silu(r) * row_dot<WT>(W, (size_t)row + N, x, K, lane);
+  float r = row_dot<WT>(W, n_rows, row, x, K, lane);
+  if constexpr (EPI == SWIGLU) r = silu(r) * row_dot<WT>(W, n_rows, row + N, x, K, lane);
   if (lane == 0) y[row] = EPI == ACCUM ? y[row] + r : r;
-}
-
-// ---------------------------------------------------------------------------
-// Level 2: block-parallel rmsnorm
-// ---------------------------------------------------------------------------
-__global__ void __launch_bounds__(256) rmsnorm_par(const float *x, const float *w, float *y, int D, float eps) {
-  __shared__ float red[32];
-  const float4 *x4 = (const float4 *)(x + (size_t)blockIdx.x * D);
-  float ss = 0;
-  for (int i = threadIdx.x; i < D / 4; i += blockDim.x) {
-    float4 v = x4[i];
-    ss += v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
-  }
-  float inv = rsqrtf(block_reduce<false>(ss, red) / D + eps);
-  float4 *y4 = (float4 *)(y + (size_t)blockIdx.x * D);
-  const float4 *w4 = (const float4 *)w;
-  for (int i = threadIdx.x; i < D / 4; i += blockDim.x) {
-    float4 v = x4[i], g = w4[i];
-    y4[i] = make_float4(v.x * inv * g.x, v.y * inv * g.y, v.z * inv * g.z, v.w * inv * g.w);
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -418,9 +455,11 @@ static Model load_model(const char *path) {
 struct State {
   int max_T, ctx;
   int *tok, *pos;
+  int len = 0;  // tokens in tok before the new ones; rerun every step without a KV cache
+  bool cache = false;
   float *x, *xn, *q, *k, *v, *att, *g, *u, *logits;
   float *S;  // attention scores scratch for the naive / block attention
-  std::vector<float *> kc, vc;
+  std::vector<float *> kc, vc;  // K and V for every position, [ctx][n_kv*hd] per layer
 };
 
 static State make_state(const Config &cfg, const Model &m, int max_T, int ctx) {
@@ -431,6 +470,8 @@ static State make_state(const Config &cfg, const Model &m, int max_T, int ctx) {
   int dq = hp.n_head * hp.head_dim, dkv = hp.n_kv_head * hp.head_dim;
   auto alloc = [](size_t n) { float *p; CHECK(hipMalloc(&p, n * sizeof(float))); return p; };
   CHECK(hipMalloc(&s.tok, max_T * sizeof(int)));
+  CHECK(hipMemset(s.tok, 0, max_T * sizeof(int)));  // bench depth: earlier token ids don't matter
+  s.cache = cfg.kvcache;
   CHECK(hipMalloc(&s.pos, sizeof(int)));
   s.x = alloc((size_t)max_T * hp.d_model);
   s.xn = alloc((size_t)max_T * hp.d_model);
@@ -479,10 +520,6 @@ static void matmul(const Config &cfg, const Weight &W, const float *X, float *Y,
 }
 
 static void rmsnorm(const Config &cfg, const float *x, const float *w, float *y, int T, int D, float eps) {
-  if (cfg.norm) {
-    rmsnorm_par<<<T, 256, 0, g_stream>>>(x, w, y, D, eps);
-    return;
-  }
   rmsnorm_naive<<<cdiv(T, NT), NT, 0, g_stream>>>(x, w, y, T, D, eps);
 }
 
@@ -496,7 +533,7 @@ static void qkv_rope(const Config &cfg, const Model &m, State &s, int l, int T, 
   matmul(cfg, L.wv, s.xn, s.v, T);
   rope_naive<<<cdiv((long)T * hp.n_head * hd / 2, NT), NT, 0, g_stream>>>(s.q, T, hp.n_head, hd, s.pos, rope, true);
   rope_naive<<<cdiv((long)T * hp.n_kv_head * hd / 2, NT), NT, 0, g_stream>>>(s.k, T, hp.n_kv_head, hd, s.pos, rope, false);
-  kv_store_naive<<<cdiv((long)T * dkv, NT), NT, 0, g_stream>>>(s.k, s.v, s.kc[l], s.vc[l], T, dkv, s.pos);
+  kv_store_naive<<<cdiv((long)T * dkv, NT), NT, 0, g_stream>>>(s.k, s.v, s.kc[l], s.vc[l], T, dkv, s.pos, s.ctx);
 }
 
 static void attention(const Config &cfg, const Model &m, State &s, int l, int T, float scale) {
@@ -525,7 +562,8 @@ static void gate_up(const Config &cfg, const Layer &L, State &s, int T) {
 static void forward(const Config &cfg, const Model &m, State &s, int T) {
   const HParams &hp = m.hp;
   const int D = hp.d_model, hd = hp.head_dim;
-#define L(WT) embed_naive<WT><<<cdiv((long)T * D, NT), NT, 0, g_stream>>>(m.tok_embd.d, s.tok, s.x, T, D)
+#define L(WT) \
+  embed_naive<WT><<<cdiv((long)T * D, NT), NT, 0, g_stream>>>(m.tok_embd.d, s.tok, s.x, T, D, hp.n_vocab)
   DISPATCH_WTYPE(m.tok_embd.type, L);
 #undef L
   Rope rope{powf(hp.rope_base, -2.f / hd), hp.freq_scale, hp.ext_factor, hp.attn_factor,
@@ -542,28 +580,44 @@ static void forward(const Config &cfg, const Model &m, State &s, int T) {
     residual_matmul(cfg, L.wd, s.g, s, T);
   }
   // Only the last token's logits are needed.
-  const float *xlast = s.x + (size_t)(T - 1) * D;
+  const float *xlast = &view32<float, dyn, dyn>(s.x, T, D)[T - 1, 0];
   rmsnorm(cfg, xlast, m.out_norm, s.xn, 1, D, hp.rms_eps);
   matmul(cfg, m.output, s.xn, s.logits, 1);
 }
 
-// One generation step: forward over the T tokens in s.tok, pick the argmax,
-// write it to s.tok[0], advance *s.pos by T. Returns the token.
+// Runs the T new tokens at s.tok + s.len. Without a KV cache the model keeps
+// nothing from earlier steps, so it reruns all s.len + T tokens from position 0.
+static void run_tokens(const Config &cfg, const Model &m, State &s, int T) {
+  if (s.cache) {  // earlier tokens' K and V are already in the cache: run only the new ones
+    forward(cfg, m, s, T);
+    advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
+    return;
+  }
+  reset_pos<<<1, 1, 0, g_stream>>>(s.pos);
+  s.len += T;
+  forward(cfg, m, s, s.len);
+}
+
+// One generation step: run the T new tokens, pick the argmax, write it to
+// s.tok[s.len] as the next step's input. Returns the token.
 static int step(const Config &cfg, const Model &m, State &s, int T, std::vector<float> &logits_host) {
-  forward(cfg, m, s, T);
-  advance_pos<<<1, 1, 0, g_stream>>>(s.pos, T);
+  run_tokens(cfg, m, s, T);
   CHECK(hipGetLastError());
   // copy all the logits back and argmax on the host
   logits_host.resize(m.hp.n_vocab);
   CHECK(hipMemcpyAsync(logits_host.data(), s.logits, m.hp.n_vocab * 4, hipMemcpyDeviceToHost, g_stream));
   CHECK(hipStreamSynchronize(g_stream));
   int best = std::max_element(logits_host.begin(), logits_host.end()) - logits_host.begin();
-  CHECK(hipMemcpy(s.tok, &best, sizeof(int), hipMemcpyHostToDevice));
+  CHECK(hipMemcpy(s.tok + s.len, &best, sizeof(int), hipMemcpyHostToDevice));
   return best;
 }
 
+// New tokens at position pos. Without a cache the pos earlier tokens are rerun
+// too, so they stay in s.tok in front of the new ones.
 static void set_input(State &s, const int *tokens, int T, int pos) {
-  CHECK(hipMemcpy(s.tok, tokens, T * sizeof(int), hipMemcpyHostToDevice));
+  s.len = pos;
+  if (s.cache) s.len = 0;
+  CHECK(hipMemcpy(s.tok + s.len, tokens, T * sizeof(int), hipMemcpyHostToDevice));
   CHECK(hipMemcpy(s.pos, &pos, sizeof(int), hipMemcpyHostToDevice));
 }
 
@@ -602,8 +656,8 @@ int main(int argc, char **argv) {
     b = off.find(',', a);
     if (b == std::string::npos) b = off.size();
     std::string o = off.substr(a, b - a);
+    if (o == "kvcache") cfg.kvcache = false;
     if (o == "gemv") cfg.gemv = false;
-    if (o == "norm") cfg.norm = false;
   }
   CHECK(hipStreamCreateWithFlags(&g_stream, hipStreamNonBlocking));
   Model m = load_model(argv[1]);
@@ -613,7 +667,9 @@ int main(int argc, char **argv) {
   if (args[0] == "gen") {
     std::vector<int> ids = read_ids(args[1].c_str());
     int n_gen = std::stoi(args[2]);
-    State s = make_state(cfg, m, ids.size(), 4096);
+    int max_T = 4096;  // without a KV cache a step runs the whole sequence
+    if (cfg.kvcache) max_T = ids.size();
+    State s = make_state(cfg, m, max_T, 4096);
     set_input(s, ids.data(), ids.size(), 0);
     int next = step(cfg, m, s, ids.size(), logits);
     logits.resize(n_vocab);
@@ -638,11 +694,15 @@ int main(int argc, char **argv) {
       if (args[i] == "-d") depth = std::stoi(args[i + 1]);
       if (args[i] == "-w") warmup = std::stoi(args[i + 1]);
     }
-    State s = make_state(cfg, m, std::max(n_p, 1), depth + std::max(n_p, n_g) + 16);
+    const int ctx = depth + std::max(n_p, n_g) + 16;
+    int max_T = ctx;  // without a KV cache a step runs the whole sequence
+    if (cfg.kvcache) max_T = std::max(n_p, 1);
+    State s = make_state(cfg, m, max_T, ctx);
     std::vector<int> toks(std::max(n_p, 1));
     for (size_t i = 0; i < toks.size(); i++) toks[i] = (int)((i * 2654435761u) % n_vocab);
     // Depth: the KV cache is assumed to already hold `depth` tokens. Their
     // contents don't matter for timing, so we skip actually prefilling them.
+    // Without a cache every step reruns those `depth` tokens as well.
     auto run = [&](const char *name, int n, auto body) {
       for (int w = 0; w < warmup; w++) body();
       std::vector<double> ts;

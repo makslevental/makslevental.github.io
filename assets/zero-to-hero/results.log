@@ -1,62 +1,69 @@
+# ROCm 10.2 (gfx1100 Core SDK), llama.cpp 5c9cd37, Radeon PRO W7900. Levels 5-7 rerun after the GEMM prefetch and transposed flash attention. Level numbers use the final numbering throughout, including in the commands shown: 0 = no KV cache, 1 = KV cache, 2 = GEMV, 3 = RMSNorm, 4 = split-K decode attention (levels 4-5 ran with an fp16 KV cache in every section before the "levels 4-5 rerun" one), 5 = WMMA GEMM, 6 = fp16 KV cache + WMMA flash attention, 7 = fusion. Runs recorded before a level existed carry its later number (the naive engine, which always had a KV cache, is level 1).
 == engine ladder, BF16, d0
-level 6  pp512 @ d0:  1811.47 ± 2.21 tok/s
-level 6  tg128 @ d0:    26.49 ± 0.01 tok/s
-level 5  pp512 @ d0:  1663.53 ± 10.66 tok/s
-level 5  tg128 @ d0:    25.77 ± 0.00 tok/s
-level 4  pp512 @ d0:   572.09 ± 0.85 tok/s
-level 4  tg128 @ d0:    25.78 ± 0.00 tok/s
-level 3  pp512 @ d0:     2.65 ± 0.00 tok/s
-level 3  tg128 @ d0:    25.80 ± 0.00 tok/s
-level 2  pp512 @ d0:     2.65 ± 0.00 tok/s
-level 2  tg128 @ d0:    12.75 ± 0.00 tok/s
-level 1  pp512 @ d0:     2.65 ± 0.00 tok/s
-level 1  tg128 @ d0:     8.89 ± 0.00 tok/s
-level 0  pp512 @ d0:     2.65 ± 0.00 tok/s
-level 0  tg128 @ d0:     3.06 ± 0.00 tok/s
+level 7  pp512 @ d0:  2002.20 ± 19.03 tok/s
+level 7  tg128 @ d0:    26.46 ± 0.00 tok/s
+level 6  pp512 @ d0:  1921.89 ± 14.51 tok/s
+level 6  tg128 @ d0:    25.43 ± 0.00 tok/s
+level 5  pp512 @ d0:   591.58 ± 1.52 tok/s
+level 5  tg128 @ d0:    25.43 ± 0.00 tok/s
+level 4  pp512 @ d0:     2.64 ± 0.00 tok/s
+level 4  tg128 @ d0:    25.41 ± 0.00 tok/s
+level 3  pp512 @ d0:     2.64 ± 0.00 tok/s
+level 3  tg128 @ d0:    12.65 ± 0.00 tok/s
+level 2  pp512 @ d0:     2.62 ± 0.00 tok/s
+level 2  tg128 @ d0:     8.09 ± 0.00 tok/s
+level 1  pp512 @ d0:     2.64 ± 0.00 tok/s
+level 1  tg128 @ d0:     2.95 ± 0.01 tok/s
 == engine, BF16, d4096
+level 1  tg16 @ d4096:     0.21 ± 0.00 tok/s
 level 2  tg16 @ d4096:     0.22 ± 0.00 tok/s
-level 3  tg128 @ d4096:    24.98 ± 0.00 tok/s
-level 4  pp512 @ d4096:    47.48 ± 0.22 tok/s
-level 4  tg128 @ d4096:    24.97 ± 0.01 tok/s
-level 5  pp512 @ d4096:  1391.96 ± 8.30 tok/s
-level 5  tg128 @ d4096:    24.99 ± 0.00 tok/s
-level 6  pp512 @ d4096:  1473.95 ± 7.61 tok/s
-level 6  tg128 @ d4096:    25.61 ± 0.00 tok/s
+level 1  pp512 @ d4096:     2.51 ± 0.00 tok/s
+level 2  pp512 @ d4096:     2.50 ± 0.00 tok/s
+level 3  pp512 @ d4096:     2.50 ± 0.00 tok/s
+level 4  pp512 @ d4096:     2.52 ± 0.00 tok/s
+level 3  tg16 @ d4096:     0.22 ± 0.00 tok/s
+level 4  tg128 @ d4096:    24.63 ± 0.00 tok/s
+level 5  pp512 @ d4096:    48.35 ± 0.12 tok/s
+level 5  tg128 @ d4096:    24.63 ± 0.00 tok/s
+level 6  pp512 @ d4096:  1674.74 ± 14.53 tok/s
+level 6  tg128 @ d4096:    24.64 ± 0.00 tok/s
+level 7  pp512 @ d4096:  1751.47 ± 6.48 tok/s
+level 7  tg128 @ d4096:    25.59 ± 0.00 tok/s
 == ablations, BF16, d0
-level 6 off=norm  pp512 @ d0:  1364.31 ± 6.04 tok/s
-level 6 off=norm  tg128 @ d0:    13.63 ± 0.01 tok/s
-level 6 off=fuse  pp512 @ d0:  1654.83 ± 10.33 tok/s
-level 6 off=fuse  tg128 @ d0:    25.78 ± 0.00 tok/s
-level 6 off=gemv  tg128 @ d0:     2.43 ± 0.00 tok/s
+level 7 off=norm  pp512 @ d0:  1445.38 ± 11.78 tok/s
+level 7 off=norm  tg128 @ d0:    12.26 ± 0.00 tok/s
+level 7 off=fuse  pp512 @ d0:  1919.83 ± 24.95 tok/s
+level 7 off=fuse  tg128 @ d0:    25.42 ± 0.00 tok/s
+level 7 off=gemv  tg128 @ d0:     2.42 ± 0.00 tok/s
 == engine ladder, Q8_0, d0
-level 6  pp512 @ d0:  1871.28 ± 23.30 tok/s
-level 6  tg128 @ d0:    44.13 ± 0.00 tok/s
-level 5  pp512 @ d0:  1823.36 ± 10.81 tok/s
-level 5  tg128 @ d0:    41.72 ± 0.01 tok/s
-level 4  pp512 @ d0:   591.07 ± 0.49 tok/s
-level 4  tg128 @ d0:    41.73 ± 0.01 tok/s
-level 3  pp512 @ d0:     3.37 ± 0.00 tok/s
-level 3  tg128 @ d0:    41.78 ± 0.00 tok/s
-level 2  pp512 @ d0:     3.38 ± 0.00 tok/s
-level 2  tg128 @ d0:    15.82 ± 0.00 tok/s
-level 1  pp512 @ d0:     3.38 ± 0.00 tok/s
-level 1  tg128 @ d0:    10.29 ± 0.00 tok/s
-level 0  pp512 @ d0:     3.34 ± 0.00 tok/s
-level 0  tg128 @ d0:     3.63 ± 0.00 tok/s
+level 7  pp512 @ d0:  2018.78 ± 22.54 tok/s
+level 7  tg128 @ d0:    43.90 ± 0.00 tok/s
+level 6  pp512 @ d0:  2018.00 ± 26.09 tok/s
+level 6  tg128 @ d0:    40.60 ± 0.00 tok/s
+level 5  pp512 @ d0:   596.91 ± 6.11 tok/s
+level 5  tg128 @ d0:    40.60 ± 0.00 tok/s
+level 4  pp512 @ d0:     3.25 ± 0.00 tok/s
+level 4  tg128 @ d0:    40.64 ± 0.00 tok/s
+level 3  pp512 @ d0:     3.24 ± 0.00 tok/s
+level 3  tg128 @ d0:    15.66 ± 0.00 tok/s
+level 2  pp512 @ d0:     3.26 ± 0.00 tok/s
+level 2  tg128 @ d0:     9.23 ± 0.00 tok/s
+level 1  pp512 @ d0:     3.25 ± 0.00 tok/s
+level 1  tg128 @ d0:     3.57 ± 0.00 tok/s
 == engine, Q8_0, d4096
-level 2  tg16 @ d4096:     0.22 ± 0.00 tok/s
-level 3  tg128 @ d4096:    39.67 ± 0.02 tok/s
-level 4  pp512 @ d4096:    48.03 ± 0.15 tok/s
-level 4  tg128 @ d4096:    39.66 ± 0.01 tok/s
-level 5  pp512 @ d4096:  1509.03 ± 20.96 tok/s
-level 5  tg128 @ d4096:    39.67 ± 0.00 tok/s
-level 6  pp512 @ d4096:  1556.65 ± 8.27 tok/s
-level 6  tg128 @ d4096:    41.83 ± 0.00 tok/s
+level 3  tg16 @ d4096:     0.22 ± 0.00 tok/s
+level 4  tg128 @ d4096:    38.67 ± 0.02 tok/s
+level 5  pp512 @ d4096:    48.71 ± 0.33 tok/s
+level 5  tg128 @ d4096:    38.60 ± 0.00 tok/s
+level 6  pp512 @ d4096:  1752.63 ± 22.45 tok/s
+level 6  tg128 @ d4096:    38.61 ± 0.00 tok/s
+level 7  pp512 @ d4096:  1782.93 ± 8.48 tok/s
+level 7  tg128 @ d4096:    41.58 ± 0.00 tok/s
 == llama.cpp, Q8_0, d4096
-| mistral3 14B Q8_0              |  13.37 GiB |    13.51 B | ROCm       |  99 |   1 |   pp512 @ d4096 |      1417.30 ± 21.25 |
-| mistral3 14B Q8_0              |  13.37 GiB |    13.51 B | ROCm       |  99 |   1 |   tg128 @ d4096 |         40.97 ± 0.05 |
+| mistral3 14B Q8_0              |  13.37 GiB |    13.51 B | ROCm       |  99 |   1 |   pp512 @ d4096 |      1719.97 ± 74.72 |
+| mistral3 14B Q8_0              |  13.37 GiB |    13.51 B | ROCm       |  99 |   1 |   tg128 @ d4096 |         39.34 ± 0.02 |
 == accuracy: wikitext-2 test, ctx 512, 100 chunks
-0.37.993.048 I Final estimate: PPL = 6.7138 +/- 0.09613
+0.36.892.005 I Final estimate: PPL = 6.7138 +/- 0.09613
 ====== Perplexity statistics ======
 Mean PPL(Q)                   :   6.713265 ±   0.096118
 Mean PPL(base)                :   6.712718 ±   0.096066
@@ -94,3 +101,198 @@ Median  Δp:  0.000%
 Minimum Δp: -9.000%
 RMS Δp    :  0.703 ± 0.008 %
 Same top p: 98.231 ± 0.083 %
+== llama.cpp, BF16, d0 + d4096
+| mistral3 14B BF16              |  25.16 GiB |    13.51 B | ROCm       |  99 |   1 |           pp512 |      1990.25 ± 28.56 |
+| mistral3 14B BF16              |  25.16 GiB |    13.51 B | ROCm       |  99 |   1 |           tg128 |         25.30 ± 0.02 |
+| mistral3 14B BF16              |  25.16 GiB |    13.51 B | ROCm       |  99 |   1 |   pp512 @ d4096 |       1753.03 ± 9.47 |
+| mistral3 14B BF16              |  25.16 GiB |    13.51 B | ROCm       |  99 |   1 |   tg128 @ d4096 |         24.10 ± 0.01 |
+== llama.cpp, Q8_0, d0
+| mistral3 14B Q8_0              |  13.37 GiB |    13.51 B | ROCm       |  99 |   1 |           pp512 |      2048.50 ± 19.36 |
+| mistral3 14B Q8_0              |  13.37 GiB |    13.51 B | ROCm       |  99 |   1 |           tg128 |         42.60 ± 0.02 |
+== correctness vs llama.cpp, BF16, prompt.ids
+level 1: max|dlogit| 0.0328  KL 1.13e-05  top1 True  greedy tokens matching: 19/32
+level 2: max|dlogit| 0.0328  KL 1.12e-05  top1 True  greedy tokens matching: 19/32
+level 3: max|dlogit| 0.0328  KL 1.13e-05  top1 True  greedy tokens matching: 19/32
+level 4: max|dlogit| 0.0328  KL 1.17e-05  top1 True  greedy tokens matching: 19/32
+level 5: max|dlogit| 0.0456  KL 2.03e-05  top1 True  greedy tokens matching: 32/32
+level 6: max|dlogit| 0.0401  KL 1.88e-05  top1 True  greedy tokens matching: 19/32
+level 7: max|dlogit| 0.0401  KL 1.88e-05  top1 True  greedy tokens matching: 19/32
+== correctness vs llama.cpp, BF16, tie.ids
+level 1: max|dlogit| 0.0421  KL 2.10e-05  top1 False  greedy tokens matching: 0/32
+level 2: max|dlogit| 0.0421  KL 2.10e-05  top1 False  greedy tokens matching: 0/32
+level 3: max|dlogit| 0.0421  KL 2.08e-05  top1 False  greedy tokens matching: 0/32
+level 4: max|dlogit| 0.0425  KL 2.04e-05  top1 False  greedy tokens matching: 0/32
+level 5: max|dlogit| 0.0391  KL 1.93e-05  top1 True  greedy tokens matching: 32/32
+level 6: max|dlogit| 0.0481  KL 3.31e-05  top1 False  greedy tokens matching: 0/32
+level 7: max|dlogit| 0.0481  KL 3.31e-05  top1 False  greedy tokens matching: 0/32
+== correctness vs llama.cpp, BF16, long.ids
+level 2: max|dlogit| 0.0429  KL 1.33e-05  top1 True  greedy tokens matching: 32/32
+level 3: max|dlogit| 0.0429  KL 1.34e-05  top1 True  greedy tokens matching: 32/32
+level 5: max|dlogit| 0.0378  KL 1.26e-05  top1 True  greedy tokens matching: 32/32
+level 6: max|dlogit| 0.0445  KL 2.92e-05  top1 True  greedy tokens matching: 32/32
+level 7: max|dlogit| 0.0445  KL 2.92e-05  top1 True  greedy tokens matching: 32/32
+
+# asides, spliced one at a time into the finished engine (ZTH_ASIDE=...); each paired with a same-session baseline
+== block-per-head decode attention vs split-K, level 7, tg128 @ d4096
+-- ZTH_ASIDE=none --level 7 bench -p 0 -n 128 -d 4096 -r 3
+level 7  tg128 @ d4096:    25.59 ± 0.02 tok/s
+-- ZTH_ASIDE=attn_par --level 7 bench -p 0 -n 128 -d 4096 -r 3
+level 7  tg128 @ d4096:    12.49 ± 0.01 tok/s
+== tiled SIMT GEMM vs WMMA GEMM, level 7, pp512 @ d0
+-- ZTH_ASIDE=none --level 7 bench -p 512 -n 0 -r 3
+level 7  pp512 @ d0:  2033.55 ± 37.33 tok/s
+-- ZTH_ASIDE=gemm_tiled --level 7 bench -p 512 -n 0 -r 3
+level 7  pp512 @ d0:   388.54 ± 1.20 tok/s
+== SIMT flash attention vs WMMA flash attention, level 7, pp512 @ d4096
+-- ZTH_ASIDE=none --level 7 bench -p 512 -n 0 -d 4096 -r 3
+level 7  pp512 @ d4096:  1756.23 ± 9.03 tok/s
+-- ZTH_ASIDE=fa_simt --level 7 bench -p 512 -n 0 -d 4096 -r 3
+level 7  pp512 @ d4096:  1019.54 ± 12.10 tok/s
+== HIP graph, level 7, tg128 @ d0
+-- ZTH_ASIDE=none --level 7 bench -p 0 -n 128 -r 3
+level 7  tg128 @ d0:    26.48 ± 0.00 tok/s
+-- ZTH_ASIDE=graph --level 7 bench -p 0 -n 128 -r 3
+level 7  tg128 @ d0:    26.47 ± 0.00 tok/s
+== fusion right after level 3, tg128 @ d0
+-- ZTH_ASIDE=none --level 3 bench -p 0 -n 128 -r 2 -w 1
+level 3  tg128 @ d0:    12.96 ± 0.01 tok/s
+-- ZTH_ASIDE=fuse --level 3 bench -p 0 -n 128 -r 2 -w 1
+level 3  tg128 @ d0:    13.19 ± 0.00 tok/s
+
+# Experiment: the fp16 KV cache on its own ("fp16-KV-only" = level 3 + fp16 cache, still the naive attention kernels),
+# split out of level 4 for a while and merged back since it barely moves throughput.
+# Same session: fp16-KV-only, decode d0 for levels 1-4, and checks that levels 4 and 7 reproduce the numbers above.
+== decode d0, levels 1-4 (+ fp16-KV-only) same session
+level 1  tg128 @ d0:     3.00 ± 0.00 tok/s
+level 2  tg128 @ d0:     8.36 ± 0.00 tok/s
+level 3  tg128 @ d0:    12.99 ± 0.02 tok/s
+fp16-KV-only  tg128 @ d0:    13.64 ± 0.00 tok/s
+level 4  tg128 @ d0:    25.45 ± 0.00 tok/s
+== fp16-KV-only, prefill d0
+fp16-KV-only  pp512 @ d0:     2.65 ± 0.00 tok/s
+== fp16-KV-only, d4096
+fp16-KV-only  tg16 @ d4096:     0.34 ± 0.00 tok/s
+fp16-KV-only  pp512 @ d4096:     2.51 ± 0.00 tok/s
+== level 7 d0 (vs 2002.20 / 26.46 above)
+level 7  pp512 @ d0:  1989.86 ± 37.73 tok/s
+level 7  tg128 @ d0:    26.44 ± 0.00 tok/s
+== correctness vs llama.cpp, BF16, prompt.ids
+fp16-KV-only: max|dlogit| 0.0328  KL 1.17e-05  top1 True  greedy tokens matching: 19/32
+level 4: max|dlogit| 0.0328  KL 1.17e-05  top1 True  greedy tokens matching: 19/32
+level 7: max|dlogit| 0.0401  KL 1.88e-05  top1 True  greedy tokens matching: 19/32
+== correctness vs llama.cpp, BF16, tie.ids
+fp16-KV-only: max|dlogit| 0.0425  KL 2.04e-05  top1 False  greedy tokens matching: 0/32
+level 4: max|dlogit| 0.0425  KL 2.04e-05  top1 False  greedy tokens matching: 0/32
+level 7: max|dlogit| 0.0481  KL 3.31e-05  top1 False  greedy tokens matching: 0/32
+
+# Level 0 = no KV cache (every step reruns the whole sequence from position 0); the naive engine with its cache is level 1.
+== level 0 single-pass calibration (pp at d0 = one pass over T tokens)
+level 0  pp1 @ d0:     3.40 ± 0.00 tok/s
+level 0  pp2 @ d0:     2.70 ± 0.00 tok/s
+level 0  pp4 @ d0:     2.75 ± 0.00 tok/s
+level 0  pp8 @ d0:     1.69 ± 0.00 tok/s
+level 0  pp16 @ d0:     1.85 ± 0.00 tok/s
+level 0  pp32 @ d0:     1.83 ± 0.00 tok/s
+level 0  pp64 @ d0:     1.97 ± 0.00 tok/s
+level 0  pp128 @ d0:     2.15 ± 0.00 tok/s
+level 0  pp256 @ d0:     2.40 ± 0.00 tok/s
+level 0  pp512 @ d0:     2.64 ± 0.00 tok/s
+level 0  pp1024 @ d0:     2.80 ± 0.00 tok/s
+== level 0 decode, measured
+level 0  tg16 @ d0:     0.21 ± 0.00 tok/s
+== level 0, estimated (not timed) from the calibration: pass(T) interpolated for T <= 1024; above that
+== pass(T) = pass(1024) + 0.3318 s * (T - 1024) + 4.79e-6 s / 2 * (T^2 - 1024^2), the attention term from
+== level 1 pp512 at d0 vs d4096. Predicts tg16 @ d0 = 0.219 tok/s (measured 0.21).
+level 0  tg128 @ d0:     ~0.0316 tok/s   (sum of passes over 1..128 tokens: ~4052 s)
+level 0  pp512 @ d4096:  ~0.319 tok/s    (one pass over 4608 tokens: ~1603 s)
+level 0  tg1 @ d4096:    ~0.000703 tok/s (one pass over 4097 tokens: ~1423 s)
+== correctness vs llama.cpp, BF16, prompt.ids
+level 0: max|dlogit| 0.0328  KL 1.13e-05  top1 True  greedy tokens matching: 19/32
+level 1: max|dlogit| 0.0328  KL 1.13e-05  top1 True  greedy tokens matching: 19/32
+level 7: max|dlogit| 0.0401  KL 1.88e-05  top1 True  greedy tokens matching: 19/32
+== correctness vs llama.cpp, BF16, tie.ids
+level 0: max|dlogit| 0.0421  KL 2.10e-05  top1 False  greedy tokens matching: 0/32
+level 1: max|dlogit| 0.0421  KL 2.10e-05  top1 False  greedy tokens matching: 0/32
+level 7: max|dlogit| 0.0481  KL 3.31e-05  top1 False  greedy tokens matching: 0/32
+== level 7 d0, two more sessions (vs 2002.20 / 26.46 above)
+level 7  pp512 @ d0:  1995.52 ± 33.92 tok/s
+level 7  tg128 @ d0:    26.46 ± 0.00 tok/s
+level 7  pp512 @ d0:  2032.16 ± 34.47 tok/s
+level 7  tg128 @ d0:    26.43 ± 0.01 tok/s
+== levels 4-5 rerun after moving the fp16 KV cache from level 4 to level 6 (levels 4-5 now use an fp32 cache; levels 6-7 build to identical code). Same hardware and software as above, after the C++23/mdspan port.
+== engine, BF16
+level 4  pp512 @ d0:     2.66 ± 0.00 tok/s
+level 4  tg128 @ d0:    25.42 ± 0.00 tok/s
+level 5  pp512 @ d0:   553.35 ± 0.67 tok/s
+level 5  tg128 @ d0:    25.40 ± 0.00 tok/s
+level 4  pp512 @ d4096:     2.50 ± 0.00 tok/s
+level 4  tg128 @ d4096:    23.76 ± 0.00 tok/s
+level 5  pp512 @ d4096:    43.66 ± 0.23 tok/s
+level 5  tg128 @ d4096:    23.72 ± 0.00 tok/s
+level 6  tg128 @ d4096:    24.64 ± 0.00 tok/s
+== engine, Q8_0
+level 4  pp512 @ d0:     3.45 ± 0.00 tok/s
+level 4  tg128 @ d0:    42.56 ± 0.01 tok/s
+level 5  pp512 @ d0:   565.27 ± 0.55 tok/s
+level 5  tg128 @ d0:    42.50 ± 0.00 tok/s
+level 4  tg128 @ d4096:    38.09 ± 0.01 tok/s
+level 5  pp512 @ d4096:    43.50 ± 0.06 tok/s
+level 5  tg128 @ d4096:    38.04 ± 0.01 tok/s
+level 6  tg128 @ d4096:    40.43 ± 0.00 tok/s
+== control: pre-change build (fp16 cache at level 4), same session
+level 5  pp512 @ d0 (BF16):   594.23 ± 4.51 tok/s
+level 5  pp512 @ d4096 (BF16):    48.08 ± 0.15 tok/s
+level 4  tg128 @ d0 (Q8_0):    42.67 ± 0.01 tok/s
+level 5  pp512 @ d0 (Q8_0):   592.18 ± 1.55 tok/s
+== engine, Q8_0, levels 6-7 after the C++23/mdspan port
+level 6  pp512 @ d0:  2017.57 ± 31.62 tok/s
+level 6  tg128 @ d0:    42.62 ± 0.01 tok/s
+level 7  pp512 @ d0:  2017.57 ± 27.73 tok/s
+level 7  tg128 @ d0:    45.72 ± 0.01 tok/s
+level 6  pp512 @ d4096:  1763.61 ± 23.23 tok/s
+level 6  tg128 @ d4096:    40.40 ± 0.01 tok/s
+level 7  pp512 @ d4096:  1788.34 ± 13.21 tok/s
+level 7  tg128 @ d4096:    43.15 ± 0.02 tok/s
+== Q8_0 ladder rerun after the C++23/mdspan port and the fp16 KV move (levels 1-7, d0)
+level 7  pp512 @ d0:  2125.77 ± 40.60 tok/s
+level 7  tg128 @ d0:    45.90 ± 0.02 tok/s
+level 6  pp512 @ d0:  2080.89 ± 51.13 tok/s
+level 6  tg128 @ d0:    42.69 ± 0.03 tok/s
+level 5  pp512 @ d0:   572.98 ± 4.79 tok/s
+level 5  tg128 @ d0:    42.52 ± 0.00 tok/s
+level 4  pp512 @ d0:     3.45 ± 0.00 tok/s
+level 4  tg128 @ d0:    42.57 ± 0.00 tok/s
+level 3  pp512 @ d0:     3.42 ± 0.00 tok/s
+level 3  tg128 @ d0:    15.90 ± 0.00 tok/s
+level 2  pp512 @ d0:     3.44 ± 0.00 tok/s
+level 2  tg128 @ d0:     9.31 ± 0.00 tok/s
+level 1  pp512 @ d0:     3.43 ± 0.00 tok/s
+level 1  tg128 @ d0:     3.47 ± 0.00 tok/s
+== Q8_0, level 7, d4096
+level 7  pp512 @ d4096:  1781.91 ± 27.28 tok/s
+level 7  tg128 @ d4096:    43.16 ± 0.02 tok/s
+== BF16, level 7, same session (for the Q8_0 speedup row)
+level 7  pp512 @ d0:  1984.12 ± 41.21 tok/s
+level 7  tg128 @ d0:    26.44 ± 0.00 tok/s
+level 7  pp512 @ d4096:  1743.94 ± 16.04 tok/s
+level 7  tg128 @ d4096:    25.57 ± 0.00 tok/s
+== level 7 pp512 @ d0, BF16 and Q8_0 interleaved, 10 runs each, 3 rounds (prefill varies a few % between runs; the post's Q8_0 pp512 d0 is the mean, 2084, against BF16's 2025)
+BF16 level 7  pp512 @ d0:  2031.82 ± 10.38 tok/s
+Q8_0 level 7  pp512 @ d0:  2090.42 ± 24.42 tok/s
+BF16 level 7  pp512 @ d0:  2024.16 ± 10.93 tok/s
+Q8_0 level 7  pp512 @ d0:  2083.88 ± 25.35 tok/s
+BF16 level 7  pp512 @ d0:  2019.97 ± 10.84 tok/s
+Q8_0 level 7  pp512 @ d0:  2077.44 ± 32.19 tok/s
+== levels 4-5 decode rerun after widening split-K's P·V to float4 for the fp32 cache (fp16 path unchanged); prefill at these levels doesn't use split-K
+== engine, BF16
+level 4  tg128 @ d0:    25.55 ± 0.01 tok/s
+level 4  tg128 @ d4096:    23.88 ± 0.00 tok/s
+level 5  tg128 @ d0:    25.50 ± 0.01 tok/s
+level 5  tg128 @ d4096:    23.86 ± 0.00 tok/s
+level 6  tg128 @ d4096:    24.65 ± 0.00 tok/s
+== engine, Q8_0
+level 4  tg128 @ d0:    42.74 ± 0.01 tok/s
+level 4  tg128 @ d4096:    38.36 ± 0.00 tok/s
+level 5  tg128 @ d0:    42.73 ± 0.01 tok/s
+level 5  tg128 @ d4096:    38.36 ± 0.01 tok/s
+level 6  tg128 @ d4096:    40.43 ± 0.00 tok/s

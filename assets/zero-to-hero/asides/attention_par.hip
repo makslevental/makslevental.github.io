@@ -1,27 +1,33 @@
 // Superseded kernel, kept for the post's asides. It was a rung of an earlier
 // version of the ladder and was replaced by a better solution to the same
 // bottleneck (see asides/README.md). Not compiled; it relies on helpers from
-// engine/engine.hip (load_w, block_reduce, ...).
+// engine/engine.hip (view32, block_reduce, ...).
 
 // One block (hd = 128 threads) per (token, head). Scores go to scratch S.
-__global__ void __launch_bounds__(128) attention_par(const float *q, const float *kc, const float *vc, float *out,
-                                                     float *S, int n_head, int n_kv, const int *posp, int ctx,
+// q, out: [T, n_head, HD]; kc, vc: [ctx, n_kv, HD]; S: [T, n_head, ctx].
+__global__ void __launch_bounds__(128) attention_par(const float *q_, const float *kc_, const float *vc_, float *out_,
+                                                     float *S_, int n_head, int n_kv, const int *posp, int ctx,
                                                      float scale) {
   constexpr int HD = 128;
   __shared__ float4 qs[HD / 4];
   __shared__ float red[32];
+  const int T = gridDim.x / n_head;
+  view32<const float4, dyn, dyn, HD / 4> q((const float4 *)q_, T, n_head);
+  view32<const float4, dyn, dyn, HD / 4> kc((const float4 *)kc_, ctx, n_kv);
+  view32<const float, dyn, dyn, HD> vc(vc_, ctx, n_kv);
+  view32<float, dyn, dyn, HD> out(out_, T, n_head);
+  view32<float, dyn, dyn, dyn> S(S_, T, n_head, ctx);
   int idx = blockIdx.x, t = idx / n_head, h = idx % n_head, kvh = h / (n_head / n_kv), tid = threadIdx.x;
   int n_keys = *posp + t + 1;
-  if (tid < HD / 4) qs[tid] = ((const float4 *)(q + (size_t)idx * HD))[tid];
+  if (tid < HD / 4) qs[tid] = q[t, h, tid];
   __syncthreads();
-  float *s = S + (size_t)idx * ctx;
+  float *s = &S[t, h, 0];
   float mx = -INFINITY;
   for (int j = tid; j < n_keys; j += blockDim.x) {
-    const float4 *k4 = (const float4 *)(kc + ((size_t)j * n_kv + kvh) * HD);
     float acc = 0;
 #pragma unroll 8
     for (int d = 0; d < HD / 4; d++) {
-      float4 a = k4[d], b = qs[d];
+      float4 a = kc[j, kvh, d], b = qs[d];
       acc += a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
     }
     s[j] = acc * scale;
@@ -36,6 +42,6 @@ __global__ void __launch_bounds__(128) attention_par(const float *q, const float
   }
   sum = block_reduce<false>(sum, red);  // (contains a __syncthreads: s[] is visible block-wide)
   float acc = 0;
-  for (int j = 0; j < n_keys; j++) acc += s[j] * vc[((size_t)j * n_kv + kvh) * HD + tid];
-  out[(size_t)idx * HD + tid] = acc / sum;
+  for (int j = 0; j < n_keys; j++) acc += s[j] * vc[j, kvh, tid];
+  out[t, h, tid] = acc / sum;
 }
