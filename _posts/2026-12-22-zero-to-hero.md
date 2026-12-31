@@ -38,7 +38,7 @@ The model is [Ministral 3 14B Instruct](https://huggingface.co/mistralai/Ministr
 |---|---|
 | layers | 40 |
 | hidden size[^hiddensize] $D$ | 5120 |
-| attention | GQA, 4 query heads per KV head: 32 query heads, 8 KV heads, head dim 128 |
+| attention | GQA, 4 query heads per KV head (32 query heads, 8 KV heads), head dim 128 |
 | FFN[^ffn] | SwiGLU, 16384 |
 | vocab | 131072 |
 | positions | RoPE with YaRN scaling (factor 16, base $10^9$) |
@@ -60,7 +60,7 @@ where $\hat{x} = \text{rmsnorm}(x)$, $\hat{h} = \text{rmsnorm}(h)$, and $\hat{Q}
 
 **GQA (grouped-query attention)**: query heads are split into groups and each group shares one key head and one value head. In this case four query heads per KV head. The point of this is to shrink the KV cache from 640 KB per token to 160 KB per token[^shrinkkv].
 
-**SwiGLU**:  the feed-forward (FFN) block this model uses in every layer, after attention is
+**SwiGLU**: the feed-forward (FFN) block this model uses in every layer, after attention is
 
 $$
 \text{FFN}(x) = W_d \big( \text{silu}(W_g x) \odot W_u x \big), \qquad \text{silu}(z) = z \, \sigma(z) = \frac{z}{1 + e^{-z}}
@@ -124,21 +124,12 @@ Each is run at depth **d0** (empty KV cache) and **d4096** (4096 tokens of conte
 I use flash attention in llama.cpp (`-fa 1`) which is about 1% faster at d0 and 16–35% faster at d4096, so it's the stronger baseline.
 For the d4096 runs my engine times against a KV cache of that size without actually prefilling it first; attention does the same work whatever the cached values are, so the timing is the same[^depth].
 
-Here's the baseline:
-
-| BF16 | pp512 d0 | tg128 d0 | pp512 d4096 | tg128 d4096 |
-|---|---:|---:|---:|---:|
-| llama.cpp | 1990 | 25.3 | 1753 | 24.1 |
-{: .center}
-
 Every optimization/feature/addition (called "level" in the post) is checked against llama.cpp on the same prompt.
-I compared the logits of the last prompt token and a 32-token greedy continuation[^greedy].
-Across all levels the logits agreed to within 0.03–0.06 (out of a range of about ±20) and the KL divergence of the next-token distributions (against llama.cpp's distribution) is below $10^{-4}$.
-Greedy continuations agreed token for token, except on one prompt where, at token 19, llama.cpp's own top two candidates differed by 0.005 and my engine, depending on the level, sometimes picked the other one[^tie].
+For validation/correctness I compared the logits of the last prompt token and a 32-token greedy continuation[^greedy].
 
 # The features ("levels")
 
-Starting from the completely naive implementation, reaching parity took roughly seven distinct improvements/features. Each feature addressed a specific bottleneck:
+Starting from the completely naive implementation, reaching parity with llama.cpp took roughly seven distinct improvements/features. 
 
 | level | adds | bottleneck it removes |
 |---:|---|---|
@@ -152,16 +143,18 @@ Starting from the completely naive implementation, reaching parity took roughly 
 | 7 | fusion | kernel count, memory round trips |
 {: .center}
 
-The cumulative improvements to tok/s for prefill and decode:
+Then the cumulative improvements to tok/s for prefill and decode:
 
 {% include zero-to-hero/ladder.svg %}
 {: .center}
 
-Level 0's decode and d4096 numbers are estimates[^est], and levels 1–3's d4096 decode numbers are 16-token runs[^tg16].
+The goal was for each feature to address a specific bottleneck and to gradually improve either prefill or decode.
+It didn't work out exactly like that (the KV cache, split-K decode attention, the WMMA GEMM, and flash attention made the biggest differences) but I'll still describe all the changes.
 
 # Prerequisites
 
-I fucking hate index/offset arithmetic so instead of writing out the offset arithmetic longhand (`x[t * D + i]`), the kernels in this post index through `cuda::std::mdspan` views from libhipcxx, ROCm's port of NVIDIA's libcudacxx, and write `x[t, i]` using
+I hate index/offset arithmetic so instead of writing out the offset arithmetic longhand (`x[t * D + i]`), the kernels in this post index through `cuda::std::mdspan` views from libhipcxx, ROCm's port of NVIDIA's libcudacxx.
+Almost all of the snippets below use some form of the following templates:
 
 ```c++
 #include <cuda/std/mdspan>
@@ -173,16 +166,17 @@ template <class T, size_t... E> using view32 = cuda::std::mdspan<T, cuda::std::e
 template <class T, size_t... E> using view64 = cuda::std::mdspan<T, cuda::std::extents<size_t, E...>>;
 ```
 
-The views compile away so `x[t, i]` becomes the same multiply-add as `x[t * D + i]`.
+In the end, the views compile away and, e.g., `x[t, i]` becomes the same multiply-add as `x[t * D + i]`.
 
 Note, multi-index `operator[]` needs C++23, and libhipcxx only turns it on with `-D_LIBCUDACXX_HAS_MULTIARG_OPERATOR_BRACKETS`.
 
 # Level 0: the naive engine
 
-The naive engine is ~620 lines: a GGUF parser that mmaps the file and copies each tensor to the GPU, a dozen kernels, and a loop over layers.
-Activations are fp32, weights stay in BF16, and every kernel is completely naive: one thread per output element.
+The naive engine is ~620 lines. 
+It's a GGUF parser that mmaps the weights and copies each tensor to the GPU, a dozen kernels, and a loop over layers.
+Activations are fp32, weights stay in BF16, and every kernel is completely naive (one thread per output element).
 
-A forward pass over $T$ tokens is these launches, in order; every kernel except attention uses 256-thread blocks, and enough of them for one thread per unit of work (an output element, a row, a rotation pair):
+The forward pass over $T$ tokens looks basically like this:
 
 ```c++
 // cdiv(n, b) = (n + b - 1) / b: the number of b-thread blocks that covers n threads
@@ -218,7 +212,34 @@ rmsnorm_naive<<<1, 256>>>(&view32<float, dyn, dyn>(s.x, T, D)[T - 1, 0], out_nor
 matmul_naive<<<cdiv(n_vocab, 256), 256>>>(output, s.xn, s.logits, 1, D, n_vocab);
 ```
 
-Looking at some of the kernels a little more deeply: RMSNorm normalizes each token's hidden vector by its root-mean-square, then rescales each channel:
+256-thread block size was picked as a reasonable default (no further tuning was done).
+
+Since there's no KV cache, nothing is kept from one step to the next, so to generate each token the engine runs the whole sequence so far through the model again, from position 0:
+
+```c++
+// s.tok holds the whole sequence; s.len counts the tokens before the T new ones.
+// Returns the next token, which is also appended to s.tok for the next step.
+static int step(const Model &m, State &s, int T, std::vector<float> &logits) {
+  // always start from position 0
+  reset_pos<<<1, 1>>>(s.pos);
+  s.len += T;
+  // the whole sequence, every time
+  forward(m, s, s.len);
+  // copy all 131072 logits back and argmax on the host
+  logits.resize(m.hp.n_vocab);
+  hipMemcpy(logits.data(), s.logits, m.hp.n_vocab * sizeof(float), hipMemcpyDeviceToHost);
+  int best = std::max_element(logits.begin(), logits.end()) - logits.begin();
+  hipMemcpy(s.tok + s.len, &best, sizeof(int), hipMemcpyHostToDevice);
+  return best;
+}
+```
+
+It produces the right tokens at 2.64 tok/s of prefill (a 512-token prompt takes over three minutes, 750× slower than llama.cpp), and its decode slows down with every token (the first 16 tokens come at 0.21 tok/s, and 128 would average about 0.03 tok/s[^est], over an hour, roughly 800× slower than llama.cpp).
+At d4096 every generated token is a 4097-token pass of about 24 minutes. But everyone has to start somewhere!
+
+## RMSNorm 
+
+RMSNorm normalizes each token's hidden vector by its root-mean-square, then rescales each channel:
 
 $$
 y_i = \frac{x_i}{\text{rms}(x)} \, w_i, \qquad \text{rms}(x) = \sqrt{\frac{1}{D} \sum_{j=1}^{D} x_j^2 + \varepsilon}
@@ -246,6 +267,8 @@ __global__ void rmsnorm_naive(
 }
 ```
 
+## GEMM
+
 The matmul, $Y = X W^\top$ for $T$ tokens, looks like this ([`level0.hip`]({{ "/assets/zero-to-hero/level0.hip" | absolute_url }})):
 
 ```c++
@@ -271,6 +294,8 @@ __global__ void matmul_naive(
   Y[t, n] = acc;
 }
 ```
+
+## RoPE
 
 RoPE is one thread per (token, head, pair), rotating its pair $(x_{2i}, x_{2i+1})$ in place by the angle $p\times\theta_i$:
 
@@ -316,6 +341,8 @@ __global__ void rope_naive(
   x[row, i, 1] = (x0 * s + x1 * c) * scale;
 }
 ```
+
+## Attention
 
 Attention is one thread per (token, query head), looping over every key it can see, then over every value once per output dimension ([interactive explainer]({{ "/assets/zero-to-hero/attention.html" | absolute_url }}) of how the work is split across blocks, waves and lanes)[^view64]:
 
@@ -379,42 +406,35 @@ __global__ void attention_naive(
 ```
 
 Note, `k` and `v` are position-major, `[max_ctx, n_kv_head, head_dim]`, rather than head-major, `[n_kv_head, max_ctx, head_dim]`.
-That's how the QKV projection produces them: each token's row holds all 8 KV heads' keys side by side, so storing a token is one contiguous 8 × 128-float write, and later a KV cache appends one such row per token.
-It also suits this kernel's reads: at each key `j` the wave's 8 lane groups read the 8 KV heads at the same position, which are adjacent, so the wave touches one contiguous 4 KB block per key.
-The cost is that one head's keys aren't contiguous (walking `j` for a fixed head jumps 8 × 128 floats each step).
+This is because that's how the QKV projection produces them: each token's row holds all 8 KV heads' keys side by side, so storing a token is one contiguous 8 × 128-float write (and later a KV cache appends one such row per token).
+It also suits this kernel's reads: at each key `j` the wave's 8 lane groups read the 8 KV heads at the same token position, which are adjacent, so the wave touches one contiguous 4 KB block per key.
+On the other hand, the cost is that one head's keys aren't contiguous (walking `j` for a fixed head jumps 8 × 128 floats each step).
 
-Finally, since there's no KV cache, nothing is kept from one step to the next, so to generate each token the engine runs the whole sequence so far through the model again, from position 0:
+## SiLU
+
+The FFN's one elementwise step, $\text{silu}(W_g \hat{h}) \odot W_u \hat{h}$, is one thread per element of the $T \times 16384$ gate and up outputs, written in place over the gate:
 
 ```c++
-// s.tok holds the whole sequence; s.len counts the tokens before the T new ones.
-// Returns the next token, which is also appended to s.tok for the next step.
-static int step(const Model &m, State &s, int T, std::vector<float> &logits) {
-  // always start from position 0
-  reset_pos<<<1, 1>>>(s.pos);
-  s.len += T;
-  // the whole sequence, every time
-  forward(m, s, s.len);
-  // copy all 131072 logits back and argmax on the host
-  logits.resize(m.hp.n_vocab);
-  hipMemcpy(logits.data(), s.logits, m.hp.n_vocab * sizeof(float), hipMemcpyDeviceToHost);
-  int best = std::max_element(logits.begin(), logits.end()) - logits.begin();
-  hipMemcpy(s.tok + s.len, &best, sizeof(int), hipMemcpyHostToDevice);
-  return best;
+// silu(z) = z * sigmoid(z) = z / (1 + e^-z)
+__device__ float silu(float z) { return z / (1.f + expf(-z)); }
+
+// One element per SIMT thread: g = silu(g) * u, with n = T * F
+__global__ void silu_mul_naive(float *g, const float *u, int n) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= n)
+      return;
+  g[i] = silu(g[i]) * u[i];
 }
 ```
 
-It produces the right tokens at 2.64 tok/s of prefill (a 512-token prompt takes over three minutes, 750× slower than llama.cpp), and its decode slows down with every token: the first 16 tokens come at 0.21 tok/s, and 128 would average about 0.03 tok/s[^est], over an hour, roughly 800× slower than llama.cpp.
-At d4096 every generated token is a 4097-token pass of about 24 minutes.
-
-But everyone has to start somewhere!
-
 # Level 1: KV cache
 
-A token only attends to itself and earlier positions, so its keys and values never change once they're computed.
-So keep them: each layer gets a buffer with a K row and a V row for every position (the KV cache), prefill fills it, and each decode step computes K and V for just the one new token, appends them, and attends over the cache.
-A decode step becomes a 1-token pass instead of a pass over the whole sequence, so its cost stops growing with the sequence length, apart from attention itself.
+For causal attention, a token only attends to itself and earlier token positions, so its keys and values never change once they're computed.
+The KV cache just caches the results of earlier forward passes. 
+Each layer gets a buffer with a K row and a V row for every token position, prefill fills it, and each decode step computes a new K row and V row for just the one new token, appends them to the buffer, and then applies attention over the cache.
+The benefit is a decode step becomes a 1-token pass instead of a pass over the whole sequence, so its cost stops growing with the sequence length, apart from attention itself.
 
-The cache is one more kernel, which copies the new tokens' K and V into the next free rows, and a position counter on the GPU that says where those rows start:
+Implementing the cache is just one more kernel, which copies the new tokens' K row and V row into the next free rows, and a position counter on the GPU that says where those rows start:
 
 ```c++
 // One element of the T new tokens' K and V per SIMT thread.
@@ -425,13 +445,13 @@ __global__ void kv_store_naive(
     int T, int max_ctx, const int *pos
 ) {
   view32<float, dyn, n_kv_head, head_dim> k_cache(k_cache_, max_ctx), v_cache(v_cache_, max_ctx);
-  int i = blockIdx.x * blockDim.x + threadIdx.x;
-  if (i >= T * n_kv_head * head_dim)
+  int idx = blockIdx.x * blockDim.x + threadIdx.x;
+  if (idx >= T * n_kv_head * head_dim)
       return;
   // rows pos..pos+T-1 (inclusive) of the cache are contiguous, like the T rows of k and v
   float *k_dst = &k_cache[*pos, 0, 0], *v_dst = &v_cache[*pos, 0, 0];
-  k_dst[i] = k[i];
-  v_dst[i] = v[i];
+  k_dst[idx] = k[idx];
+  v_dst[idx] = v[idx];
 }
 
 __global__ void advance_pos(int *pos, int T) { *pos += T; }
@@ -445,7 +465,9 @@ static int step(const Model &m, State &s, int T, std::vector<float> &logits) {
 }
 ```
 
-Each layer stores its new K and V right after RoPE, and the other kernels just count from `*pos` instead of from 0:
+Note, because the cache is position-major, the T new tokens' rows (each with all 8 KV heads) form one contiguous chunk, laid out exactly like `k` and `v`. So the kernel can copy using a flat index: `k_dst = &k_cache[*pos, 0, 0]` is the start of row `pos` (head 0, dim 0), and element `idx` of `k` goes to element `idx` of `k_dst`.
+
+Each layer stores its new K and V right after RoPE, and the other kernels just count from `*pos` instead of from 0 so the forward pass only needs a slight change:
 
 ```diff
  // rope_naive (pos_ is the counter): token t is at position pos + t, not t
@@ -470,11 +492,11 @@ At full depth (4096) that's about 1.34 GB.
 
 # Level 2: coalesced GEMV (decode matmuls)
 
-In decode, $T = 1$, so every matmul is a matrix-*vector* product (GEMV), and the job is to stream 27 GB of weights through the GPU as fast as the memory allows.
-The naive kernel is terrible at this because thread `n` reads row `n` of $W$, so the 32 lanes of a wave read 32 *different rows*, 10 KB apart.
+In decode, $T = 1$ (only one token is generated), so every matmul is a matrix-*vector* product (GEMV), and the task is to stream 27 GB of weights through the GPU as fast as the memory allows.
+The naive kernel is terrible at this because thread `n` reads the entire row `n` of $W$, so the 32 lanes of a wave read 32 *different rows*, 10 KB apart.
 This is bad because a wave's load instruction is serviced by cache line, so each load touches 32 different lines and uses 2 bytes of each.
 
-The fix is to flip the mapping: one wave per row, with the lanes reading *consecutive* 16-byte chunks of that row, so each load instruction covers 512 contiguous bytes; then a 5-step `shfl_xor` reduction sums the 32 partial dot products ([`level2.hip`]({{ "/assets/zero-to-hero/level2.hip" | absolute_url }})):
+The fix is to flip the mapping: one wave per row, with the lanes reading *consecutive* 16-byte (8 bf16) chunks of that row, so each load instruction covers 512 (32 × 16) contiguous bytes; then a 5-step `shfl_xor` reduction sums the 32 partial dot products ([`level2.hip`]({{ "/assets/zero-to-hero/level2.hip" | absolute_url }})):
 
 Note, `shfl_xor(x, j)` is a cross-lane operation (within a wave): on lane `i` it returns the value of `x` on lane `i ^ j`.
 So, e.g., for `j = 16 = 10000`, for lanes 0-15, bit 4 (of `i`) is 0, so `i ^ 16 = i + 16`. Conversely, for lanes 16–31, bit 4 is 1, so `i ^ 16 = i - 16`.
@@ -527,7 +549,8 @@ Prefill doesn't use this kernel ($T > 1$ still goes to the naive matmul), so it 
 
 120 ms for decode (tg128) is still 3× the 39 ms llama.cpp achieves, so something else is now the bottleneck.
 One culprit is RMSNorm.
-The naive version has one thread sum the squares of 5120 floats, serially, then rescale them; it runs 81 times per token, and nothing else on the GPU runs while it does.
+The naive version has one thread summing the squares of 5120 floats, serially, then rescaling them.
+It runs 81 times per token, and nothing else on the GPU runs concurrently.
 Instead, doing one block per row, with a block-wide reduction, is much more efficient:
 
 ```c++
@@ -577,11 +600,11 @@ The difference is 43 ms per token, i.e. each single-threaded RMSNorm was taking 
 
 At 12.99 tok/s a token takes 77 ms, and the GEMVs account for about 39 of them.
 The other ~38 ms is the naive attention kernel.
-It gives each (token, head) to a single thread; for decode that is 32 threads in total, on a GPU that wants tens of thousands.
+It gives each (token, head) to a single thread; for decode that is a measly 32 threads in total.
 Each of them computes up to 128 dot products of length 128 against the cached keys and then, for each of the 128 output dimensions, walks every cached value, serially.
 That's ~1 ms per layer, even though the KV cache at this depth is only about a megabyte per layer.
 
-The fix is split-K ("flash-decoding"): split each head's keys into 256-key chunks, give each chunk to its own 256-thread block, have each block write an unnormalized partial output together with its softmax max and sum, and merge the chunks in a second small kernel ([interactive explainer]({{ "/assets/zero-to-hero/split-k.html" | absolute_url }}) of which threads handle which keys, phase by phase).
+The fix is split-K ("flash-decoding"): split each KV head's cached positions into 256-position chunks, give each chunk (its keys and values) to its own 256-thread block, have each block write an unnormalized partial output together with its softmax max and sum, and merge the chunks in a second small kernel ([interactive explainer]({{ "/assets/zero-to-hero/split-k.html" | absolute_url }})).
 The 4 query heads that share a KV head are handled by the same thread block, so each KV row is read once.
 The grid is sized for the full context capacity and chunks past the current position exit immediately, so the launch configuration never changes from step to step.
 
@@ -751,7 +774,8 @@ __global__ void attn_decode_merge(const float *partial_, const float2 *max_sum_,
 
 Result: 12.99 → 25.55 tok/s at d0, a factor of 2.
 25.55 tok/s × 27.0 GB is 690 GB/s, 80% of the card's peak bandwidth, and already at parity with llama.cpp's 25.3.
-At d4096 the naive kernel is hopeless (each of the 32 threads walks all 4096 keys, then all 4096 values once per output dimension), and split-K, with 17 chunks per KV head and so 136 blocks sharing the work, takes decode from 0.22 to 23.88 tok/s[^tg16], 1% behind llama.cpp's 24.1.
+At d4096 the naive kernel is hopeless (each of the 32 threads walks all 4096 keys, then all 4096 values once per output dimension).
+Split-K, on the other hand, with 17 chunks per KV head (136 blocks sharing the work), takes decode from 0.22 to 23.88 tok/s[^tg16], 1% behind llama.cpp's 24.1.
 The cache is still fp32, so at this depth every token reads 1.34 GB of K and V on top of the 27 GB of weights.
 
 After level 4, decode is essentially done. 
@@ -761,7 +785,7 @@ The only later changes to it are level 6's fp16 KV cache and fusion.
 
 At this point prefill is still running the naive matmul at 2.64 tok/s, over three minutes for a 512-token prompt.
 For $T = 512$, the matmuls are real matrix-matrix products, so the right approach is to use the matrix cores on the GPU.
-The improved kernel is a standard LDS-tiled WMMA GEMM: each 256-thread block computes a 128 × 128 output tile, stages 128 × 64 tiles of activations and weights through LDS (converting the fp32 activations to bf16 on the way in), and each wave issues `v_wmma_f32_16x16x16_bf16` on 16 × 16 fragments ([`level5.hip`]({{ "/assets/zero-to-hero/level5.hip" | absolute_url }}); [interactive explainer]({{ "/assets/zero-to-hero/gemm.html" | absolute_url }}) of the tiles, loads, swizzle and accumulator layout).
+The improved kernel is a standard LDS-tiled WMMA GEMM: each 256-thread block computes a 128 × 128 output tile, stages 128 × 64 tiles of activations and weights through LDS (converting the fp32 activations to bf16 on the way in), and each wave issues `v_wmma_f32_16x16x16_bf16` on 16 × 16 fragments ([`level5.hip`]({{ "/assets/zero-to-hero/level5.hip" | absolute_url }}); [interactive explainer]({{ "/assets/zero-to-hero/gemm.html" | absolute_url }})).
 The LDS tiles are XOR-swizzled (`slot = r * 8 + (c ^ (r % 8))`) so that neither the coalesced stores into LDS nor the per-lane fragment reads hit bank conflicts.
 One further trick is worth 10%: [software pipelining](https://en.wikipedia.org/wiki/Software_pipelining). 
 The global loads for the *next* K-tile are issued before the WMMAs on the current one, and held in registers (unconverted) until the next iteration writes them into LDS, so the memory latency hides behind the math.
@@ -880,15 +904,14 @@ __global__ void gemm_wmma(const uint16_t *W_, const float *X_, float *Y_, int T,
 ```
 
 Result: 2.64 → 553 tok/s, a factor of 210, the biggest single step in the ladder.
-That's still only 28% of llama.cpp, but the GEMM isn't the reason.
-What's left is, again, the naive attention, this time the prefill version.
+That's still only 28% of llama.cpp, but now the GEMM isn't the reason.
 
 
 # Level 6: fp16 KV cache + WMMA flash attention (prefill attention)
 
 The last naive kernel is prefill attention: about 660 of the 925 ms a 512-token prompt takes at level 5, ~16 ms per layer.
-The fix is flash attention on the matrix cores ([`level6.hip`]({{ "/assets/zero-to-hero/level6.hip" | absolute_url }}); [interactive explainer]({{ "/assets/zero-to-hero/flash-attention.html" | absolute_url }}) of the grid, the causal mask, the transposed layout, the online softmax and the $P^\top$ exchange).
-A block handles one KV head and 16 tokens, with one wave per query head, so the 4 GQA heads share every KV tile staged in LDS.
+The fix is flash attention on the matrix cores ([`level6.hip`]({{ "/assets/zero-to-hero/level6.hip" | absolute_url }}); [interactive explainer]({{ "/assets/zero-to-hero/flash-attention.html" | absolute_url }})).
+A thread block handles one KV head and 16 tokens, with one wave per query head, so the 4 GQA heads share every KV tile staged in LDS.
 For each 64-key tile, each wave computes the scores with 32 WMMAs, does the online softmax directly on the accumulator registers, and then accumulates the output with 32 more.
 What makes it fast is computing everything transposed ($S^\top = K Q^\top$ and $O^\top = V^\top P^\top$).
 A WMMA accumulator gives lane `l` column `l % 16` (rows `2e + l/16`, for `e` = 0…7), so in the transposed form each lane owns one *query*:
@@ -1048,7 +1071,6 @@ Decode reads the same cache through level 4's split-K kernel, so it gets faster 
 
 # Level 7: fusion
 
-With every big kernel fixed, the small stuff is finally visible.
 The engine still launches 17 kernels per layer in decode, and most of the small ones write a buffer that the next kernel immediately reads back.
 Four fusions take it to 9 per layer for decode ([`level7.hip`]({{ "/assets/zero-to-hero/level7.hip" | absolute_url }})):
 
@@ -1083,7 +1105,6 @@ The block-parallel RMSNorm (1.55× on decode) and fusion (+4% on both) matter le
 
 Most of the original buzzword list (paging, batching, speculative decoding, quantization, ...) never came up, which is the point: for one model, one GPU and one sequence at a time, a small engine is enough.
 It's also close to the ceiling: decode at batch size 1 reads all 27 GB of weights per token, so the card's 864 GB/s caps it at 32 tok/s, and level 7 is at 26.5.
-Going further means changing the problem, by serving many sequences at once or reading fewer bytes per weight.
 
 [^llamacpp]: Obviously a tool like llama.cpp aims to be a universal/generic solution, which explains why it is indeed much more complex and does include much more of the "kitchen sink".
 [^hiddensize]: Also known as the embedding dimension.
@@ -1091,7 +1112,6 @@ Going further means changing the problem, by serving many sequences at once or r
 [^ffn]: Feed-forward network.
 [^prenorm]: RMS norm is applied _pre_ each layer instead of after.
 [^depth]: llama-bench does prefill the 4096 tokens before timing. The two are equivalent for timing purposes.
-[^tie]: Small differences in summation order (fp32 accumulation in a different order, bf16 vs fp32 intermediates) move logits by a few hundredths, and that's enough to flip a 0.005 tie. On an 833-token prompt, levels 2, 3, and 5–7 match llama.cpp's greedy continuation exactly (I didn't run levels 0, 1, and 4 on it).
 [^greedy]: Pick the highest scoring token in the vocabulary instead of sampling from the logit distribution.
 [^tg16]: At d4096, levels 1–3 decode at about 0.2 tokens per second, so their d4096 decode numbers are 16-token runs (tg16) instead of 128.
 [^est]: Without a KV cache every step reruns the whole sequence, so these runs would take 68 minutes (tg128 from an empty context), 27 minutes (pp512 at d4096), and 24 minutes per generated token at d4096. So these are estimated.
