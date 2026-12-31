@@ -1,0 +1,574 @@
+---
+layout: default
+permalink: /assets/zero-to-hero/flash-attention.html
+title: "flash_attn_wmma: who does what"
+---
+<style>
+  /* Site tokens (style.css) for surfaces and text; two data colors, validated for both themes
+     (the same pair as the other zero-to-hero explainers). */
+  .explainer {
+    --wave: #4f46e5; --wave-soft: #c7d2fe; --lane-text: #ffffff;
+    --kv: #f47230; --kv-soft: #fcdccb;
+    --cell: #eaeef2; --axis: #afb8c1;
+    --surface-1: var(--bg); --text-primary: var(--fg); --text-secondary: var(--muted); --grid: var(--line);
+    max-width: 988px;
+  }
+  :root[data-theme="dark"] .explainer {
+    --wave: #818cf8; --wave-soft: #312e81; --lane-text: #0d1117;
+    --kv: #e76624; --kv-soft: #4a2a1a;
+    --cell: #21262d; --axis: #484f58;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .explainer {
+      --wave: #818cf8; --wave-soft: #312e81; --lane-text: #0d1117;
+      --kv: #e76624; --kv-soft: #4a2a1a;
+      --cell: #21262d; --axis: #484f58;
+    }
+  }
+  .explainer .back { margin: 1.2em 0 0; font-size: 15px; }
+  .explainer h1 { margin-top: 0.4em; }
+  .explainer .lede { color: var(--muted); }
+  .explainer .card { margin: 0 0 2.5em; }
+  .explainer .card h2 { margin-top: 1.6em; }
+  .explainer .muted { color: var(--muted); }
+  .explainer svg { display: block; width: 100%; height: auto; margin: 1em 0; }
+  .explainer svg text { font-family: var(--font-mono); }
+  .explainer svg text:not([fill]) { fill: var(--fg); }
+  .explainer svg .sec { fill: var(--muted); }
+  .explainer .hit { cursor: pointer; }
+  .explainer .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .explainer .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .explainer .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; margin: 10px 0; }
+  .explainer .controls button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: var(--radius); background: var(--bg); color: var(--fg); cursor: pointer; }
+  .explainer .controls button.on { border-color: var(--wave); color: var(--wave); }
+  .explainer .controls code { font-size: 13px; }
+  #tip { position: fixed; pointer-events: none; background: var(--bg); color: var(--fg);
+         border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px;
+         font: 12px/1.5 var(--font-mono); white-space: pre; display: none;
+         box-shadow: 0 4px 12px rgba(0,0,0,.15); z-index: 10; }
+</style>
+<article class="container explainer">
+  <p class="back"><a href="{{ site.baseurl }}{% post_url 2026-12-22-zero-to-hero %}">← Zero to hero</a></p>
+  <h1>flash_attn_wmma: who does what</h1>
+  <p class="lede">How level 6's prefill attention splits a 512-token prompt across blocks, waves and lanes:
+    which keys each block walks through, why everything is computed transposed, how the online softmax keeps a running result,
+    and how the softmax weights go from one matrix-core instruction straight into the next without a trip through LDS.
+    The shapes are Ministral 3 14B's: 32 query heads, 8 KV heads, head dim 128. Click a block in the first diagram to follow it through the next one.</p>
+
+  <section class="card">
+    <h2>The kernel</h2>
+<div class="language-c++ highlighter-rouge" data-lang="c++"><div class="highlight"><pre class="highlight"><code id="src"></code></pre></div></div>
+  </section>
+
+  <section class="card">
+    <h2>1 · One block per 16 tokens × KV head</h2>
+    <p>The grid is <code>dim3(cdiv(T, 16), 8)</code>: a block takes 16 consecutive prompt tokens and one KV head.
+      Its 4 waves are the 4 query heads that share that KV head (GQA), so every K and V tile the block stages in LDS is used 4 times.
+      Within a wave, each of the 16 tokens is one column of the matrix-core tiles.
+      Because attention is causal, a token sees only the keys up to its own position, so blocks later in the prompt walk through more key tiles.
+      The shade and number in each block are its count of 64-key tiles.</p>
+    <div class="controls">
+      <span>cached tokens before the prompt:</span>
+      <button id="d0" class="on">d0 (empty cache)</button><button id="d4096">d4096</button>
+    </div>
+    <svg id="grid"></svg>
+    <p id="gridtxt"></p>
+  </section>
+
+  <section class="card">
+    <h2>2 · The loop over key tiles, and the causal mask</h2>
+    <p>The block loops over the keys 64 at a time, up to the last key any of its 16 tokens can see.
+      Most tiles are fully visible to all 16 tokens; only the last one or two straddle the diagonal, where the kernel masks each score with
+      <code>key &gt; last</code> (each lane's own causal limit) before the softmax. Keys past the end are loaded as zeros and are masked anyway.
+      Click a token row in the zoom to see its limit.</p>
+    <svg id="tiles"></svg>
+    <svg id="mask"></svg>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--wave)"></span>visible to the selected token</span>
+      <span><span class="sw" style="background:var(--wave-soft)"></span>visible to the block's other tokens</span>
+      <span><span class="sw" style="background:var(--cell)"></span>masked (a later token, or past the end)</span>
+    </div>
+    <p id="masktxt"></p>
+  </section>
+
+  <section class="card">
+    <h2>3 · Why everything is transposed</h2>
+    <p>A WMMA accumulator gives lane <i>l</i> column <i>l</i> % 16 of the 16 × 16 result, in rows 2<i>e</i> + <i>l</i> / 16 for <i>e</i> = 0…7.
+      The softmax needs, per query, the max and the sum over keys, and then rescales that query's running output.
+      Computed plainly, S = Q K<sup>T</sup> puts a query in a <i>row</i>, spread over 16 lanes; computed transposed,
+      S<sup>T</sup> = K Q<sup>T</sup> puts it in a <i>column</i>, which is two lanes: <i>l</i> and <i>l</i> + 16, holding the even and odd keys.
+      Pick a query:</p>
+    <div class="controls"><span>query (column)</span><span id="qbtns"></span></div>
+    <svg id="trans"></svg>
+    <p id="transtxt"></p>
+  </section>
+
+  <section class="card">
+    <h2>4 · The online softmax, tile by tile</h2>
+    <p>A lane never sees all of its query's scores at once, only one tile's worth per iteration. So it keeps a running max <i>m</i>,
+      a running sum <i>l</i> of the softmax weights e<sup><i>s</i> − <i>m</i></sup>, and the running unnormalized output <i>o</i>.
+      When a tile raises the max, everything accumulated so far was weighted against the old max, so it's rescaled by
+      α = e<sup><i>m</i><sub>old</sub> − <i>m</i><sub>new</sub></sup>. At the end, <i>o</i> / <i>l</i> is exactly the softmax-weighted average.
+      Below is one query over 4 tiles of 8 keys (scaled down from 64), with one number per value vector instead of 128.</p>
+    <div class="controls"><button id="reroll">new random scores</button></div>
+    <div id="online"></div>
+  </section>
+
+  <section class="card">
+    <h2>5 · From the scores straight into the second WMMA</h2>
+    <p>The second product, O<sup>T</sup> += V<sup>T</sup> P<sup>T</sup>, takes P<sup>T</sup> as its B operand: lane <i>l</i> must hold all 16 keys' weights for query <i>l</i> % 16.
+      After the first product each lane has only 8 of them (its parity), so it swaps 8 values with the lane 16 away (16 bytes, as four 32-bit <code>__shfl_xor</code>s).
+      The two lanes then hold the same 16 weights (on RDNA3, lanes 16–31 of a B operand duplicate lanes 0–15), in the order [even keys, odd keys].
+      A matrix product only needs both operands' keys in the <i>same</i> order, so V<sup>T</sup> is stored in LDS in that order too.</p>
+    <div class="controls"><span>lane</span><span id="lbtns"></span></div>
+    <svg id="xchg"></svg>
+  </section>
+
+  <section class="card">
+    <h2>6 · Staging V<sup>T</sup>: gather, transpose in registers, store</h2>
+    <p>The cache stores V by key: <code>vc[key, kv head, dim]</code>. The A operand of the second product needs V<sup>T</sup>, by dim, with each 16 keys in [even, odd] order.
+      Each of the 128 threads takes one dim chunk <i>c</i> (8 dims) and one permuted key chunk <i>pc</i> (8 keys: the even or odd keys of one 16-key group),
+      loads those 8 keys' 16-byte chunks, transposes the 8 × 8 block in registers, and writes 8 rows of V<sup>T</sup> as 16-byte stores
+      (with the same XOR swizzle as the GEMM). Click a cell to pick a thread.</p>
+    <svg id="vt"></svg>
+    <p id="vttxt"></p>
+  </section>
+</article>
+<div id="tip"></div>
+
+<script>
+const SRC = `typedef _Float16 half8 __attribute__((ext_vector_type(8)));    // 8 fp16s: one 16-byte chunk
+typedef _Float16 half16 __attribute__((ext_vector_type(16)));  // a WMMA A or B fragment: 16 fp16s per lane
+typedef float float8 __attribute__((ext_vector_type(8)));      // a WMMA accumulator: 8 floats per lane
+typedef int int4v __attribute__((ext_vector_type(4)));         // a half8's 16 bytes as 4 ints, for shuffles
+
+__device__ half16 concat(half8 a, half8 b) {  // as in level 5, for fp16
+  return __builtin_shufflevector(a, b, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+}
+
+constexpr int n_q_head = 32, n_kv_head = 8, head_dim = 128;
+constexpr int group_size = n_q_head / n_kv_head;             // query heads per KV head (4): one wave each
+constexpr int wave_size = 32, TILE_SIZE = 16;                // as in level 5
+constexpr int ACC_LEN = TILE_SIZE * TILE_SIZE / wave_size;   // accumulator elements per lane (8)
+constexpr int LANE_ROWS = wave_size / TILE_SIZE;             // lanes 0-15 and 16-31 hold alternate rows (2)
+constexpr int CHUNK_SIZE = 16 / sizeof(_Float16);            // fp16s per 16-byte chunk (8)
+constexpr int CHUNK_WORDS = 16 / sizeof(int);                // 32-bit words per chunk (4): __shfl_xor moves one
+constexpr int BQ = TILE_SIZE;                                // queries (tokens) per block: one per column (16)
+constexpr int BKV = 64;                                      // keys per K / V tile
+constexpr int K_CHUNKS = head_dim / CHUNK_SIZE;              // 16-byte chunks per K row (16)
+constexpr int V_CHUNKS = BKV / CHUNK_SIZE;                   // 16-byte chunks per V^T row (8)
+constexpr int D_FRAGS = head_dim / TILE_SIZE;                // 16-wide fragments over the head dims (8)
+constexpr int KEY_FRAGS = BKV / TILE_SIZE;                   // 16-wide fragments over a tile's keys (4)
+constexpr int THREADS = group_size * wave_size;              // 128
+static_assert(THREADS == V_CHUNKS * K_CHUNKS, "one thread per (key chunk, dim chunk) of the V tile");
+
+// q, out: [T, n_q_head, head_dim] fp32; kc, vc: [ctx, n_kv_head, head_dim] fp16 cache.
+// One block per (16 tokens, KV head); wave w handles query head kvh * group_size + w:
+//     flash_attn_wmma<<<dim3(cdiv(T, BQ), n_kv_head), THREADS>>>(q, kc, vc, out, T, pos, scale, ctx)
+// __launch_bounds__: without it the compiler budgets registers for up to 1024 threads and spills
+__global__ void __launch_bounds__(THREADS)
+flash_attn_wmma(const float *q_, const _Float16 *kc_, const _Float16 *vc_, float *out_, int T, const int *posp,
+                float scale, int ctx) {
+  // this tile's K and V^T in LDS as 16-byte chunks; V^T orders each 16 keys [even keys, odd keys]
+  __shared__ half8 Ks_[BKV * K_CHUNKS], Vt_[head_dim * V_CHUNKS];
+  view32<half8, BKV, K_CHUNKS> Ks(Ks_);            // [key, dim chunk]
+  view32<half8, head_dim, V_CHUNKS> Vt(Vt_);       // [dim, key chunk]
+  view32<half8, KEY_FRAGS, TILE_SIZE, K_CHUNKS> Kf(Ks_);  // the same tiles as fragments:
+  view32<half8, D_FRAGS, TILE_SIZE, V_CHUNKS> Vf(Vt_);    //   [fragment][row in fragment][chunk]
+  // the GEMM's XOR swizzle: chunk c of row r is stored at column c ^ (r % chunks per row)
+  auto kswz = [](int r, int c) { return c ^ (r % K_CHUNKS); };
+  auto vswz = [](int r, int c) { return c ^ (r % V_CHUNKS); };
+  view32<const float, dyn, n_q_head, D_FRAGS, TILE_SIZE> q(q_, T);  // [token][head][fragment][dim in fragment]
+  view32<const half8, dyn, n_kv_head, K_CHUNKS> kc((const half8 *)kc_, ctx), vc((const half8 *)vc_, ctx);
+  view32<float, dyn, n_q_head, D_FRAGS, ACC_LEN, LANE_ROWS> out(out_, T);  // dim = 16 fragment + 2 e + half
+
+  int tid = threadIdx.x, lane = tid % wave_size, wave = tid / wave_size;
+  int col = lane % TILE_SIZE, half = lane / TILE_SIZE;
+  int kvh = blockIdx.y, qh = kvh * group_size + wave, t0 = blockIdx.x * BQ;
+  int pos0 = *posp;                     // tokens already in the cache before this prompt
+  int n_keys = pos0 + min(t0 + BQ, T);  // keys any of the block's 16 queries can see
+  int last = pos0 + t0 + col;           // causal limit: the last key this lane's query can see
+
+  // Q^T as B operands, pre-scaled: lane l holds query l % 16, 16 dims per fragment
+  half16 qb[D_FRAGS];
+  int tq = min(t0 + col, T - 1);
+  for (int kk = 0; kk < D_FRAGS; kk++)
+    for (int d = 0; d < TILE_SIZE; d++)
+      qb[kk][d] = q[tq, qh, kk, d] * scale;
+  float8 o[D_FRAGS] = {};  // O^T: element e of fragment nt is dim 16 nt + 2 e + half, query col
+  float m = -INFINITY, l = 0;  // this lane's query: running max and running sum of the softmax weights
+
+  for (int j0 = 0; j0 < n_keys; j0 += BKV) {
+    // K tile -> LDS, as is
+    for (int i = tid; i < BKV * K_CHUNKS; i += THREADS) {
+      int r = i / K_CHUNKS, c = i % K_CHUNKS;
+      Ks[r, kswz(r, c)] = j0 + r < n_keys ? kc[j0 + r, kvh, c] : half8{};
+    }
+    // V tile -> LDS, transposed: thread (pc, c) gathers dim chunk c of the 8 keys in permuted key
+    // chunk pc (16-key group pc / 2, its even or odd keys by pc % 2) and transposes them in registers
+    int pc = tid / K_CHUNKS, c = tid % K_CHUNKS, k0 = pc / 2 * TILE_SIZE + pc % 2;
+    half8 v[CHUNK_SIZE];
+    for (int i = 0; i < CHUNK_SIZE; i++) {
+      int j = j0 + k0 + 2 * i;
+      v[i] = j < n_keys ? vc[j, kvh, c] : half8{};
+    }
+    for (int e = 0; e < CHUNK_SIZE; e++) {
+      int d = c * CHUNK_SIZE + e;
+      Vt[d, vswz(d, pc)] = half8{v[0][e], v[1][e], v[2][e], v[3][e], v[4][e], v[5][e], v[6][e], v[7][e]};
+    }
+    __syncthreads();
+
+    // S^T = K Q^T: element e of fragment nt is key 16 nt + 2 e + half, query col
+    float8 s[KEY_FRAGS] = {};
+#pragma unroll 1  // rolled kk loops save registers (fully unrolled: ~15% slower at d4096)
+    for (int kk = 0; kk < D_FRAGS; kk++)
+      for (int nt = 0; nt < KEY_FRAGS; nt++) {
+        half16 a = concat(Kf[nt, col, kswz(col, 2 * kk)], Kf[nt, col, kswz(col, 2 * kk + 1)]);
+        s[nt] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(a, qb[kk], s[nt]);
+      }
+
+    // online softmax: mask keys past the causal limit, then the tile's max; the lane 16 away
+    // holds the same query's other keys (the other parity)
+    float mx = -INFINITY;
+    for (int nt = 0; nt < KEY_FRAGS; nt++)
+      for (int e = 0; e < ACC_LEN; e++) {
+        if (j0 + nt * TILE_SIZE + LANE_ROWS * e + half > last)
+          s[nt][e] = -INFINITY;
+        mx = fmaxf(mx, s[nt][e]);
+      }
+    mx = fmaxf(mx, __shfl_xor(mx, TILE_SIZE));
+    float m_new = fmaxf(m, mx), alpha = expf(m - m_new);  // alpha rescales what's accumulated so far
+    m = m_new;
+    l *= alpha;
+    for (int nt = 0; nt < D_FRAGS; nt++)
+      o[nt] *= alpha;
+
+    // P^T as B operands: each lane has 8 of a fragment's 16 keys (one parity), gets the other 8
+    // from the lane 16 away, and puts them in V^T's order: [even keys, odd keys]
+    half16 pb[KEY_FRAGS];
+    for (int nt = 0; nt < KEY_FRAGS; nt++) {
+      half8 mine;
+      for (int e = 0; e < ACC_LEN; e++) {
+        float p = expf(s[nt][e] - m_new);  // unnormalized softmax weight
+        l += p;
+        mine[e] = p;
+      }
+      int4v mi = __builtin_bit_cast(int4v, mine), oi;
+      for (int i = 0; i < CHUNK_WORDS; i++)
+        oi[i] = __shfl_xor(mi[i], TILE_SIZE);
+      half8 other = __builtin_bit_cast(half8, oi);
+      pb[nt] = half ? concat(other, mine) : concat(mine, other);
+    }
+
+    // O^T += V^T P^T
+#pragma unroll 1
+    for (int kk = 0; kk < KEY_FRAGS; kk++)
+      for (int nt = 0; nt < D_FRAGS; nt++) {
+        half16 a = concat(Vf[nt, col, vswz(col, 2 * kk)], Vf[nt, col, vswz(col, 2 * kk + 1)]);
+        o[nt] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(a, pb[kk], o[nt]);
+      }
+    __syncthreads();  // everyone is done with this tile before it's overwritten
+  }
+
+  l += __shfl_xor(l, TILE_SIZE);  // the two half-waves summed different keys
+  int t = t0 + col;
+  if (t < T)
+    for (int nt = 0; nt < D_FRAGS; nt++)
+      for (int e = 0; e < ACC_LEN; e++)
+        out[t, qh, nt, e, half] = o[nt][e] / l;
+}`;
+
+const KW = new Set(['const', 'constexpr', 'template', 'typedef', 'using', 'class', 'return', 'if', 'for', 'auto',
+                    'static_assert', '__global__', '__device__', '__shared__', '__launch_bounds__', 'bool', 'true', 'false']);
+const TY = new Set(['int', 'float', 'void', 'size_t', 'short', 'uint16_t', 'uint32_t', 'float4', 'float8', '_Float16',
+                    'half8', 'half16', 'int4v']);
+function showCode(id, text) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  document.getElementById(id).innerHTML = text.split('\n').map(line => {
+    if (/^\s*#/.test(line)) return '<span class="cp">' + esc(line) + '</span>';
+    const i = line.indexOf('//');
+    const code = i < 0 ? line : line.slice(0, i), comment = i < 0 ? '' : line.slice(i);
+    const out = code.replace(/("[^"]*")|([A-Za-z_]\w*)|(0x[0-9a-fA-F]+u?|\d+\.\d*f?|\d+)|([^A-Za-z_\d"]+)/g, (m, str, ident, num, other) => {
+      if (str) return '<span class="s">' + esc(str) + '</span>';
+      if (ident) return KW.has(ident) ? '<span class="k">' + ident + '</span>'
+                      : TY.has(ident) ? '<span class="kt">' + ident + '</span>' : ident;
+      if (num) return '<span class="' + (num.includes('.') ? 'mf' : 'mi') + '">' + num + '</span>';
+      return esc(other);
+    });
+    return out + (comment ? '<span class="c1">' + esc(comment) + '</span>' : '');
+  }).join('\n');
+}
+showCode('src', SRC);
+
+const T = 512, BQ = 16, BKV = 64, NKV = 8, G = 4, NBX = T / BQ;
+let depth = 0, sel = { bx: 9, by: 2 }, selRow = 5, selQ = 3, selLane = 3, selTid = 37;
+
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+const tip = document.getElementById('tip');
+function hover(node, textFn) {
+  node.addEventListener('mousemove', ev => {
+    tip.textContent = textFn(); tip.style.display = 'block';
+    const r = tip.getBoundingClientRect();
+    let x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+    if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  node.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+}
+const fmt = n => n.toLocaleString('en-US');
+function buttons(id, n, cur, label, onPick) {
+  const box = document.getElementById(id);
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('button'); b.textContent = label(i); if (i === cur) b.classList.add('on');
+    b.addEventListener('click', () => { [...box.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); onPick(i); });
+    box.appendChild(b);
+  }
+}
+
+const nKeys = bx => depth + Math.min(bx * BQ + BQ, T);          // keys the block's 16 tokens can see, together
+const nTiles = bx => Math.ceil(nKeys(bx) / BKV);
+
+// ---------- 1: the grid ----------
+function drawGrid() {
+  const svg = document.getElementById('grid'); clear(svg);
+  const x0 = 78, top = 34, cw = 25, gx = 2, ch = 26, gy = 3;
+  svg.setAttribute('viewBox', `0 0 ${x0 + NBX * (cw + gx) + 10} ${top + NKV * (ch + gy) + 22}`);
+  el('text', { x: x0, y: 12, 'font-size': 11, class: 'sec' }, svg, `prompt tokens, 16 per block → ${NBX} blocks (blockIdx.x)`);
+  for (let bx = 0; bx < NBX; bx += 4)
+    el('text', { x: x0 + bx * (cw + gx), y: top - 6, 'font-size': 9, class: 'sec' }, svg, `t ${bx * BQ}`);
+  const maxT = nTiles(NBX - 1);
+  for (let g = 0; g < NKV; g++) {
+    const y = top + g * (ch + gy);
+    el('text', { x: x0 - 8, y: y + ch / 2 + 4, 'text-anchor': 'end', 'font-size': 10 }, svg, `KV head ${g}`);
+    for (let bx = 0; bx < NBX; bx++) {
+      const x = x0 + bx * (cw + gx), nt = nTiles(bx), isSel = bx === sel.bx && g === sel.by;
+      const grp = el('g', { class: 'hit' }, svg);
+      el('rect', { x, y, width: cw, height: ch, rx: 3, fill: isSel ? 'var(--wave)' : 'var(--wave-soft)',
+                   'fill-opacity': isSel ? 1 : (0.3 + 0.7 * nt / maxT).toFixed(2) }, grp);
+      el('text', { x: x + cw / 2, y: y + ch / 2 + 3.5, 'text-anchor': 'middle', 'font-size': nt > 99 ? 7.5 : 9,
+                   fill: isSel ? 'var(--lane-text)' : 'var(--text-primary)' }, grp, nt);
+      hover(grp, () => `block (blockIdx.x ${bx}, blockIdx.y ${g})\ntokens ${bx * BQ}–${bx * BQ + 15}, KV head ${g}\nwaves 0–3 = query heads ${g * G}–${g * G + 3}\nkeys 0–${nKeys(bx) - 1}: ${nt} tiles of 64\n${nt * 64} WMMAs per wave (32 for S^T + 32 for O^T per tile)`);
+      grp.addEventListener('click', () => { sel = { bx, by: g }; drawGrid(); drawTiles(); });
+    }
+  }
+  let tot = 0; for (let bx = 0; bx < NBX; bx++) tot += nTiles(bx) * NKV;
+  document.getElementById('gridtxt').innerHTML =
+    `<b>${NBX * NKV} blocks</b> of 128 threads (4 waves), ${nTiles(0)}–${maxT} key tiles each, ${fmt(tot)} tiles in all.
+     ` + (depth === 0
+      ? `With an empty cache the work is a triangle: the first block's tokens see at most 16 keys (1 tile), the last block's up to 512 (8 tiles).`
+      : `With 4096 tokens already cached every token sees those too, so the triangle is a thin layer on top and the work is nearly even.`) +
+    ` Each block uses 32 KB of LDS: a 64-key K tile and the 128 × 64 V<sup>T</sup> tile, 16 KB each.`;
+}
+for (const [id, d] of [['d0', 0], ['d4096', 4096]]) document.getElementById(id).addEventListener('click', () => {
+  depth = d; document.getElementById('d0').classList.toggle('on', d === 0); document.getElementById('d4096').classList.toggle('on', d !== 0);
+  drawGrid(); drawTiles(); });
+
+// ---------- 2: key tiles and the mask ----------
+function drawTiles() {
+  const svg = document.getElementById('tiles'); clear(svg);
+  const t0 = sel.bx * BQ, nk = nKeys(sel.bx), n = nTiles(sel.bx), lo = depth + t0;   // lo: the smallest causal limit in the block
+  const x0 = 10, top = 30, tw = Math.min(56, Math.floor(880 / n)), th = 26;
+  svg.setAttribute('viewBox', `0 0 900 ${top + th + 30}`);
+  el('text', { x: x0, y: 14, 'font-size': 11, 'font-weight': 700 }, svg,
+     `block (${sel.bx}, ${sel.by}): tokens ${t0}–${t0 + 15} at positions ${depth + t0}–${depth + t0 + 15}, ${n} key tile${n > 1 ? 's' : ''}`);
+  for (let k = 0; k < n; k++) {
+    const j0 = k * BKV, straddles = j0 + BKV - 1 > lo, x = x0 + k * tw, grp = el('g', {}, svg);
+    el('rect', { x, y: top, width: tw - 2, height: th, rx: 3, fill: straddles ? 'var(--kv)' : 'var(--kv-soft)' }, grp);
+    if (tw >= 24) el('text', { x: x + tw / 2 - 1, y: top + th / 2 + 3.5, 'text-anchor': 'middle', 'font-size': tw >= 40 ? 9 : 7.5,
+                               fill: straddles ? 'var(--lane-text)' : 'var(--text-primary)' }, grp, tw >= 40 ? `${j0}–${j0 + 63}` : j0);
+    hover(grp, () => `tile ${k}: keys ${j0}–${j0 + 63}` + (j0 + 63 >= nk ? ` (keys ${nk}–${j0 + 63} past the end: loaded as 0)` : '') +
+                     (straddles ? `\nstraddles the diagonal: some scores masked` : `\nvisible to all 16 tokens`));
+  }
+  el('text', { x: x0, y: top + th + 18, 'font-size': 10.5, class: 'sec' }, svg, 'light: visible to all 16 tokens · dark: straddles the diagonal, zoomed below');
+  drawMask();
+}
+function drawMask() {
+  const svg = document.getElementById('mask'); clear(svg);
+  const t0 = sel.bx * BQ, nk = nKeys(sel.bx), n = nTiles(sel.bx), lo = depth + t0;
+  const tiles = []; for (let k = 0; k < n; k++) if (k * BKV + BKV - 1 > lo) tiles.push(k);
+  const ncol = tiles.length * BKV, x0 = 64, top = 30, cw = Math.floor(830 / ncol), ch = 15;
+  svg.setAttribute('viewBox', `0 0 ${x0 + ncol * cw + 20} ${top + 16 * ch + 26}`);
+  el('text', { x: x0, y: 12, 'font-size': 11, 'font-weight': 700 }, svg, `zoom: the tile${tiles.length > 1 ? 's' : ''} that straddle the diagonal, one cell per (token, key)`);
+  tiles.forEach((k, ti) => {
+    for (let jj = 0; jj < BKV; jj += 16)
+      el('text', { x: x0 + (ti * BKV + jj) * cw, y: top - 5, 'font-size': 9, class: 'sec' }, svg, `key ${k * BKV + jj}`);
+    el('line', { x1: x0 + ti * BKV * cw - 1, x2: x0 + ti * BKV * cw - 1, y1: top - 2, y2: top + 16 * ch, stroke: 'var(--fg)', 'stroke-width': 1 }, svg);
+  });
+  for (let r = 0; r < 16; r++) {
+    const t = t0 + r, last = depth + t, y = top + r * ch, grp = el('g', { class: 'hit' }, svg);
+    el('text', { x: x0 - 6, y: y + ch - 4, 'text-anchor': 'end', 'font-size': 9, fill: r === selRow ? 'var(--text-primary)' : 'var(--text-secondary)',
+                 'font-weight': r === selRow ? 700 : 400 }, grp, `t ${t}`);
+    tiles.forEach((k, ti) => {
+      for (let jj = 0; jj < BKV; jj++) {
+        const key = k * BKV + jj, vis = key <= last;
+        el('rect', { x: x0 + (ti * BKV + jj) * cw, y, width: cw - (cw > 6 ? 1 : 0.5), height: ch - 1,
+                     fill: vis ? (r === selRow ? 'var(--wave)' : 'var(--wave-soft)') : 'var(--cell)' }, grp);
+      }
+    });
+    hover(grp, () => `token ${t} (lanes ${r} and ${r + 16} of every wave)\nposition ${last}: sees keys 0–${last}`);
+    grp.addEventListener('click', () => { selRow = r; drawMask(); });
+  }
+  const t = t0 + selRow, last = depth + t;
+  document.getElementById('masktxt').innerHTML =
+    `Token ${t} is column ${selRow} of the block's tiles, so lanes ${selRow} and ${selRow + 16} of each wave hold its scores. Its causal limit is
+     <code>last = ${last}</code>: ` + (last + 1 <= tiles[tiles.length - 1] * BKV + 63
+      ? `in these tiles its scores for keys ${last + 1}–${tiles[tiles.length - 1] * BKV + 63} are set to −∞ before the max,
+     so their weights e<sup>−∞</sup> come out as exactly 0.`
+      : `it's the tile's last key, so none of its scores here are masked.`) + (nk % BKV ? ` Keys ${nk}–${n * BKV - 1} come after the block's last token: the kernel loads zeros instead and they're masked for every token.` : '');
+}
+
+// ---------- 3: transposed vs plain ----------
+function drawTrans() {
+  const svg = document.getElementById('trans'); clear(svg);
+  const cs = 22, g = 2, x0 = 52, top = 40, x1 = x0 + 16 * (cs + g) + 70;
+  svg.setAttribute('viewBox', `0 0 ${x1 + 16 * (cs + g) + 10} ${top + 16 * (cs + g) + 10}`);
+  el('text', { x: x0, y: 12, 'font-size': 11, 'font-weight': 700 }, svg, 'Sᵀ = K Qᵀ (the kernel)');
+  el('text', { x: x0, y: 26, 'font-size': 10, class: 'sec' }, svg, 'rows: keys · columns: queries');
+  el('text', { x: x1, y: 12, 'font-size': 11, 'font-weight': 700 }, svg, 'S = Q Kᵀ (plain)');
+  el('text', { x: x1, y: 26, 'font-size': 10, class: 'sec' }, svg, 'rows: queries · columns: keys');
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+    const lane = c + 16 * (r % 2), e = r >> 1;
+    for (const [xb, isT] of [[x0, true], [x1, false]]) {
+      const key = isT ? r : c, q = isT ? c : r, hot = q === selQ;
+      const fill = !hot ? 'var(--cell)' : isT ? (lane < 16 ? 'var(--wave)' : 'var(--kv)') : 'var(--wave)';
+      const x = xb + c * (cs + g), y = top + r * (cs + g), grp = el('g', {}, svg);
+      el('rect', { x, y, width: cs, height: cs, rx: 2, fill }, grp);
+      el('text', { x: x + cs / 2, y: y + cs / 2 + 3, 'text-anchor': 'middle', 'font-size': 7.5,
+                   fill: hot ? 'var(--lane-text)' : 'var(--text-secondary)' }, grp, `L${lane}`);
+      hover(grp, () => `query ${q}, key ${key}\nlane ${lane}, element ${e}`);
+    }
+  }
+  for (let i = 0; i < 16; i++) {
+    el('text', { x: x0 - 6, y: top + i * (cs + g) + cs / 2 + 3, 'text-anchor': 'end', 'font-size': 8.5, class: 'sec' }, svg, `k${i}`);
+    el('text', { x: x1 - 6, y: top + i * (cs + g) + cs / 2 + 3, 'text-anchor': 'end', 'font-size': 8.5, class: 'sec' }, svg, `q${i}`);
+  }
+  const h = selQ % 2 ? '16–31' : '0–15';
+  document.getElementById('transtxt').innerHTML =
+    `<b>Transposed:</b> query ${selQ} is lanes ${selQ} (even keys) and ${selQ + 16} (odd keys), 8 scores each per fragment.
+     Its max over a 64-key tile is a max over each lane's own 32 registers plus <b>one</b> shuffle with the lane 16 away,
+     and rescaling its running output is one multiply by one scalar, because column ${selQ} of O<sup>T</sup> lives in the same two lanes.
+     <br><b>Plain:</b> query ${selQ} is element ${selQ >> 1} of lanes ${h}, so its max needs a reduction across 16 lanes (4 shuffle rounds) per fragment,
+     and every lane holds pieces of 8 different queries, each with its own running max and rescale factor.`;
+}
+buttons('qbtns', 16, selQ, i => i, i => { selQ = i; drawTrans(); });
+
+// ---------- 4: online softmax ----------
+let seed = 7;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+function drawOnline() {
+  const NT = 4, KT = 8, s = [], v = [];
+  for (let k = 0; k < NT; k++) for (let j = 0; j < KT; j++) { s.push(rnd() * 4 - 2 + 0.8 * k * rnd()); v.push(rnd() * 2 - 1); }
+  const f = x => x.toFixed(4);
+  let m = -Infinity, l = 0, o = 0, rows = '';
+  for (let k = 0; k < NT; k++) {
+    const ts = s.slice(k * KT, k * KT + KT), tv = v.slice(k * KT, k * KT + KT), mx = Math.max(...ts);
+    const mNew = Math.max(m, mx), alpha = Math.exp(m - mNew);
+    l *= alpha; o *= alpha;
+    ts.forEach((x, j) => { const p = Math.exp(x - mNew); l += p; o += p * tv[j]; });
+    rows += `<tr><td>${k}</td><td>${ts.map(x => x.toFixed(1)).join(' ')}</td><td>${f(mx)}</td><td>${f(mNew)}</td>
+             <td>${k === 0 ? '0 (nothing yet)' : f(alpha) + (alpha < 1 ? '' : ' (max unchanged)')}</td><td>${f(l)}</td><td>${f(o)}</td><td>${f(o / l)}</td></tr>`;
+    m = mNew;
+  }
+  const M = Math.max(...s); let L = 0, O = 0; s.forEach((x, i) => { const p = Math.exp(x - M); L += p; O += p * v[i]; });
+  document.getElementById('online').innerHTML =
+    `<table><thead><tr><th>tile</th><th>its 8 scores</th><th>tile max</th><th>m</th><th>α = e<sup>m<sub>old</sub> − m</sup></th><th>l</th><th>o</th><th>o / l</th></tr></thead>
+     <tbody>${rows}</tbody></table>
+     <p>Softmax over all 32 scores at once: <b>${f(O / L)}</b>. The running result after the last tile: <b>${f(o / l)}</b>
+     (difference ${Math.abs(O / L - o / l).toExponential(1)}). The kernel does exactly this per lane, with 64-key tiles and 128-dim value vectors,
+     and divides by <i>l</i> once at the very end.</p>`;
+}
+document.getElementById('reroll').addEventListener('click', drawOnline);
+
+// ---------- 5: the P^T exchange ----------
+function drawXchg() {
+  const svg = document.getElementById('xchg'); clear(svg);
+  const sw = 40, g = 2, x0 = 190, rh = 26, c = selLane;
+  const rowsY = [34, 64, 130, 160, 226];
+  svg.setAttribute('viewBox', `0 0 ${x0 + 16 * (sw + g) + 10} 270`);
+  const slot = (x, y, txt, fill, dark) => {
+    el('rect', { x, y, width: sw, height: rh - 4, rx: 3, fill }, svg);
+    el('text', { x: x + sw / 2, y: y + rh / 2 + 1, 'text-anchor': 'middle', 'font-size': 10, fill: dark ? 'var(--lane-text)' : 'var(--text-primary)' }, svg, txt);
+  };
+  el('text', { x: 10, y: 20, 'font-size': 11, 'font-weight': 700 }, svg, `after Sᵀ = K Qᵀ: query ${c}'s weights for keys 0–15 of one fragment`);
+  [[c, 0], [c + 16, 1]].forEach(([ln, par], i) => {
+    el('text', { x: x0 - 10, y: rowsY[i] + 15, 'text-anchor': 'end', 'font-size': 11 }, svg, `lane ${ln}  (mine)`);
+    for (let e = 0; e < 8; e++) slot(x0 + e * (sw + g), rowsY[i], `k${2 * e + par}`, par ? 'var(--kv)' : 'var(--wave)', true);
+  });
+  el('text', { x: x0 + 8 * (sw + g) + 10, y: 54, 'font-size': 10.5, class: 'sec' }, svg, 'element e of lane l is key 2e + l / 16');
+  el('text', { x: 10, y: 114, 'font-size': 11, 'font-weight': 700 }, svg, `swap 8 values with __shfl_xor(·, 16), then pb = half ? concat(other, mine) : concat(mine, other)`);
+  [[c, 0], [c + 16, 1]].forEach(([ln, par], i) => {
+    el('text', { x: x0 - 10, y: rowsY[2 + i] + 15, 'text-anchor': 'end', 'font-size': 11 }, svg, `lane ${ln}  pb (B operand)`);
+    for (let j = 0; j < 16; j++) {
+      const key = j < 8 ? 2 * j : 2 * (j - 8) + 1, fromEven = key % 2 === 0;
+      slot(x0 + j * (sw + g), rowsY[2 + i], `k${key}`, fromEven ? 'var(--wave)' : 'var(--kv)', true);
+    }
+  });
+  el('text', { x: 10, y: 210, 'font-size': 11, 'font-weight': 700 }, svg, 'any row d of Vᵀ in LDS (the A operand): the same key order');
+  el('text', { x: x0 - 10, y: rowsY[4] + 15, 'text-anchor': 'end', 'font-size': 11 }, svg, 'Vᵀ[d, keys 0–15]');
+  for (let j = 0; j < 16; j++) slot(x0 + j * (sw + g), rowsY[4], `k${j < 8 ? 2 * j : 2 * (j - 8) + 1}`, 'var(--cell)', false);
+  el('text', { x: x0, y: 262, 'font-size': 10.5, class: 'sec' }, svg,
+     `Σ over the 16 slots of Vᵀ[d, ·] · pb[·] is Σ over keys 0–15 of V[key, d] · P[${c}, key]: the order doesn't matter as long as it matches`);
+}
+buttons('lbtns', 16, selLane, i => i, i => { selLane = i; drawXchg(); });
+
+// ---------- 6: staging V^T ----------
+function drawVt() {
+  const svg = document.getElementById('vt'); clear(svg);
+  const pc = Math.floor(selTid / 16), c = selTid % 16, k0 = Math.floor(pc / 2) * 16 + pc % 2;
+  const x0 = 70, top = 34, cw = 12, ch = 14;
+  const yB = top + 16 * ch + 50, bs = 34, bh = 18, xR = x0 + 8 * (bs + 2) + 120;
+  svg.setAttribute('viewBox', `0 0 ${x0 + 64 * cw + 10} ${yB + 8 * (bh + 2) + 40}`);
+  el('text', { x: x0, y: 12, 'font-size': 11, 'font-weight': 700 }, svg, 'the V tile in the cache: 64 keys × 16 dim chunks (8 dims, 16 bytes each)');
+  for (let k = 0; k < 64; k += 16) el('text', { x: x0 + k * cw, y: top - 5, 'font-size': 9, class: 'sec' }, svg, `key ${k}`);
+  for (let cc = 0; cc < 16; cc++) {
+    el('text', { x: x0 - 6, y: top + cc * ch + ch - 4, 'text-anchor': 'end', 'font-size': 8.5, class: 'sec' }, svg, `c ${cc}`);
+    for (let k = 0; k < 64; k++) {
+      const opc = Math.floor(k / 16) * 2 + k % 2, tid = opc * 16 + cc, mine = tid === selTid, samePc = opc === pc;
+      const grp = el('g', { class: 'hit' }, svg);
+      el('rect', { x: x0 + k * cw, y: top + cc * ch, width: cw - 1, height: ch - 1, rx: 1.5,
+                   fill: mine ? 'var(--wave)' : samePc ? 'var(--wave-soft)' : 'var(--cell)' }, grp);
+      hover(grp, () => `key ${k}, dims ${cc * 8}–${cc * 8 + 7}\nloaded by tid ${tid} (pc ${opc}, c ${cc})`);
+      grp.addEventListener('click', () => { selTid = tid; drawVt(); });
+    }
+  }
+  el('text', { x: x0, y: top + 16 * ch + 16, 'font-size': 10.5, class: 'sec' }, svg,
+     `dark: tid ${selTid}'s 8 chunks (pc ${pc}: the ${pc % 2 ? 'odd' : 'even'} keys of keys ${k0 - pc % 2}–${k0 - pc % 2 + 15}) · light: the other 15 threads with the same pc`);
+  // the 8 x 8 transpose
+  el('text', { x: x0, y: yB - 10, 'font-size': 11, 'font-weight': 700 }, svg, 'loaded: v[i] = key ' + `${k0} + 2i, dims ${c * 8}–${c * 8 + 7}`);
+  el('text', { x: xR, y: yB - 10, 'font-size': 11, 'font-weight': 700 }, svg, `stored: Vᵀ row d = ${c * 8} + e, at column ${pc} ^ (d % 8)`);
+  for (let i = 0; i < 8; i++) {
+    el('text', { x: x0 - 6, y: yB + i * (bh + 2) + 13, 'text-anchor': 'end', 'font-size': 9, class: 'sec' }, svg, `k${k0 + 2 * i}`);
+    const d = c * 8 + i;
+    el('text', { x: xR - 6, y: yB + i * (bh + 2) + 13, 'text-anchor': 'end', 'font-size': 9, class: 'sec' }, svg, `d${d} → col ${pc ^ (d % 8)}`);
+    for (let e = 0; e < 8; e++) {
+      const diag = i === e;
+      el('rect', { x: x0 + e * (bs + 2), y: yB + i * (bh + 2), width: bs, height: bh, rx: 2, fill: diag ? 'var(--wave)' : 'var(--wave-soft)' }, svg);
+      el('text', { x: x0 + e * (bs + 2) + bs / 2, y: yB + i * (bh + 2) + 12.5, 'text-anchor': 'middle', 'font-size': 8.5,
+                   fill: diag ? 'var(--lane-text)' : 'var(--text-primary)' }, svg, `v${i}[${e}]`);
+      el('rect', { x: xR + 50 + e * (bs + 2), y: yB + i * (bh + 2), width: bs, height: bh, rx: 2, fill: diag ? 'var(--wave)' : 'var(--wave-soft)' }, svg);
+      el('text', { x: xR + 50 + e * (bs + 2) + bs / 2, y: yB + i * (bh + 2) + 12.5, 'text-anchor': 'middle', 'font-size': 8.5,
+                   fill: diag ? 'var(--lane-text)' : 'var(--text-primary)' }, svg, `v${e}[${i}]`);
+    }
+  }
+  el('text', { x: x0, y: yB + 8 * (bh + 2) + 22, 'font-size': 10.5, class: 'sec' }, svg,
+     'rows of the left block become columns of the right one: 8 loads of 16 bytes in, 8 stores of 16 bytes out, nothing else through LDS');
+  const keys = []; for (let i = 0; i < 8; i++) keys.push(k0 + 2 * i);
+  document.getElementById('vttxt').innerHTML =
+    `Thread ${selTid} is <code>pc = ${selTid} / 16 = ${pc}</code>, <code>c = ${selTid} % 16 = ${c}</code>, so <code>k0 = ${pc} / 2 · 16 + ${pc} % 2 = ${k0}</code>:
+     it loads keys ${keys.join(', ')} (dims ${c * 8}–${c * 8 + 7}) and writes column ${pc} of V<sup>T</sup> rows ${c * 8}–${c * 8 + 7}, which is
+     ${pc % 2 ? 'the second' : 'the first'} half of key group ${Math.floor(pc / 2)} in [even, odd] order.
+     A wave is 32 threads = 2 values of pc × 16 dim chunks, so each of its 8 loads reads 2 keys' rows whole (2 × 256 contiguous bytes), 16 keys in all.`;
+}
+
+drawGrid(); drawTiles(); drawTrans(); drawOnline(); drawXchg(); drawVt();
+</script>

@@ -1,0 +1,613 @@
+---
+layout: default
+permalink: /assets/zero-to-hero/split-k.html
+title: "Split-K decode attention: who does what"
+---
+<style>
+  /* Site tokens (style.css) for surfaces and text; two data colors, validated for both themes
+     (the same pair as the attention_naive explainer). */
+  .explainer {
+    --wave: #4f46e5; --wave-soft: #c7d2fe; --lane-text: #ffffff;
+    --kv: #f47230; --kv-soft: #fcdccb;
+    --cell: #eaeef2; --axis: #afb8c1;
+    --surface-1: var(--bg); --text-primary: var(--fg); --text-secondary: var(--muted); --grid: var(--line);
+    max-width: 988px;
+  }
+  :root[data-theme="dark"] .explainer {
+    --wave: #818cf8; --wave-soft: #312e81; --lane-text: #0d1117;
+    --kv: #e76624; --kv-soft: #4a2a1a;
+    --cell: #21262d; --axis: #484f58;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .explainer {
+      --wave: #818cf8; --wave-soft: #312e81; --lane-text: #0d1117;
+      --kv: #e76624; --kv-soft: #4a2a1a;
+      --cell: #21262d; --axis: #484f58;
+    }
+  }
+  .explainer .back { margin: 1.2em 0 0; font-size: 15px; }
+  .explainer h1 { margin-top: 0.4em; }
+  .explainer .lede { color: var(--muted); }
+  .explainer .card { margin: 0 0 2.5em; }
+  .explainer .card h2 { margin-top: 1.6em; }
+  .explainer .muted { color: var(--muted); }
+  .explainer svg { display: block; width: 100%; height: auto; margin: 1em 0; }
+  .explainer svg text { font-family: var(--font-mono); }
+  .explainer svg text:not([fill]) { fill: var(--fg); }
+  .explainer svg .sec { fill: var(--muted); }
+  .explainer .hit { cursor: pointer; }
+  .explainer .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .explainer .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .explainer .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; margin: 10px 0; }
+  .explainer .controls input[type=range] { flex: 1 1 260px; }
+  .explainer .controls button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: var(--radius); background: var(--bg); color: var(--fg); cursor: pointer; }
+  .explainer .controls button.on { border-color: var(--wave); color: var(--wave); }
+  .explainer .controls code { font-size: 13px; }
+  .explainer table.walk { display: table; font-size: 14px; }
+  .explainer table.walk td, .explainer table.walk th { padding: 4px 10px; vertical-align: top; text-align: right; }
+  .explainer table.walk th { color: var(--muted); font-weight: 600; }
+  .explainer table.walk td { font-family: var(--font-mono); font-size: 13px; }
+  #tip { position: fixed; pointer-events: none; background: var(--bg); color: var(--fg);
+         border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px;
+         font: 12px/1.5 var(--font-mono); white-space: pre; display: none;
+         box-shadow: 0 4px 12px rgba(0,0,0,.15); z-index: 10; }
+</style>
+<article class="container explainer">
+  <p class="back"><a href="{{ site.baseurl }}{% post_url 2026-12-22-zero-to-hero %}">← Zero to hero</a></p>
+  <h1>Split-K decode attention: who does what</h1>
+  <p class="lede">How level 4's decode attention spreads one new token's attention over the whole GPU: which block handles which keys,
+    how a block's 256 threads are arranged for each phase, and how the per-chunk results are merged.
+    The diagrams use the model's real sizes (32 query heads, 8 KV heads, head dim 128) and a cache with room for 4224 positions.
+    Drag the slider to change how many keys are in the cache, and click a block to follow it through the rest.</p>
+
+  <section class="card">
+    <h2>The kernels</h2>
+    <p class="muted">Two launches per layer: <code>attn_decode_split</code> does the attention one chunk at a time, and <code>attn_decode_merge</code> combines the chunks.</p>
+<div class="language-c++ highlighter-rouge" data-lang="c++"><div class="highlight"><pre class="highlight"><code id="src"></code></pre></div></div>
+  </section>
+
+  <section class="card">
+    <h2>1 · One block per (KV head, chunk)</h2>
+    <p>The grid is <code>dim3(n_kv_head, n_chunks)</code>: one row per KV head (<code>g = blockIdx.x</code>) and one column per 256-key chunk (<code>c = blockIdx.y</code>).
+      <code>n_chunks = cdiv(max_ctx, 256)</code> is fixed by the cache's capacity, so the launch never changes from step to step; only <code>*pos</code> does.</p>
+    <div class="controls">
+      <span>keys in the cache, <code>n_keys = *pos + 1</code>:</span>
+      <input type="range" id="nk" min="1" max="4224" value="4097">
+      <b id="nkv"></b>
+      <button data-n="20">20</button><button data-n="300">300</button><button data-n="4097">4097 (d4096)</button>
+    </div>
+    <svg id="grid"></svg>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--wave)"></span>full chunk: 256 keys</span>
+      <span><span class="sw" style="background:var(--wave-soft)"></span>partly full chunk</span>
+      <span><span class="sw" style="background:var(--cell);border:1px solid var(--axis)"></span>past *pos: writes max = −∞ and exits</span>
+      <span><span class="sw" style="background:none;border:2px solid var(--kv)"></span>selected block</span>
+    </div>
+    <p id="gridtxt" style="margin-top:12px"></p>
+  </section>
+
+  <section class="card">
+    <h2>2 · Inside a block: scores, one key per thread</h2>
+    <p id="sel2"></p>
+    <p>First the block copies its 4 query heads into LDS (<code>qs</code>, pre-scaled): 4 × 32 <code>float4</code>s, one per thread for threads 0–127.
+      Then each thread takes one key of the chunk, <code>j0 + tid</code>, reads that key's 128-float K row once, and computes its dot product with all 4 query heads.
+      That's why the 4 heads that share a KV head go in the same block: K is read once instead of 4 times.</p>
+    <svg id="scores"></svg>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--wave)"></span>thread with a key: 4 scores</span>
+      <span><span class="sw" style="background:var(--cell);border:1px solid var(--axis)"></span>thread past n: score −∞, weight 0</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3 · Softmax over the chunk: two block reductions</h2>
+    <p>Each thread now holds 4 scores, one per head. The block needs each head's max (to subtract before <code>exp</code>) and then the sum of the weights.
+      <code>block_reduce</code> does both for all 4 heads at once, in three steps. Step 1 is a butterfly inside each wave: at step <i>j</i>, lane <i>i</i> combines its value with lane <i>i</i> XOR <i>j</i>'s,
+      so after 5 steps every lane holds the wave's result. Click a lane to see whose values reach it.</p>
+    <svg id="fly"></svg>
+    <p>Step 2: each wave's lane 0 writes its result to <code>red[wave]</code> in LDS, and a barrier waits for all 8.
+      Step 3: every wave reads the 8 values into its first 8 lanes and runs the same butterfly again, so all 256 threads end with the block's max (or sum).
+      The weights <code>exp(s − max)</code> stay unnormalized: dividing by the sum is the merge's job, because no block sees all the keys.</p>
+  </section>
+
+  <section class="card">
+    <h2>4 · P·V: the threads change shape</h2>
+    <p>The weighted sum of V needs all 128 dims of every key, so for this phase the 256 threads are rearranged:
+      32 threads (<code>d4 = tid % 32</code>), 4 dims each, cover one V row, and the block's 8 groups of 32 (<code>ks = tid / 32</code>) are the <b>key slices</b>.
+      Each slice loops over its own keys, adding <code>p_j · v_j</code> into a <code>float4</code> per head.
+      The cells below are the chunk's 256 key positions, numbered by the slice that handles them; click a cell to pick a slice.</p>
+    <div class="controls">
+      <button id="m-int" class="on">interleaved: slice = j % 8</button>
+      <button id="m-con">contiguous: slice = j / 32</button>
+    </div>
+    <svg id="slices"></svg>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--wave)"></span>keys of the selected slice</span>
+      <span><span class="sw" style="background:var(--wave-soft)"></span>keys of the other slices</span>
+      <span><span class="sw" style="background:var(--cell);border:1px solid var(--axis)"></span>positions past n</span>
+    </div>
+    <p id="slicetxt" style="margin-top:12px"></p>
+  </section>
+
+  <section class="card">
+    <h2>5 · Combine the slices, write the chunk's result</h2>
+    <p>Each slice's 32 threads write their sums to <code>part[ks][h][d4]</code> in LDS, and after a barrier the threads of slice 0 (one per <code>d4</code>) add the 8 slices for each head
+      and write the chunk's unnormalized output to global memory, together with the chunk's (max, sum) per head:</p>
+    <svg id="combine"></svg>
+    <p class="muted">So every block leaves behind, per query head, a 128-float partial output and two numbers. That's all the merge needs.</p>
+  </section>
+
+  <section class="card">
+    <h2>6 · The merge: one block per query head</h2>
+    <p>Each chunk exponentiated its scores relative to its own max <i>m<sub>c</sub></i>, so the chunks can't simply be added.
+      <code>attn_decode_merge</code> finds the overall max <i>M</i>, rescales chunk <i>c</i> by <i>w<sub>c</sub></i> = exp(<i>m<sub>c</sub></i> − <i>M</i>), and divides:
+      out = Σ<sub>c</sub> <i>w<sub>c</sub></i>·partial<sub>c</sub> / Σ<sub>c</sub> <i>w<sub>c</sub></i>·sum<sub>c</sub>.
+      The table runs that on random example scores and values (not model data) for the current <code>n_keys</code>, and checks it against a single-pass softmax over all the keys.</p>
+    <table class="walk" id="merge"></table>
+    <p id="mergetxt"></p>
+  </section>
+
+  <section class="card">
+    <h2>7 · On the whole GPU</h2>
+    <p>The W7900 has 96 compute units. Every launch has 8 × 17 = 136 blocks, but only the ones whose chunk holds keys do any work.</p>
+    <svg id="cus"></svg>
+    <p id="custxt" class="muted"></p>
+  </section>
+</article>
+<div id="tip"></div>
+
+<script>
+const SRC = `constexpr int n_q_head = 32, n_kv_head = 8, head_dim = 128;
+constexpr int group_size = n_q_head / n_kv_head;  // query heads per KV head (4)
+constexpr int wave_size = 32;  // threads per wave on RDNA3 (wave32)
+constexpr int vec = 4;         // floats per float4, i.e. per 16-byte load
+// P·V: head_dim / vec threads cover a V row, so the 256 threads split a chunk's keys n_slices (8) ways
+constexpr int n_slices = 256 / (head_dim / vec);
+static_assert(group_size == 4, "one float4 component per query head of the group");
+// a float4 you can index (v[h]) and do elementwise math on
+typedef float f4 __attribute__((ext_vector_type(4)));
+
+// 4 FMAs: RDNA3 has no fp32 dot-product instruction
+__device__ float dot(float4 a, float4 b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+
+// reduction as a function: combine one value from every thread of
+// the block, and give every thread the result. Each component is reduced
+// separately, so one call handles all group_size heads. MAX picks max or sum;
+// red is LDS scratch, one f4 per wave.
+template <bool MAX>
+__device__ f4 block_reduce(f4 v, f4 *red) {
+  auto op = [](f4 a, f4 b) {
+    return MAX ? f4{fmaxf(a[0], b[0]), fmaxf(a[1], b[1]), fmaxf(a[2], b[2]), fmaxf(a[3], b[3])} : a + b;
+  };
+  // __shfl_xor moves 32 bits, so shuffle the 4 components one at a time
+  auto shfl = [](f4 x, int j) {
+    return f4{__shfl_xor(x[0], j), __shfl_xor(x[1], j), __shfl_xor(x[2], j), __shfl_xor(x[3], j)};
+  };
+  int lane = threadIdx.x % wave_size, wave = threadIdx.x / wave_size;
+  int n_waves = blockDim.x / wave_size;
+  // 1. within each wave
+  for (int j = wave_size / 2; j > 0; j /= 2)
+    v = op(v, shfl(v, j));
+  // 2. each wave's lane 0 writes its result to LDS; the first barrier makes sure
+  //    every wave has finished reading red from the previous call
+  __syncthreads();
+  if (lane == 0)
+    red[wave] = v;
+  __syncthreads();
+  // 3. every wave combines the n_waves results
+  v = lane < n_waves ? red[lane] : (f4)(MAX ? -INFINITY : 0.f);
+  for (int j = wave_size / 2; j > 0; j /= 2)
+    v = op(v, shfl(v, j));
+  return v;
+}
+
+// Block (kv head g, chunk c) handles keys [256 * c, 256 * (c + 1)) for the group_size query heads that share g:
+//     attn_decode_split<<<dim3(n_kv_head, n_chunks), 256>>>(
+//         q, k, v, partial, max_sum, pos, n_chunks, scale, max_ctx)
+//     attn_decode_merge<<<n_q_head, head_dim>>>(partial, max_sum, att, n_chunks)
+// q: [n_q_head, head_dim]; k, v: [max_ctx, n_kv_head, head_dim], this layer's (fp32) cache
+// partial: [n_q_head, n_chunks, head_dim], unnormalized partial outputs
+// max_sum: [n_q_head, n_chunks], (max, sum) per chunk
+__global__ void attn_decode_split(const float *q_, const float *k_, const float *v_, float *partial_,
+                                  float2 *max_sum_, const int *pos, int n_chunks, float scale, int max_ctx) {
+  __shared__ float4 qs[group_size][head_dim / vec];              // the block's query heads, pre-scaled
+  __shared__ f4 ps[256];                                         // exp(score - max) per key, one component per head
+  __shared__ float4 part[n_slices][group_size][head_dim / vec];  // the key slices' P·V partial sums
+  __shared__ f4 red[256 / wave_size];                            // block_reduce scratch, one slot per wave
+    
+  view64<const float4, n_q_head, head_dim / vec> q((const float4 *)q_);
+  view64<const float4, dyn, n_kv_head, head_dim / vec> k((const float4 *)k_, max_ctx);
+  view64<const float4, dyn, n_kv_head, head_dim / vec> v((const float4 *)v_, max_ctx);
+  view64<float4, n_q_head, dyn, head_dim / vec> partial((float4 *)partial_, n_chunks);
+  view64<float2, n_q_head, dyn> max_sum(max_sum_, n_chunks);
+ 
+  int g = blockIdx.x, c = blockIdx.y, tid = threadIdx.x, q_head_0 = g * group_size;
+  int j0 = c * 256, n = min(256, *pos + 1 - j0);  // keys in this chunk
+  if (n <= 0) {  // the chunk is past the current position
+    if (tid < group_size)
+      max_sum[q_head_0 + tid, c] = make_float2(-INFINITY, 0.f);
+    return;
+  }
+    
+  // the block's query heads, pre-scaled
+  for (int i = tid; i < group_size * head_dim / vec; i += 256) {
+    int h = i / (head_dim / vec), d4 = i % (head_dim / vec);
+    float4 qq = q[q_head_0 + h, d4];
+    qs[h][d4] = make_float4(qq.x * scale, qq.y * scale, qq.z * scale, qq.w * scale);
+  }
+  __syncthreads();
+    
+  // scores: one key per thread, for all group_size heads at once, so each key is read once
+  f4 s = tid < n ? 0.f : -INFINITY;
+  if (tid < n) {
+    for (int d4 = 0; d4 < head_dim / vec; d4++) {
+      float4 kk = k[j0 + tid, g, d4];
+      for (int h = 0; h < group_size; h++)
+        s[h] += dot(kk, qs[h][d4]);
+    }
+  }
+
+  // softmax over the chunk, left unnormalized: the merge divides by the total
+  f4 mx = block_reduce<true>(s, red);  // max over the block's 256 keys, for each head
+  f4 p = 0.f;
+  if (tid < n)
+    for (int h = 0; h < group_size; h++)
+      p[h] = expf(s[h] - mx[h]);
+  ps[tid] = p;
+  f4 sum = block_reduce<false>(p, red);
+
+  // P·V: each thread owns dims vec * d4 .. vec * d4 + vec - 1 of key slice ks,
+  // where slice ks is keys ks, ks + n_slices, ks + 2 * n_slices, ... of the chunk
+  int d4 = tid % (head_dim / vec), ks = tid / (head_dim / vec);
+  float4 acc[group_size] = {};
+  // Accumulate order: loop over j, and for each key add pⱼ · vⱼ (the whole scaled row) 
+  // to the output vector: acc += pⱼ · vⱼ.
+  for (int j = ks; j < n; j += n_slices) {
+    float4 vj = v[j0 + j, g, d4];
+    f4 pj = ps[j];  // key j's unnormalized softmax weight for all group_size heads, one 16-byte read
+    for (int h = 0; h < group_size; h++) {
+      acc[h].x += pj[h] * vj.x;
+      acc[h].y += pj[h] * vj.y;
+      acc[h].z += pj[h] * vj.z;
+      acc[h].w += pj[h] * vj.w;
+    }
+  }
+
+  // add up the key slices and write this chunk's partial output and (max, sum)
+  for (int h = 0; h < group_size; h++)
+    part[ks][h][d4] = acc[h];
+  __syncthreads();
+  // The final combine step. 
+  // After the P·V loop, each of the 8 slices holds its own partial sums in part[ks][h][d4], 
+  // and each output element, (head h, float4 d4), needs the sum of its 8 slices. 
+  // Each output must be computed and written exactly once, so only one group of threads does the adding
+  if (ks == 0) {
+    for (int h = 0; h < group_size; h++) {
+      float4 o = part[0][h][d4];
+      for (int i = 1; i < n_slices; i++) {
+        o.x += part[i][h][d4].x;
+        o.y += part[i][h][d4].y;
+        o.z += part[i][h][d4].z;
+        o.w += part[i][h][d4].w;
+      }
+      partial[q_head_0 + h, c, d4] = o;
+    }
+    if (d4 < group_size)
+      max_sum[q_head_0 + d4, c] = make_float2(mx[d4], sum[d4]);
+  }
+}
+
+// One block per query head, one thread per dim: rescale every chunk to the
+// overall max, add them up, and normalize.
+__global__ void attn_decode_merge(const float *partial_, const float2 *max_sum_, float *out_, int n_chunks) {
+  view32<const float, n_q_head, dyn, head_dim> partial(partial_, n_chunks);
+  view32<const float2, n_q_head, dyn> max_sum(max_sum_, n_chunks);
+  view32<float, n_q_head, head_dim> out(out_);
+  int h = blockIdx.x, d = threadIdx.x;
+  float M = -INFINITY;
+  for (int c = 0; c < n_chunks; c++)
+    M = fmaxf(M, max_sum[h, c].x);
+  float num = 0, den = 0;
+  for (int c = 0; c < n_chunks; c++) {
+    float2 m = max_sum[h, c];
+    if (m.x == -INFINITY)  // empty chunk
+      continue;
+    float w = expf(m.x - M);
+    num += w * partial[h, c, d];
+    den += w * m.y;
+  }
+  out[h, d] = num / den;
+}`;
+
+// The kernel source, tokenized into the same Rouge classes the post's code blocks use.
+const KW = new Set(['const', 'constexpr', 'template', 'typedef', 'using', 'class', 'return', 'if', 'for', 'auto',
+                    'static_assert', '__global__', '__device__', '__shared__', 'bool', 'true', 'false']);
+const TY = new Set(['int', 'float', 'void', 'size_t', 'float2', 'float4', 'f4']);
+function showCode(id, text) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  document.getElementById(id).innerHTML = text.split('\n').map(line => {
+    if (/^\s*#/.test(line)) return '<span class="cp">' + esc(line) + '</span>';
+    const i = line.indexOf('//');
+    const code = i < 0 ? line : line.slice(0, i), comment = i < 0 ? '' : line.slice(i);
+    const out = code.replace(/("[^"]*")|([A-Za-z_]\w*)|(\d+\.\d*f?|\d+)|([^A-Za-z_\d"]+)/g, (m, str, ident, num, other) => {
+      if (str) return '<span class="s">' + esc(str) + '</span>';
+      if (ident) return KW.has(ident) ? '<span class="k">' + ident + '</span>'
+                      : TY.has(ident) ? '<span class="kt">' + ident + '</span>' : ident;
+      if (num) return '<span class="' + (num.includes('.') ? 'mf' : 'mi') + '">' + num + '</span>';
+      return esc(other);
+    });
+    return out + (comment ? '<span class="c1">' + esc(comment) + '</span>' : '');
+  }).join('\n');
+}
+showCode('src', SRC);
+
+const NKV = 8, NQ = 32, G = NQ / NKV, HD = 128, CH = 256, MAXCTX = 4224, NCH = Math.ceil(MAXCTX / CH), NS_ = 8, VEC = 4;
+let nKeys = 4097, sel = { g: 2, c: 16 }, mode = 'int', selSlice = 0, selLane = 5;
+const keysIn = c => Math.max(0, Math.min(CH, nKeys - c * CH));
+
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+const tip = document.getElementById('tip');
+function hover(node, textFn) {
+  node.addEventListener('mousemove', ev => {
+    tip.textContent = textFn(); tip.style.display = 'block';
+    const r = tip.getBoundingClientRect();
+    let x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+    if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  node.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+}
+const lastChunk = () => Math.floor((nKeys - 1) / CH);
+function clampSel() { if (sel.c > lastChunk()) sel.c = lastChunk(); }
+
+// ---------- 1: the grid ----------
+function drawGrid() {
+  const svg = document.getElementById('grid'); clear(svg);
+  const x0 = 96, top = 40, cw = 44, ch = 30, gx = 3, gy = 4;
+  const W = x0 + NCH * (cw + gx) + 10, H = top + NKV * (ch + gy) + 26;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el('text', { x: x0 - 10, y: 16, 'text-anchor': 'end', 'font-size': 11, class: 'sec' }, svg, 'c = blockIdx.y →');
+  for (let c = 0; c < NCH; c++) {
+    const x = x0 + c * (cw + gx);
+    el('text', { x: x + cw / 2, y: 16, 'text-anchor': 'middle', 'font-size': 11 }, svg, c);
+    el('text', { x: x + cw / 2, y: 30, 'text-anchor': 'middle', 'font-size': 8.5, class: 'sec' }, svg, `${c * CH}`);
+  }
+  for (let g = 0; g < NKV; g++) {
+    const y = top + g * (ch + gy);
+    el('text', { x: x0 - 10, y: y + ch / 2 + 4, 'text-anchor': 'end', 'font-size': 11 }, svg, `g = ${g}`);
+    for (let c = 0; c < NCH; c++) {
+      const x = x0 + c * (cw + gx), n = keysIn(c);
+      const grp = el('g', { class: n > 0 ? 'hit' : '' }, svg);
+      el('rect', { x, y, width: cw, height: ch, rx: 3, fill: n === 0 ? 'var(--cell)' : n === CH ? 'var(--wave)' : 'var(--wave-soft)',
+                   stroke: 'var(--axis)', 'stroke-width': 0.5 }, grp);
+      if (n > 0 && n < CH) el('rect', { x, y: y + ch - 5, width: cw * n / CH, height: 5, rx: 1, fill: 'var(--wave)' }, grp);
+      if (g === sel.g && c === sel.c)
+        el('rect', { x: x - 1.5, y: y - 1.5, width: cw + 3, height: ch + 3, rx: 4, fill: 'none', stroke: 'var(--kv)', 'stroke-width': 2.5 }, grp);
+      hover(grp, () => `block (g ${g}, c ${c})\nquery heads ${g * G}–${g * G + G - 1}\nkeys ${c * CH}–${c * CH + CH - 1}` +
+        (n === 0 ? `\nall past *pos: exits at once` : `\n${n} of them in the cache (n = ${n})`));
+      if (n > 0) grp.addEventListener('click', () => { sel = { g, c }; renderAll(); });
+    }
+  }
+  const live = NKV * (lastChunk() + 1);
+  document.getElementById('gridtxt').innerHTML =
+    `With <code>n_keys = ${nKeys}</code>, chunks 0–${lastChunk()} hold keys, so <b>${live} of the ${NKV * NCH} blocks</b> do work` +
+    (keysIn(lastChunk()) < CH ? ` (chunk ${lastChunk()} has only ${keysIn(lastChunk())} of its 256 positions filled)` : '') +
+    ` and the other ${NKV * NCH - live} exit after writing <code>max = −∞</code> for their 4 heads.`;
+}
+
+// ---------- 2: scores ----------
+function drawScores() {
+  const svg = document.getElementById('scores'); clear(svg);
+  const n = keysIn(sel.c), j0 = sel.c * CH;
+  document.getElementById('sel2').innerHTML =
+    `Selected: block (g ${sel.g}, c ${sel.c}), which handles query heads ${sel.g * G}–${sel.g * G + G - 1} against keys ${j0}–${j0 + CH - 1}, of which <b>n = ${n}</b> are in the cache.`;
+  const x0 = 70, top = 30, cw = 24, ch = 22, gx = 2, gy = 4;
+  const W = x0 + 32 * (cw + gx) + 10, H = top + 8 * (ch + gy) + 8;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el('text', { x: x0 - 8, y: 18, 'text-anchor': 'end', 'font-size': 11, class: 'sec' }, svg, 'lane →');
+  for (let l = 0; l < 32; l += 4) el('text', { x: x0 + l * (cw + gx) + cw / 2, y: 18, 'text-anchor': 'middle', 'font-size': 9, class: 'sec' }, svg, l);
+  for (let w = 0; w < 8; w++) {
+    const y = top + w * (ch + gy);
+    el('text', { x: x0 - 8, y: y + ch / 2 + 4, 'text-anchor': 'end', 'font-size': 11 }, svg, `wave ${w}`);
+    for (let l = 0; l < 32; l++) {
+      const tid = w * 32 + l, on = tid < n, x = x0 + l * (cw + gx);
+      const grp = el('g', {}, svg);
+      el('rect', { x, y, width: cw, height: ch, rx: 3, fill: on ? 'var(--wave)' : 'var(--cell)', stroke: 'var(--axis)', 'stroke-width': 0.5 }, grp);
+      el('text', { x: x + cw / 2, y: y + ch / 2 + 3, 'text-anchor': 'middle', 'font-size': 8, fill: on ? 'var(--lane-text)' : 'var(--text-secondary)' }, grp, tid);
+      hover(grp, () => on
+        ? `tid ${tid} → key j = j0 + tid = ${j0 + tid}\nreads k[${j0 + tid}, ${sel.g}, :] once: 32 float4s, 512 bytes\ncomputes s[h] = qs[h] · k_j for h = 0..3\n(query heads ${sel.g * G}–${sel.g * G + G - 1})`
+        : `tid ${tid}: position ${j0 + tid} isn't in the cache (tid ≥ n = ${n})\ns = −∞, so its weight exp(s − max) is 0`);
+    }
+  }
+}
+
+// ---------- 3: butterfly ----------
+function drawFly() {
+  const svg = document.getElementById('fly'); clear(svg);
+  const x0 = 96, top = 22, cw = 25, rowH = 44, r = 8;
+  const W = x0 + 32 * cw + 10, H = top + 5 * rowH + 30;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  // reach[s] = set of lanes whose initial value has reached selLane by row s (computed backwards)
+  const steps = [16, 8, 4, 2, 1];
+  const need = [new Set([selLane])];   // need[k]: lanes at row 5-k that feed selLane
+  for (let k = 0; k < 5; k++) {
+    const j = steps[4 - k], prev = new Set();
+    for (const l of need[k]) { prev.add(l); prev.add(l ^ j); }
+    need.push(prev);
+  }
+  const rowY = s => top + s * rowH;
+  for (let s = 0; s <= 5; s++) {
+    el('text', { x: x0 - 14, y: rowY(s) + 4, 'text-anchor': 'end', 'font-size': 11, class: s ? '' : 'sec' }, svg,
+       s === 0 ? 'start' : `j = ${steps[s - 1]}`);
+  }
+  for (let s = 0; s < 5; s++) {
+    const j = steps[s], next = need[4 - s];
+    for (let l = 0; l < 32; l++) {
+      const p = l ^ j, on = next.has(l), xl = x0 + l * cw + cw / 2;
+      for (const from of [l, p])
+        el('line', { x1: x0 + from * cw + cw / 2, y1: rowY(s), x2: xl, y2: rowY(s + 1),
+                     stroke: on ? 'var(--kv)' : 'var(--grid)', 'stroke-width': on ? 1.6 : 0.8 }, svg);
+    }
+  }
+  for (let s = 0; s <= 5; s++) {
+    const set = need[5 - s];
+    for (let l = 0; l < 32; l++) {
+      const x = x0 + l * cw + cw / 2, on = set.has(l);
+      const grp = el('g', { class: 'hit' }, svg);
+      el('circle', { cx: x, cy: rowY(s), r, fill: on ? 'var(--kv)' : 'var(--cell)', stroke: 'var(--axis)', 'stroke-width': 0.5 }, grp);
+      if (s === 5) el('text', { x, y: rowY(s) + 22, 'text-anchor': 'middle', 'font-size': 9, class: 'sec' }, svg, l);
+      hover(grp, () => s === 0 ? `lane ${l}: its own value` :
+        `after step ${s} (j = ${steps[s - 1]}): lane ${l} = op(lane ${l}, lane ${l ^ steps[s - 1]})\ncombines ${1 << s} lanes' starting values`);
+      grp.addEventListener('click', () => { selLane = l; drawFly(); });
+    }
+  }
+}
+
+// ---------- 4: key slices ----------
+function sliceOf(j) { return mode === 'int' ? j % NS_ : Math.floor(j / (CH / NS_)); }
+function drawSlices() {
+  const svg = document.getElementById('slices'); clear(svg);
+  const n = keysIn(sel.c), j0 = sel.c * CH;
+  const x0 = 60, top = 24, cw = 24, ch = 20, gx = 2, gy = 3;
+  const gridW = 32 * (cw + gx), barX = x0 + gridW + 30, barMax = 120;
+  const W = barX + barMax + 60, H = top + 8 * (ch + gy) + 30;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el('text', { x: x0 - 8, y: 16, 'text-anchor': 'end', 'font-size': 10, class: 'sec' }, svg, 'j →');
+  for (let r = 0; r < 8; r++) {
+    const y = top + r * (ch + gy);
+    el('text', { x: x0 - 8, y: y + ch / 2 + 4, 'text-anchor': 'end', 'font-size': 10, class: 'sec' }, svg, `${r * 32}`);
+    for (let col = 0; col < 32; col++) {
+      const j = r * 32 + col, s = sliceOf(j), on = j < n, x = x0 + col * (cw + gx);
+      const grp = el('g', { class: 'hit' }, svg);
+      el('rect', { x, y, width: cw, height: ch, rx: 2, fill: !on ? 'var(--cell)' : s === selSlice ? 'var(--wave)' : 'var(--wave-soft)',
+                   stroke: 'var(--axis)', 'stroke-width': 0.5 }, grp);
+      el('text', { x: x + cw / 2, y: y + ch / 2 + 3, 'text-anchor': 'middle', 'font-size': 9,
+                   fill: on && s === selSlice ? 'var(--lane-text)' : 'var(--text-secondary)' }, grp, s);
+      hover(grp, () => `key position ${j} of the chunk (cache position ${j0 + j})\nslice ${s}: threads ${s * 32}–${s * 32 + 31}` + (on ? '' : '\nnot in the cache yet'));
+      grp.addEventListener('click', () => { selSlice = s; drawSlices(); });
+    }
+  }
+  // work per slice
+  const work = Array.from({ length: NS_ }, (_, s) => { let k = 0; for (let j = 0; j < n; j++) if (sliceOf(j) === s) k++; return k; });
+  const mx = Math.max(...work, 1), denom = 32;
+  el('text', { x: barX, y: 16, 'font-size': 10, class: 'sec' }, svg, 'keys per slice');
+  for (let s = 0; s < NS_; s++) {
+    const y = top + s * (ch + gy);
+    el('text', { x: barX - 6, y: y + ch / 2 + 4, 'text-anchor': 'end', 'font-size': 10 }, svg, s);
+    el('rect', { x: barX, y: y + 4, width: Math.max(1, barMax * work[s] / denom), height: ch - 8, rx: 2,
+                 fill: s === selSlice ? 'var(--wave)' : 'var(--wave-soft)' }, svg);
+    el('text', { x: barX + barMax * work[s] / denom + 6, y: y + ch / 2 + 4, 'font-size': 10 }, svg, work[s]);
+  }
+  const busy = work.filter(w => w > 0).length;
+  document.getElementById('slicetxt').innerHTML = (mode === 'int'
+    ? `Interleaved, slice <i>s</i> takes keys <i>s</i>, <i>s</i>+8, <i>s</i>+16, …: the loop is <code>for (j = ks; j &lt; n; j += 8)</code>.`
+    : `Contiguous, slice <i>s</i> would take keys 32<i>s</i> … 32<i>s</i>+31.`) +
+    ` With n = ${n}, ${busy} of the 8 slices have keys and the busiest does <b>${mx}</b>; the block waits for the busiest.` +
+    (n < CH ? (mode === 'int' ? ' Switch to contiguous to compare.' : ' Interleaving would spread the same keys over all 8.') : ' A full chunk splits evenly either way.');
+}
+
+// ---------- 5: combine ----------
+function drawCombine() {
+  const svg = document.getElementById('combine'); clear(svg);
+  const x0 = 150, top = 26, cw = 16, ch = 14, gx = 2, gy = 3;
+  const W = x0 + 32 * (cw + gx) + 210, H = top + 8 * (ch + gy) + 70;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el('text', { x: x0, y: 14, 'font-size': 11, 'font-weight': 700 }, svg, 'part[ks][h][d4], one head h');
+  for (let s = 0; s < NS_; s++) {
+    const y = top + s * (ch + gy);
+    el('text', { x: x0 - 8, y: y + ch - 3, 'text-anchor': 'end', 'font-size': 10, class: 'sec' }, svg, `ks = ${s}`);
+    for (let d = 0; d < 32; d++)
+      el('rect', { x: x0 + d * (cw + gx), y, width: cw, height: ch, rx: 2, fill: 'var(--wave-soft)', stroke: 'var(--axis)', 'stroke-width': 0.4 }, svg);
+  }
+  const yS = top + 8 * (ch + gy) + 20;
+  el('text', { x: x0 - 8, y: yS + ch - 3, 'text-anchor': 'end', 'font-size': 10 }, svg, 'Σ over ks');
+  for (let d = 0; d < 32; d++) {
+    const x = x0 + d * (cw + gx);
+    const grp = el('g', {}, svg);
+    el('line', { x1: x + cw / 2, y1: top + 8 * (ch + gy) - 2, x2: x + cw / 2, y2: yS - 2, stroke: 'var(--axis)', 'stroke-width': 0.8 }, svg);
+    el('rect', { x, y: yS, width: cw, height: ch, rx: 2, fill: 'var(--wave)', stroke: 'var(--axis)', 'stroke-width': 0.4 }, grp);
+    hover(grp, () => `thread ${d} (slice 0, d4 = ${d}) adds part[0..7][h][${d}]\n→ partial[q_head_0 + h, c, ${d}]: dims ${4 * d}–${4 * d + 3}\n(it does this for all 4 heads)`);
+  }
+  const xr = x0 + 32 * (cw + gx) + 20;
+  el('text', { x: xr, y: yS + ch - 3, 'font-size': 10.5 }, svg, '→ partial[h, c, :]');
+  el('text', { x: x0, y: yS + ch + 26, 'font-size': 10.5, class: 'sec' }, svg,
+     'threads 0–31 (slice 0) each own one float4 column, loop over the 4 heads; threads 0–3 also write max_sum[h, c] = (max, sum)');
+}
+
+// ---------- 6: merge, on example numbers ----------
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function drawMerge() {
+  const r = rng(12345), n = nKeys;
+  const s = new Float64Array(n), v = new Float64Array(n);
+  for (let j = 0; j < n; j++) { s[j] = 2.5 * gauss(r) + (j % 97 === 0 ? 4 : 0); v[j] = gauss(r); }
+  const nc = lastChunk() + 1, rows = [];
+  for (let c = 0; c < nc; c++) {
+    let m = -Infinity; const a = c * CH, b = Math.min(n, a + CH);
+    for (let j = a; j < b; j++) m = Math.max(m, s[j]);
+    let l = 0, o = 0;
+    for (let j = a; j < b; j++) { const p = Math.exp(s[j] - m); l += p; o += p * v[j]; }
+    rows.push({ c, keys: b - a, m, l, o });
+  }
+  const M = Math.max(...rows.map(x => x.m));
+  let num = 0, den = 0;
+  for (const x of rows) { x.w = Math.exp(x.m - M); num += x.w * x.o; den += x.w * x.l; }
+  let mm = -Infinity; for (let j = 0; j < n; j++) mm = Math.max(mm, s[j]);
+  let dd = 0, nn = 0; for (let j = 0; j < n; j++) { const p = Math.exp(s[j] - mm); dd += p; nn += p * v[j]; }
+  const f = (x, d = 3) => x.toFixed(d);
+  const shown = rows.length > 9 ? [...rows.slice(0, 4), null, ...rows.slice(-4)] : rows;
+  document.getElementById('merge').innerHTML =
+    '<tr><th>chunk c</th><th>keys</th><th>max m<sub>c</sub></th><th>sum<sub>c</sub></th><th>partial<sub>c</sub>[d]</th><th>w<sub>c</sub> = exp(m<sub>c</sub> − M)</th><th>w<sub>c</sub>·sum<sub>c</sub></th></tr>' +
+    shown.map(x => x ? `<tr><td>${x.c}</td><td>${x.keys}</td><td>${f(x.m)}</td><td>${f(x.l)}</td><td>${f(x.o)}</td><td>${f(x.w, 4)}</td><td>${f(x.w * x.l)}</td></tr>`
+                    : '<tr><td>⋮</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
+  document.getElementById('mergetxt').innerHTML =
+    `M = ${f(M)}. Merged: out[d] = Σ w·partial / Σ w·sum = ${f(num)} / ${f(den)} = <b>${(num / den).toFixed(6)}</b>. ` +
+    `A single softmax over all ${n} keys gives <b>${(nn / dd).toFixed(6)}</b> (difference ${Math.abs(num / den - nn / dd).toExponential(1)}, rounding only).`;
+}
+
+// ---------- 7: CUs ----------
+function drawCUs() {
+  const svg = document.getElementById('cus'); clear(svg);
+  const cols = 12, rowsN = 8, bw = 70, bh = 40, g = 4, total = NKV * NCH, liveC = lastChunk() + 1;
+  svg.setAttribute('viewBox', `0 0 ${cols * (bw + g)} ${rowsN * (bh + g)}`);
+  // blocks in launch order: x fastest, so block b = (g = b % 8, c = b / 8)
+  for (let cu = 0; cu < 96; cu++) {
+    const x = (cu % cols) * (bw + g), y = Math.floor(cu / cols) * (bh + g);
+    const mine = []; for (let b = cu; b < total; b += 96) mine.push(b);
+    const work = mine.filter(b => Math.floor(b / NKV) < liveC);
+    const grp = el('g', {}, svg);
+    el('rect', { x, y, width: bw, height: bh, rx: 5, fill: work.length === 2 ? 'var(--wave)' : work.length === 1 ? 'var(--wave-soft)' : 'var(--cell)',
+                 stroke: 'var(--axis)', 'stroke-width': 0.5 }, grp);
+    const dark = work.length === 2;
+    el('text', { x: x + 5, y: y + 13, 'font-size': 9, fill: dark ? 'var(--lane-text)' : 'var(--text-secondary)' }, grp, `CU ${cu}`);
+    el('text', { x: x + 5, y: y + 30, 'font-size': 9.5, fill: dark ? 'var(--lane-text)' : work.length ? 'var(--text-primary)' : 'var(--text-secondary)' },
+       grp, work.length ? `${work.length} block${work.length > 1 ? 's' : ''}` : 'idle');
+    hover(grp, () => `CU ${cu}\n` + mine.map(b => `block (g ${b % NKV}, c ${Math.floor(b / NKV)})` + (Math.floor(b / NKV) < liveC ? '' : ': exits')).join('\n'));
+  }
+  const live = NKV * liveC;
+  document.getElementById('custxt').innerHTML =
+    `Blocks dealt to CUs in launch order (CU <i>i</i> gets blocks <i>i</i> and <i>i</i> + 96); the real scheduler's order differs, but the counts don't. ` +
+    `With n_keys = ${nKeys}, ${live} blocks have work` +
+    (live < 96 ? `, so ${96 - Math.min(96, live)} of the 96 CUs get nothing to do: at short context the step is too small to fill the GPU.`
+               : live <= 96 ? '.' : `: ${live - 96} CUs run two, so the kernel takes about two block-times. Even so, one block per CU is far from enough threads to hide memory latency, which is why the kernel reaches only about half the card's bandwidth.`);
+}
+
+function renderAll() { clampSel(); document.getElementById('nkv').textContent = nKeys; drawGrid(); drawScores(); drawSlices(); drawMerge(); drawCUs(); }
+const slider = document.getElementById('nk');
+slider.addEventListener('input', () => { nKeys = +slider.value; sel.c = lastChunk(); renderAll(); });
+document.querySelectorAll('.controls button[data-n]').forEach(b => b.addEventListener('click', () => {
+  nKeys = +b.dataset.n; slider.value = nKeys; sel.c = lastChunk(); renderAll(); }));
+for (const [id, m] of [['m-int', 'int'], ['m-con', 'con']]) document.getElementById(id).addEventListener('click', () => {
+  mode = m; document.getElementById('m-int').classList.toggle('on', m === 'int'); document.getElementById('m-con').classList.toggle('on', m === 'con'); drawSlices(); });
+drawFly(); drawCombine(); renderAll();
+</script>

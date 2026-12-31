@@ -88,6 +88,14 @@ table {
   overflow-x: auto;
 }
 
+// Shrink-wrapped and centered; still scrolls horizontally on narrow screens.
+table.center {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 th, td {
   padding: 0.5em 0.75em;
   border-bottom: 1px solid var(--line);

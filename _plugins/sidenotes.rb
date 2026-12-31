@@ -8,7 +8,8 @@
 #    wide screens. The endnote list stays (and is what narrow screens, the feed and RSS
 #    show); on wide screens CSS hides the endnotes that have a margin copy.
 #    Footnotes containing block content (lists, code, ...) can't live inside a
-#    paragraph, so they stay endnote-only.
+#    paragraph, so they stay endnote-only. A note referenced from inside a table goes
+#    just before the table, since the table's overflow would clip it inside a cell.
 #
 # 2. {% marginnote %}...{% endmarginnote %}: an unnumbered margin note at that point in
 #    the text. Inline Markdown and math work inside it. On narrow screens it renders as
@@ -19,6 +20,32 @@ module Sidenotes
   NOTE = %r{<li id="fn:([^"]+)"([^>]*)>\s*(.*?)\s*</li>}m
   BACKLINK = %r{\s*<a href="#fnref:[^"]+" class="reversefootnote"[^>]*>.*?</a>}m
   BLOCK = /<(?:div|ul|ol|li|pre|table|blockquote|h\d|figure|hr)\b/
+
+  # Tables are `display: block; overflow-x: auto`, which would clip a note floated out
+  # of a cell, so a note referenced from a table is placed just before the <table>
+  # instead (level with the table's top rather than with the row).
+  def self.table_start(html, pos)
+    before = html[0, pos]
+    start = before.rindex("<table")
+    return unless start && start > (before.rindex("</table>") || -1)
+
+    # Go past notes already placed before this table, so they stack in reference order.
+    start = skip_span(html, start) while html[start, 21] == '<span class="sidenote"'
+    start
+  end
+
+  # Index just past the <span> element that starts at pos (sidenotes nest spans).
+  def self.skip_span(html, pos)
+    depth = 0
+    html.to_enum(:scan, %r{<span\b|</span>}).each do
+      m = Regexp.last_match
+      next if m.begin(0) < pos
+
+      depth += m[0] == "</span>" ? -1 : 1
+      return m.end(0) if depth.zero?
+    end
+    html.length
+  end
 
   def self.process(html)
     section = html[FOOTNOTES, 1]
@@ -31,13 +58,13 @@ module Sidenotes
       next if body.match?(BLOCK)
 
       ref = %r{<sup id="fnref:#{Regexp.escape(id)}"[^>]*><a [^>]*>([^<]*)</a></sup>}
-      inline = body.gsub("<p>", %(<span class="sidenote-p">)).gsub("</p>", "</span>")
-      replaced = html.sub(ref) do |sup|
-        %(#{sup}<span class="sidenote" role="note"><span class="sidenote-number">#{Regexp.last_match(1)}</span>#{inline}</span>)
-      end
-      next if replaced == html
+      m = html.match(ref)
+      next unless m
 
-      html = replaced
+      inline = body.gsub("<p>", %(<span class="sidenote-p">)).gsub("</p>", "</span>")
+      note = %(<span class="sidenote" role="note"><span class="sidenote-number">#{m[1]}</span>#{inline}</span>)
+      at = table_start(html, m.begin(0)) || m.end(0)
+      html = html.dup.insert(at, note)
       converted << id
     end
     return html if converted.empty?
