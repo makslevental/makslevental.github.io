@@ -1,6 +1,6 @@
 ---
 layout: post
-published: false
+published: true
 author:
 - Maksim Levental
 excerpt_separator: <!--more-->
